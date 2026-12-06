@@ -34,27 +34,14 @@
   ],
   "review": {
     "blocking_level": "P0",
-    "branch_diff": "3f0e068aef714ac77858d7fc5354409a6d3837fa3791525308c10a7db4f55fde",
-    "changed": "4a6ebfa4c794110663961af362cd29fed9b5e10550fea42b43e853e2ba72dce8",
-    "commit": "27c7a897f613e0fce68df3de8c964c410ce191c4",
+    "branch_diff": "04c9d129962e67fa76511a9b251a53ac0bfa985cbcf47e7b22fe17ce63d12e5d",
+    "changed": "1318467af8be3d3e776c7c71bcbc683942bc59034c10c95ac6645d87dd3da60f",
+    "commit": "cec2aca324a56d97558f69b767d71861dd7e5be1",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate\nCase: normal use - closing this documentation-only fix.\nThe supplied Proof list is explicitly `missing`. No entries identify checks for the source documents, populated product documents with marked gaps and assumptions, draft decisions, or absence of product code. Because CI skips tests for this change, it supplies no replacement evidence. Record the documentation checks covering every Done-when clause; new behaviour tests are unnecessary.",
-        "file": ".factory/fixes/seed-discovery.json",
-        "gain": 4,
-        "harm": 2,
-        "line": 16,
-        "priority": "P1",
-        "title": "Gate: proof list",
-        "work": 1
-      }
-    ],
-    "id": "2f74f0b0-070a-4b5b-bdd3-b76b7b985fb4",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "f304795f-c9a7-4fb0-b405-157881839cb4",
     "last_finding_number": 1,
     "status": "clean"
   },
@@ -72,6 +59,10 @@
     },
     {
       "at": "2026-12-06T10:09:13.480200+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T10:13:08.190682+00:00",
       "step": "review"
     }
   ],
