@@ -2,6 +2,13 @@
   "allow_large": "Prototype before sign-off",
   "base": "df5666cc37295f5f84eec5b686e50452f8bb7218",
   "branch": "fix/owner-decisions",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a24b35-0a1b-79f1-ba2d-40faea062280",
+    "head": null,
+    "start": "4013d550d0b488918665759500577429831d7d64"
+  },
   "done_when": "decisions 0001-0006 are accepted or amended per the owner; BRIEF Answers record Demo workflow, Sign-in and Production host; the first-demo choice is recorded; no product code",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
