@@ -6,11 +6,28 @@
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
   "kind": "fix",
-  "status": "started",
+  "known": [],
+  "review": {
+    "branch_diff": "9c22f515aa56157b4abbbc973cd2c0c2a9fac904c625ccafdf3b08af7e9733a4",
+    "changed": "3d5bae865d34d0ad4ea6a9a3384d8a92274d7850862d2adc69e3772a645a9c53",
+    "commit": "bfaefe3d2274e6e717cd8f7a292ad5d998d256bc",
+    "dismissals": [],
+    "finding_numbers": {},
+    "findings": [],
+    "id": "c757350a-c373-453c-b3aa-45c3d181ff2b",
+    "last_finding_number": 0,
+    "mechanical": true,
+    "status": "clean"
+  },
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T16:42:53.814074+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-06T16:43:02.343102+00:00",
+      "step": "review"
     }
   ],
   "why": "Record the owner's sign-off of the canvas"
