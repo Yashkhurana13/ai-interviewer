@@ -1,0 +1,17 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "fadccfdd18f11ba3babe5fe2dd06cf64b41e9e43",
+  "branch": "fix/prototype-plan",
+  "done_when": "docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop from decision 0007; docs/product/CONSTITUTION.md is finished for approval; no code changes",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-06T16:43:51.367972+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Write the prototype plan"
+}
