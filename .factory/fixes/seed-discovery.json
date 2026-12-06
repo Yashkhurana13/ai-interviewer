@@ -1,0 +1,77 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "50bf74c0a658bc8297e3cf1dc3f5367b625cddb3",
+  "branch": "fix/seed-discovery",
+  "chat": {
+    "approval": null,
+    "claude": {
+      "id": "64aa694b-0b35-4b58-a561-f36b860df6a4",
+      "rounds": 0,
+      "start": "75202316f06aca1dbf032d11ba63ae248dd719ef"
+    },
+    "conversation": null,
+    "head": null,
+    "start": null
+  },
+  "done_when": "docs/context holds the draft design and research; BRIEF, DISCOVERY and CONSTITUTION are filled from them with gaps and assumptions marked; draft decision records exist for the settled choices; no product code",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [
+    {
+      "area": ".factory/fixes/seed-discovery.json",
+      "file": ".factory/fixes/seed-discovery.json",
+      "gain": 4,
+      "harm": 2,
+      "line": 16,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "04c9d129962e67fa76511a9b251a53ac0bfa985cbcf47e7b22fe17ce63d12e5d",
+    "changed": "1318467af8be3d3e776c7c71bcbc683942bc59034c10c95ac6645d87dd3da60f",
+    "commit": "cec2aca324a56d97558f69b767d71861dd7e5be1",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "f304795f-c9a7-4fb0-b405-157881839cb4",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-06T10:04:53.191532+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-06T10:05:00.441287+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-06T10:09:13.480200+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T10:13:08.190682+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "c084fc9718b1a6214c2e4f2b078c8d1dd2330c22",
+    "keys": {},
+    "round": null
+  },
+  "why": "Seed discovery from the draft design and open-source research",
+  "worker": "claude"
+}

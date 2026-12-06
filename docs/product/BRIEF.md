@@ -4,44 +4,74 @@ Keep this under one page. It says what the product is and why; stories say how.
 
 ## Summary
 
-<!-- One paragraph: what we are building and why it matters. Not how. -->
+An AI interviewer that runs the first screening round for engineering hires, live by voice and
+video: technical questions from the job description, a deep-dive into projects on the
+candidate's resume, and communication judged across the call. It answers the problem card
+"Round-1 engineering screens eat interviewer time" in `docs/product/DISCOVERY.md`: a recruiter
+reads an evidence-backed scorecard in a few minutes instead of spending 45 on the call. Every
+score cites transcript quotes, and a human makes every decision. Full draft design:
+`docs/context/2026-12-06-ai-interviewer-design.md`.
 
 ## Users
 
-<!-- Two to four kinds of user, one line each: who they are and what they care about. -->
-
-- **Role:** what they do with the product
+- **Recruiter / hiring manager:** creates roles, approves interview plans, invites candidates, reviews scorecards and records the decision.
+- **Admin:** a recruiter who also invites recruiters and assigns them to roles; sees all roles.
+- **Candidate:** an engineering applicant, mostly speaking Indian English, on a laptop browser (desktop Chrome or Edge).
 
 ## Things it keeps track of
 
-<!-- Each kind of thing, its fields, and the options for each choice list. -->
+- **Role:** title, job description, seniority, interview length (default 45 minutes; demo mode about 15), status (draft, open, closed), hiring team.
+- **Interview plan:** role, competencies with weights, topic areas, time per section, rubric (1, 3, 5 per competency), limits on what can be asked, version, status (draft, approved).
+- **Candidate:** name, email, resume file, consent record.
+- **Invitation:** role, candidate, unique link, expiry, status (sent, opened, completed, expired).
+- **Interview session:** invitation, plan version, questions asked, transcript with timestamps, recording, hidden interviewer notes, status (scheduled, live, completed, incomplete), cost.
+- **Scorecard:** session, competency scores 1 to 5 with quoted evidence, area scores (Technical, Projects, Communication), recommendation (Strong yes, Maybe, No), summary, model and prompt versions.
+- **Integrity flag (Stage 2):** session, kind (tab switch, outside paste, face missing, second face, looking away, read-aloud), timestamp.
+- **Decision:** scorecard, recruiter, outcome (advance, reject, hold), agrees with AI (yes, no), note.
 
 ## Target outcome
 
-<!-- What becomes possible when this succeeds? The observable result, not the build. -->
+A recruiter decides on a round-1 candidate in a few minutes from a scorecard whose scores agree
+with experienced human interviewers, and volunteer candidates say the interview felt natural.
 
 ## Key flows
 
-<!-- Three to seven journeys in plain English: the user does X, sees Y, and the result is Z. -->
-
-1. **Flow name:** the user does X, sees Y, and the result is Z
+1. **Set up a role:** the recruiter pastes a job description, gets a drafted plan and rubric, edits and approves it; nothing reaches candidates before approval.
+2. **Invite:** the recruiter invites candidates by email; each gets an expiring link.
+3. **Take the interview:** the candidate accepts consent, uploads a resume, passes a device check and practice question, then talks with the AI through intro, technical, project deep-dive and close; they can interrupt, ask for a repeat and rejoin after a drop.
+4. **Score:** after the call, each answer is scored against its rubric with quotes and timestamps, rolled up into area scores and a rule-based recommendation.
+5. **Review and decide:** the recruiter reads the scorecard, plays the recording with a synced transcript, compares candidates and records a decision, agreeing or disagreeing with the AI.
 
 ## Design
 
-<!-- One link to the design, made through Forge or separately. It need not be saved in this repo. -->
+Not made yet.
 
 ## Constraints
 
-<!-- What the flows alone don't say: sign-in, integrations, hosting, rules, speed. -->
+- Real-time voice: reply starts within about 1 second; barge-in without treating "mm-hm" as an interruption.
+- Works on ordinary Indian home broadband; video drops in quality, then to audio only, without ending the interview.
+- Scores use answer content only; proctoring and delivery never affect them (decision 0004).
+- Server owns interview state; the model advances it only by tool calls (decision 0003).
+- DPDP: consent before recording, 90-day default retention for recordings and resumes, deletion on request (decision 0005).
+- Every provider sits behind an interface with a mock, so tests run without API keys (decision 0002).
 
 ## Answers
 
-<!-- One line per topic from the Forge skill. Name who supplied each answer and when. -->
-
-- <Topic>: <answer> (<source>, <YYYY-MM-DD>)
-- <Topic>: ask the client (<who asked>, <date>)
-- <Topic>: later, when <trigger>
+- Sign-off person: the owner (owner, 2026-12-06)
+- Demo workflow: a volunteer takes a short demo-mode interview and the owner reads its scorecard (assumed)
+- Users and roles: admin and recruiter in one organisation; candidates use invite links without accounts (draft design, 2026-12-06)
+- Existing systems: none; ATS integration is out of scope (draft design, 2026-12-06)
+- Sign-in: email and password for recruiters (assumed)
+- Phone view: desktop only (draft design, 2026-12-06)
+- Personal data: personal only (voice, video, resumes) for volunteers; DPDP applies (draft design, 2026-12-06)
+- Production host: later, when the first deploy story needs it
+- Data import: no (assumed)
+- Email or SMS: later, when invitations are built
+- Domain: later, when the first deploy story needs it
+- Backups and uptime: later, when a story needs it
+- Log retention: later, when a story needs it
 
 ## Out of scope
 
-<!-- What we are deliberately not building. -->
+ATS integration, a live coding round, rounds after round 1, non-engineering roles, mobile apps,
+billing and self-serve signup, full Hindi-English code-switching, automatic rejection.
