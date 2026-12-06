@@ -7,7 +7,7 @@ import { AlertCircle, LoaderCircle, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Appearance({ children }: { children: React.ReactNode }) {
-  return <ThemeProvider attribute="class" defaultTheme="system" enableSystem>{children}</ThemeProvider>;
+  return <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>{children}</ThemeProvider>;
 }
 export function ThemeSwitch() {
   const { resolvedTheme, setTheme } = useTheme();

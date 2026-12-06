@@ -1,9 +1,10 @@
 generator client {
   provider = "prisma-client"
+  previewFeatures = ["partialIndexes"]
   output   = "../../apps/web/src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  schemas  = ["core"]
+  schemas  = ["core", "roles"]
 }
