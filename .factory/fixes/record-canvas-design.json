@@ -1,0 +1,55 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "4037e796aaa44ca4c2073e6ce38c7d740e98fe58",
+  "branch": "fix/record-canvas-design",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a24b55-0c52-7982-b1ed-2c2d6d408f8e",
+    "head": null,
+    "start": "f8ccfa3c0727b2c61427c310754c5050b8f537a5"
+  },
+  "done_when": "docs/product/BRIEF.md ## Design holds the canvas link https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB with one line per Build: now and Build: later screen group and the line 'Claude design system: not made yet'; PRODUCT.md and DESIGN.md at the repo root match the drafts placed in the fix folder; no other file changes",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "4b07a2ffc16a17629274de42576931f259cff8b974443f237c4d37d58b8c4396",
+    "changed": "bffa61dc4e9fbcf9030972a1459654781946ece67c95d09f70a472023758b12e",
+    "commit": "12ae870361f30d4936bc592b7203f1bfe036b157",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "1a02335c-77d7-41f9-a0ea-547cb1eb187b",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-06T12:29:47.158471+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-06T12:29:53.142673+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-06T12:31:21.712919+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "a064525c38bf11667dc49477470a0630b06f25ed",
+    "keys": {},
+    "round": null
+  },
+  "why": "Record the canvas design link, PRODUCT.md and DESIGN.md",
+  "worker": "codex"
+}
