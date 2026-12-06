@@ -25,7 +25,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
       return true;
     },
     jwt({ token, user }) { return user ? { sub: user.id } : token; },
-    session({ session, token }) { session.user = { id: token.sub ?? "" }; return session; },
+    session({ session, token }) { session.user.id = token.sub ?? ""; return session; },
   },
   logger: { error(error) { console.error(JSON.stringify({ event: "authentication_failed", type: error instanceof AuthError ? error.type : "Unknown" })); } },
 };
