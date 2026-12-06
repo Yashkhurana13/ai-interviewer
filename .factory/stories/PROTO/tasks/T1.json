@@ -50,10 +50,26 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "536b1ab3675351724b8c51084300cf61bea75b5889f18b70747d59bde2e34cdd",
-    "changed": "076890b6eb1abc9796c4917ad7911a55e94afce9613aae80fcf94b5fdf4c3f26",
-    "commit": "f7bf7c3d8f2cb2f77bf9852a964ab2948432e73c",
-    "dismissals": [],
+    "branch_diff": "90ee6cee7af993bcecefd161cd260e0a47be2d4c522dbbcd8b00fd0247ec7d0b",
+    "changed": "3e8d867d97c078f1197f2d722d8ca0212ca029436c1a41f7df918837b21f4f08",
+    "commit": "68df333915a4d95b2996c1c99db6c8eb67d5e942",
+    "dismissals": [
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 2
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 3
+      }
+    ],
     "family": "claude",
     "finding_numbers": {
       "1": 1,
@@ -62,7 +78,7 @@
     },
     "findings": [
       {
-        "body": "Gain 2, Work 1, Harm 1\nRaise: Gate. The scoped paths don't include `apps/web/AGENTS.md`, and no Done-when item needs it. It is text that `next dev` writes automatically, as its own lines 7 and 13 say. It tells coding agents to follow the installed Next.js CLI's upgrade reminders (line 15). That adds unreviewed agent instructions to the client repo. The scoped `.gitignore` could ignore the regenerated file instead. Committing it is not the only way to keep the tree clean.\nCase: rare - an agent working in apps/web follows the generated upgrade instructions instead of the repo's own rules.",
+        "body": "Gain 2, Work 1, Harm 1\nRaise: Gate. Not fixed: apps/web/AGENTS.md is still on the branch, and this round's diff does not change it. Nothing has changed since round 1. The file is outside the scoped paths and no Done-when item needs it. It is text that `next dev` generates, and it tells agents to follow the Next.js CLI's upgrade reminders. The scoped `.gitignore` could ignore it instead. This is already recorded as known and lived with.\nCase: rare - an agent working in apps/web follows the generated upgrade instructions instead of the repo's own rules.",
         "file": "apps/web/AGENTS.md",
         "follow_up": "Rare case outside normal use",
         "gain": 2,
@@ -73,7 +89,7 @@
         "work": 1
       },
       {
-        "body": "Gain 1, Work 1, Harm 1\nThe Google sign-in and Postgres parts of item 2 are covered here: `admitGoogleIdentity`, `requirePrincipal` and tests/core/access.test.ts. The 'expired invite links are refused' clause needs T5 (Candidate list and expiring invite), whose invitation code is not on the default branch yet. Its `tests/candidates/invitations.test.ts` owns that proof. Nothing in T1 can meet the clause.",
+        "body": "Gain 1, Work 1, Harm 1\nStill open and unchanged from round 1. This branch covers Google sign-in, the membership checks and Postgres persistence. The 'expired invite links are refused' clause belongs to T5 (Candidate list and expiring invite), whose invitation code is not on the default branch yet.",
         "file": "apps/web/src/server/core/access.ts",
         "gain": 1,
         "harm": 1,
@@ -83,7 +99,7 @@
         "work": 1
       },
       {
-        "body": "Gain 1, Work 1, Harm 1\nT1 delivers only screen 1 (Sign in). It covers both themes, keyboard access, the access, callback-failure and offline errors, and the render check in e2e/specs/sign-in.spec.ts. Screens 2\u201312 belong to T2\u2013T12 and T15 in the story's Tasks table, so the rest of item 1 is later work, not a gap in this branch.",
+        "body": "Gain 1, Work 1, Harm 1\nStill open and unchanged from round 1. T1 delivers only screen 1 (Sign in). Screens 2\u201312 belong to later parts of the story (T2\u2013T12 and T15).",
         "file": "apps/web/src/app/sign-in/page.tsx",
         "gain": 1,
         "harm": 1,
@@ -93,12 +109,12 @@
         "work": 1
       }
     ],
-    "id": "7ad4a5d7-05ef-40b5-ae30-ce853bbbb21d",
+    "id": "88a99c9a-3054-4125-8fcf-f77a50a61747",
     "last_finding_number": 3,
     "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T17:20:04.825523+00:00",
@@ -117,6 +133,10 @@
       "at": "2026-12-06T18:03:52.810073+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-06T18:10:49.291416+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
