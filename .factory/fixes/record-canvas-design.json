@@ -1,0 +1,17 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "4037e796aaa44ca4c2073e6ce38c7d740e98fe58",
+  "branch": "fix/record-canvas-design",
+  "done_when": "docs/product/BRIEF.md ## Design holds the canvas link https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB with one line per Build: now and Build: later screen group and the line 'Claude design system: not made yet'; PRODUCT.md and DESIGN.md at the repo root match the drafts placed in the fix folder; no other file changes",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-06T12:29:47.158471+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Record the canvas design link, PRODUCT.md and DESIGN.md"
+}
