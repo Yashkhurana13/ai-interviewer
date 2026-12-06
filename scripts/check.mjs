@@ -1,0 +1,46 @@
+// The full CI entry: real build, disposable Postgres, endpoint checks and browser journeys.
+import { execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { setTimeout as pollDelay } from 'node:timers/promises';
+import pg from 'pg';
+import { run } from '../e2e/fixtures/app.mjs';
+
+const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+const container = `proto-check-${randomUUID()}`;
+let started = false;
+try {
+  let databaseURL = process.env.TEST_DATABASE_URL;
+  if (!databaseURL) {
+    const password = randomUUID();
+    execFileSync('docker', ['run', '--detach', '--rm', '--name', container,
+      '-e', `POSTGRES_PASSWORD=${password}`, '-p', '127.0.0.1::5432', 'postgres:18-bookworm',
+      'postgres', '-c', 'shared_preload_libraries=pg_stat_statements'], { stdio: 'inherit' });
+    started = true;
+    const ports = JSON.parse(execFileSync('docker', ['inspect', '--format', '{{json .NetworkSettings.Ports}}', container], { encoding: 'utf8' }));
+    databaseURL = `postgresql://postgres:${password}@127.0.0.1:${ports['5432/tcp'][0].HostPort}/postgres`;
+  }
+  const deadline = Date.now() + 60000;
+  const pool = new pg.Pool({ connectionString: databaseURL, connectionTimeoutMillis: 1000 });
+  try {
+    for (;;) {
+      try { await pool.query('SELECT 1'); break; }
+      catch (error) { if (Date.now() >= deadline) throw error; await pollDelay(100); }
+    }
+  } finally { await pool.end(); }
+  const env = { ...process.env, TEST_DATABASE_URL: databaseURL, DATABASE_URL: databaseURL,
+    AUTH_URL: 'http://localhost:3000', AUTH_SECRET: randomUUID() + randomUUID(),
+    AUTH_GOOGLE_ID: 'build-placeholder', AUTH_GOOGLE_SECRET: 'build-placeholder',
+    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
+    OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+  await run(npm, ['run', 'build'], env);
+  await run(npm, ['run', 'typecheck'], env);
+  // Nightly includes the actual Edge channel. PRs use desktop Chromium as the brief requires.
+  const nightly = process.env.GITHUB_EVENT_NAME === 'schedule';
+  const browsers = nightly ? ['chromium', 'msedge'] : ['chromium'];
+  const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
+  await run(process.execPath, installArgs, env);
+  await run(npm, ['run', 'test:core'], env);
+  await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
+} finally {
+  if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });
+}

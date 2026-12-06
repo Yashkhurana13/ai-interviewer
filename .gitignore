@@ -1,1 +1,16 @@
 forge.local.toml
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+apps/web/next-env.d.ts
+apps/web/src/generated/
+*.tsbuildinfo
+test-results/
+playwright-report/
+blob-report/
+e2e/.auth/
+.impeccable/
+
+e2e/.work/
