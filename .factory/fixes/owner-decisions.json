@@ -1,0 +1,17 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "df5666cc37295f5f84eec5b686e50452f8bb7218",
+  "branch": "fix/owner-decisions",
+  "done_when": "decisions 0001-0006 are accepted or amended per the owner; BRIEF Answers record Demo workflow, Sign-in and Production host; the first-demo choice is recorded; no product code",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-06T11:54:47.831621+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Record the owner's decisions and sign-off answers"
+}
