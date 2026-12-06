@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocs/decisions/0010-prototype-plan.md\tNot done: docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop\u2026\tprototype-plan",
+      "kind": "bug",
+      "path": "docs/decisions/0010-prototype-plan.md",
+      "line": 12,
+      "text": "Not done: docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop\u2026",
+      "from": "blocking",
+      "item": "prototype-plan",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
