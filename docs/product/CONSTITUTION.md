@@ -12,7 +12,7 @@ prototype plan.
 - Rules are stated, not policed.
 
 ## Defaults
-- How do people sign in?: Recruiters and admins use email and password (assumed). Candidates do not sign in; they use an expiring invite link.
+- How do people sign in?: Recruiters and admins use Google sign-in. Candidates do not sign in; they use an expiring invite link.
 - Can people see each other's information, or only their own?: One organisation. Admins see all roles; a recruiter sees only roles they are assigned to. Recordings and resumes are visible only to that role's hiring team.
 - Who can add people and change what they can do?: The first admin is seeded; admins invite recruiters by email and assign them to roles.
 - How many people will use it, and how many at the same time?: Volunteers only in v1: up to about 50 users and 3 interviews at once (assumed).
@@ -30,7 +30,7 @@ prototype plan.
 - Do you have a logo, colours or a style you must match?: No brand yet; shadcn neutral theme, light and dark (assumed).
 - Do you need to upload files or images? How large?: Resume upload (PDF, 10 MB limit, assumed) and interview recordings to S3-compatible storage.
 - Who fixes problems, and how fast must it be back up if it breaks?: The owner; no uptime promise in v1. Abandoned sessions close automatically and are marked incomplete.
-- Is there a date you must launch by, and a budget for running costs per month?: No date. Cost per 45-minute interview is measured and reported; monthly budget unknown.
+- Is there a date you must launch by, and a budget for running costs per month?: No date. Hosting stays on free tiers (decision 0008); model and speech API costs per interview are measured and reported.
 - Does anyone need to use it with a screen reader or have other access needs?: WCAG 2.2 AA.
 - Show me an app you like. What do you like about it?: shadcn dashboard-01 style for the recruiter dashboard (assumed).
 
@@ -71,4 +71,6 @@ their own interview and request deletion of their data.
 - Server-owned interview state, advanced only by tool calls through an interview controller: guaranteed plan coverage and timing (decision 0003).
 - Scores from answer content only, with quoted evidence; a fixed rule makes the recommendation: trustworthy, fair scores (decision 0004).
 - Next.js and TypeScript web app, Postgres, S3-compatible storage; Claude for planning and scoring: matches the draft design; no Forge starter (decision 0006).
-- Auth library, schema, API design and hosting: decided in the first story that needs each.
+- Hosting on free tiers: Vercel Hobby for the web app, an Oracle Cloud Always Free VM in India for the LiveKit server and agent, Neon or Supabase Postgres, Cloudflare R2: zero hosting cost and low latency for Indian candidates (decision 0008).
+- Google sign-in for recruiters and admins: no passwords to store (owner's answer, 2026-12-06).
+- Auth library, schema and API design: decided in the first story that needs each.

@@ -52,7 +52,7 @@ brief's Answers list, one at a time.
 
 ## Decisions the client approved
 
-None yet. Proposed records, waiting for the owner's confirmation:
+Accepted by the owner on 2026-12-06:
 
 - `docs/decisions/0001-stage-plan.md`
 - `docs/decisions/0002-cascaded-voice-pipeline.md`
@@ -60,13 +60,15 @@ None yet. Proposed records, waiting for the owner's confirmation:
 - `docs/decisions/0004-scores-from-answer-content-only.md`
 - `docs/decisions/0005-v1-volunteers-only.md`
 - `docs/decisions/0006-web-and-data-stack.md`
+- `docs/decisions/0007-first-demo-canvas-then-voice-loop.md`
+- `docs/decisions/0008-free-hosting.md`
 
 ## Gaps and contradictions
 
 - The problem cards rest on the owner's estimate, not on recruiter interviews. Talking to two or three recruiters or hiring engineers would confirm the 45-minute cost and the trust problem.
-- Forge's usual first demo is a browser-only prototype with sample data. This product's biggest risk is the live voice loop (latency, barge-in, Indian-English speech-to-text), which a sample-data prototype cannot show. The owner should decide whether the first demo is a canvas of the screens, a thin real voice loop, or both.
+- Forge's usual first demo is a browser-only prototype with sample data, which cannot show the live voice loop. Settled: canvas first, then a prototype plan with a thin real voice loop (decision 0007).
 - The design wants a provider benchmark on 30 to 60 minutes of recorded Indian-English interview audio. No such audio exists yet.
-- The design leaves the auth library, hosting and deployment target open. Forge's default host is Mainline, a company platform; a personal project probably needs another host (assumed: decide when the first deploy story needs it).
+- Hosting is settled on free tiers instead of Mainline (decision 0008). Free storage (about 10 GB on R2) fills after a few dozen recorded video interviews; video quality and the 90-day deletion need to account for it.
 - The repo's test command runs only `npm test`; the interviewer worker is Python, so the test command will need to cover both.
 
 ## Prototype notes
