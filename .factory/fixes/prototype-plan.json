@@ -39,19 +39,45 @@
       "security": false,
       "title": "Gate: proof list",
       "work": 1
+    },
+    {
+      "area": "docs/decisions/0010-prototype-plan.md",
+      "file": "docs/decisions/0010-prototype-plan.md",
+      "gain": 2,
+      "harm": 1,
+      "line": 74,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 3,
+      "security": false,
+      "title": "Follow-up: accepted plan's new Strong yes rule and status contradict 0004, the constitution and its own text",
+      "work": 1
     }
   ],
   "review": {
-    "blocking_level": "P0",
-    "branch_diff": "f5923fa372d5bf1c66ea6a7b0aa1eb4a9cbed9a06374ff2ebc3763cced7b57d0",
-    "changed": "7f24ff159cebbe03e7ecee669c47f6b590a01903a2fe0e4eb3b5f98a3e3a1782",
-    "commit": "543ae1d07aa90554f3186796128c76c83ea2618b",
+    "blocking_level": "P1",
+    "branch_diff": "fb8038ec574612207e2fc356ce70d84cca076ab36a16a481a4bd26f70431dad4",
+    "changed": "2b13ab37e97abf1067d2b17c12398ba705078f57f87a4a0dba7467ce1463074a",
+    "commit": "6494f5e8ee5824b3505cbd0ebd7bd16ac7741fc1",
     "dismissals": [],
     "family": "claude",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "0b4113b8-6ec1-4cae-9aa7-29b9491173b0",
-    "last_finding_number": 2,
+    "finding_numbers": {
+      "1": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThis round sets 0010 to `accepted` and changes the recommendation rule, but the other documents that state the same facts still say the old thing. A builder reading them sees two recommendation rules and two approval states.\nCase: normal use - the builder implements the scorecard rule and approval state from these documents.\nEvidence:\n- docs/decisions/0010-prototype-plan.md:74 now says Strong yes needs weighted score >= 4.0 with no competency below 3, and No is weighted < 3.0. docs/decisions/0004-scores-from-answer-content-only.md:19 (accepted) still says Strong yes when every area is at least 4, and No when any area is at most 2. 0010 has `supersedes: \"\"`. docs/product/CONSTITUTION.md:117 says \"Code applies the recommendation rule from decision 0004\", which points to the old rule.\n- docs/decisions/0010-prototype-plan.md:2-3 say `status: accepted`, but lines 25-26 of the same file still say \"This record remains proposed\" and \"This document change does not approve the plan\".\n- docs/product/CONSTITUTION.md:9 says approving the prototype plan also approves the constitution. Lines 5-6 still say it is proposed and \"The owner has not approved this constitution\".\nTo fix: point CONSTITUTION.md:117 at 0010's rule, or note in 0004 that 0010 sets the configured default. Remove the \"remains proposed\" sentences from 0010. Bring the constitution's status line in line with the owner's acceptance. These are all wording edits in three Markdown files.",
+        "file": "docs/decisions/0010-prototype-plan.md",
+        "gain": 2,
+        "harm": 1,
+        "line": 74,
+        "priority": "P2",
+        "title": "Follow-up: accepted plan's new Strong yes rule and status contradict 0004, the constitution and its own text",
+        "work": 1
+      }
+    ],
+    "id": "77c781aa-95c4-4e00-9d4a-bc7e4fd4ccbb",
+    "last_finding_number": 3,
     "status": "clean"
   },
   "round": 1,
@@ -72,6 +98,10 @@
     },
     {
       "at": "2026-12-06T16:49:59.301328+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:55:36.715631+00:00",
       "step": "review"
     }
   ],
