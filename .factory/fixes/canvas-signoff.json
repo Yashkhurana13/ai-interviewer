@@ -19,7 +19,8 @@
     "mechanical": true,
     "status": "clean"
   },
-  "status": "waiting for checks",
+  "round": 1,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-06T16:42:53.814074+00:00",
@@ -36,7 +37,19 @@
     {
       "at": "2026-12-06T16:45:05.205726+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:47:35.238792+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "why": "Record the owner's sign-off of the canvas"
+  "stuck": {
+    "close": "417c9f36-70e5-41bc-bcc6-cdb951d19dc3",
+    "head": "409245c8a623905bcd63f42bcb68f894920e8ea9",
+    "keys": {},
+    "round": null
+  },
+  "why": "Record the owner's sign-off of the canvas",
+  "worker": "codex"
 }
