@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocs/decisions/0010-prototype-plan.md\tNot done: docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop\u2026\tprototype-plan",
+      "kind": "bug",
+      "path": "docs/decisions/0010-prototype-plan.md",
+      "line": 12,
+      "text": "Not done: docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop\u2026",
+      "from": "blocking",
+      "item": "prototype-plan",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tdocs/decisions/0010-prototype-plan.md\tFollow-up: accepted plan's new Strong yes rule and status contradict 0004, the constitution and its own text",
+      "kind": "edge",
+      "path": "docs/decisions/0010-prototype-plan.md",
+      "line": 74,
+      "text": "Follow-up: accepted plan's new Strong yes rule and status contradict 0004, the constitution and its own text",
+      "from": "review",
+      "item": "prototype-plan",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
