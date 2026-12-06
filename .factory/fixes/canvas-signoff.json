@@ -8,13 +8,13 @@
   "kind": "fix",
   "known": [],
   "review": {
-    "branch_diff": "e62aec004e013737c32ccc5760fa17228893a3fb176a0a3c566428af06ad8b11",
-    "changed": "0de3458da1d62bff4b0b411c8f7b4649a7399451f0964fba542d6f2a72e9072e",
-    "commit": "62cc44cfcff9773c4a0929bd7f94a954e9a8af30",
+    "branch_diff": "e12ec87c6121cf73f2d6cdd2dce0f3b891b08aed9f118d61a0e4308b9e24eaf5",
+    "changed": "e8f296a0d6a16e5446fa0dbf3615a7dec976aa1726f960aae69eb61f2d98d30e",
+    "commit": "9913dd9fc5cd67d197448dba2c790a1f4d247924",
     "dismissals": [],
     "finding_numbers": {},
     "findings": [],
-    "id": "88717322-0ece-4128-a4d1-8a20b1db1b28",
+    "id": "a2b31c2e-12dc-464d-a78d-c654ee3e567a",
     "last_finding_number": 0,
     "mechanical": true,
     "status": "clean"
@@ -31,6 +31,10 @@
     },
     {
       "at": "2026-12-06T16:43:47.632739+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:45:05.205726+00:00",
       "step": "review"
     }
   ],
