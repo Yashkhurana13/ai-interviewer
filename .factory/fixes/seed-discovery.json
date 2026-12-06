@@ -2,6 +2,17 @@
   "allow_large": "Prototype before sign-off",
   "base": "50bf74c0a658bc8297e3cf1dc3f5367b625cddb3",
   "branch": "fix/seed-discovery",
+  "chat": {
+    "approval": null,
+    "claude": {
+      "id": "64aa694b-0b35-4b58-a561-f36b860df6a4",
+      "rounds": 0,
+      "start": "75202316f06aca1dbf032d11ba63ae248dd719ef"
+    },
+    "conversation": null,
+    "head": null,
+    "start": null
+  },
   "done_when": "docs/context holds the draft design and research; BRIEF, DISCOVERY and CONSTITUTION are filled from them with gaps and assumptions marked; draft decision records exist for the settled choices; no product code",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
