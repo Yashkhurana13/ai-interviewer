@@ -7,8 +7,98 @@
     "head": null,
     "start": "6c745bf78ed9c8128cbf786d34de893551657e59"
   },
+  "known": [
+    {
+      "area": "apps/web/AGENTS.md",
+      "file": "apps/web/AGENTS.md",
+      "gain": 2,
+      "harm": 1,
+      "line": 1,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Gate: file outside Scope the work doesn't need \u2014 apps/web/AGENTS.md",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/core/access.ts",
+      "file": "apps/web/src/server/core/access.ts",
+      "gain": 1,
+      "harm": 1,
+      "line": 18,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Google sign-in restricts recruiter access, expired invite links are refused, and records persist in Postgres.",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/app/sign-in/page.tsx",
+      "file": "apps/web/src/app/sign-in/page.tsx",
+      "gain": 1,
+      "harm": 1,
+      "line": 21,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "536b1ab3675351724b8c51084300cf61bea75b5889f18b70747d59bde2e34cdd",
+    "changed": "076890b6eb1abc9796c4917ad7911a55e94afce9613aae80fcf94b5fdf4c3f26",
+    "commit": "f7bf7c3d8f2cb2f77bf9852a964ab2948432e73c",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nRaise: Gate. The scoped paths don't include `apps/web/AGENTS.md`, and no Done-when item needs it. It is text that `next dev` writes automatically, as its own lines 7 and 13 say. It tells coding agents to follow the installed Next.js CLI's upgrade reminders (line 15). That adds unreviewed agent instructions to the client repo. The scoped `.gitignore` could ignore the regenerated file instead. Committing it is not the only way to keep the tree clean.\nCase: rare - an agent working in apps/web follows the generated upgrade instructions instead of the repo's own rules.",
+        "file": "apps/web/AGENTS.md",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 1,
+        "line": 1,
+        "priority": "P1",
+        "title": "Gate: file outside Scope the work doesn't need \u2014 apps/web/AGENTS.md",
+        "work": 1
+      },
+      {
+        "body": "Gain 1, Work 1, Harm 1\nThe Google sign-in and Postgres parts of item 2 are covered here: `admitGoogleIdentity`, `requirePrincipal` and tests/core/access.test.ts. The 'expired invite links are refused' clause needs T5 (Candidate list and expiring invite), whose invitation code is not on the default branch yet. Its `tests/candidates/invitations.test.ts` owns that proof. Nothing in T1 can meet the clause.",
+        "file": "apps/web/src/server/core/access.ts",
+        "gain": 1,
+        "harm": 1,
+        "line": 18,
+        "priority": "P2",
+        "title": "Later: Google sign-in restricts recruiter access, expired invite links are refused, and records persist in Postgres.",
+        "work": 1
+      },
+      {
+        "body": "Gain 1, Work 1, Harm 1\nT1 delivers only screen 1 (Sign in). It covers both themes, keyboard access, the access, callback-failure and offline errors, and the render check in e2e/specs/sign-in.spec.ts. Screens 2\u201312 belong to T2\u2013T12 and T15 in the story's Tasks table, so the rest of item 1 is later work, not a gap in this branch.",
+        "file": "apps/web/src/app/sign-in/page.tsx",
+        "gain": 1,
+        "harm": 1,
+        "line": 21,
+        "priority": "P2",
+        "title": "Later: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+        "work": 1
+      }
+    ],
+    "id": "7ad4a5d7-05ef-40b5-ae30-ce853bbbb21d",
+    "last_finding_number": 3,
+    "status": "clean"
+  },
   "round": 1,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T17:20:04.825523+00:00",
@@ -18,6 +108,10 @@
       "at": "2026-12-06T17:20:13.439646+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-06T18:01:44.176705+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
