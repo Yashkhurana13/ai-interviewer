@@ -44,7 +44,12 @@ with experienced human interviewers, and volunteer candidates say the interview 
 
 ## Design
 
-Not made yet. The first demo is a canvas of every screen, then a prototype plan that adds a thin real voice loop (decision 0007).
+Canvas: https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (every screen, state and flow, light and dark; click through in Play mode). The look is recorded in `DESIGN.md`.
+
+- Build: now: sign in with Google, roles, new role from a job description, plan and rubric editor and approval, candidate list, invite link, scorecard with evidence quotes; candidate consent, resume upload, device check and practice question, live interview room, closing.
+- Build: later: invitation email, recording with synced transcript, comparison, the decision, team management, rejoin after a drop.
+
+Claude design system: not made yet
 
 ## Constraints
 
