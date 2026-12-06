@@ -41,14 +41,14 @@ Only a genuine trade-off goes to the human, as a question with options.
    [plans/PROTO.md:83](/plans/PROTO.md:83) contains only table headings. None of the six Done-when items has a task, file scope or dependency order. The current commit has no application implementation to reuse. Builders have no assigned starting point or shared contract between the web app and Python agent.
    Case: normal use - starting the approved story.
    Gain 5, Work 3, Harm 3
-   Disposition: keep the Tasks table now has nine parts with scopes, tests and order; part foundation pins the shared schema and provider interfaces.
+   Disposition: keep the Tasks table now has nine parts with scopes, tests and order; part T1 pins the shared schema and provider interfaces.
 
 2. Blocking: Unproven: item 4: the current test command skips the Python interview agent.
    Raise: Test.
    [forge.toml:9](/forge.toml:9) runs only `npm test`, or passes without running tests when `package.json` is absent. Decision 0006 requires checks for both runtimes. The plan assigns no update to this command and names no Python checks. A broken interview controller could therefore leave the required check green.
    Case: normal use - checking a change to interview timing or state transitions.
    Gain 4, Work 2, Harm 3
-   Disposition: keep part foundation changes the test command to run the web tests and the agent's pytest; Done-when detail 4 names the controller tests.
+   Disposition: keep part T1 changes the test command to run the web tests and the agent's pytest; Done-when detail 4 names the controller tests.
 
 3. Blocking: “New moving parts: none” contradicts the required implementation.
    Raise: Moving part.
