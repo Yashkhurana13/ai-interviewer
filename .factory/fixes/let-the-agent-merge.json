@@ -2,11 +2,28 @@
   "branch": "fix/let-the-agent-merge",
   "done_when": "The default branch's forge.toml sets merge = \"agent\".",
   "kind": "fix",
-  "status": "started",
+  "known": [],
+  "review": {
+    "branch_diff": "9599b95b61726d060c5a4a4fc7213a5ab8fc949b3d7a4ead63433d6ddb5b38f5",
+    "changed": "4edacb400c3ec9a926380d9a92c360c18331f0eaffb861f506751b932189be35",
+    "commit": "fe0bef344a4f1e8f085c7577c4d2093b08c59e70",
+    "dismissals": [],
+    "finding_numbers": {},
+    "findings": [],
+    "id": "1d7217ad-4fc2-46dc-b716-d34f3d157493",
+    "last_finding_number": 0,
+    "mechanical": true,
+    "status": "clean"
+  },
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T16:51:48.856208+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-06T16:51:57.601384+00:00",
+      "step": "review"
     }
   ],
   "why": "Let the agent merge this repo's ready pull requests."
