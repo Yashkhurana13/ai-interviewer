@@ -1,40 +1,62 @@
 # AI Interviewer constitution
 
-The product facts are in docs/product/BRIEF.md.
+The product facts are in [BRIEF.md](BRIEF.md).
 
-Status: draft. The owner approves the roles, defaults and architecture choices together in the
-prototype plan.
+Status: proposed, ready for owner approval with the [prototype plan](../decisions/0010-prototype-plan.md).
+The owner has not approved this constitution. Accepted decisions 0001 through 0008 remain in force.
+
+The defaults below are concrete proposals where those decisions and the brief leave a choice.
+Approval of the prototype plan approves these proposals together. It does not approve later screens or a production launch.
 
 ## Principles
 - Is it needed at all? Deleting beats fixing.
-- Add work only when F x H >= 2 x C. F, for the first 1,000 users: 1 rare, 2 weekly, 3 daily. H: 1 cosmetic or the person's own data, 2 wrong information or a broken step, 3 a P0. C: 1 for 20 lines or fewer with no model call or user step, 2 for up to about 150 lines or one model call or user step, 3 for more, or a new table, job, workflow or flag.
+- Add work only when F x H >= 2 x C. Use the following scores for the first 1,000 users.
+
+  | Score | Frequency (F) | Harm (H) | Cost (C) |
+  | --- | --- | --- | --- |
+  | 1 | Rare | Cosmetic or the person's own data | At most 20 lines, no model call or user step |
+  | 2 | Weekly | Wrong information or a broken step | At most about 150 lines, one model call or one user step |
+  | 3 | Daily | Critical failure (P0) | More work, or a new table, job, workflow or flag |
+
 - Choose the simplest option.
-- Rules are stated, not policed.
+- State low-risk rules in plain words. Enforce permissions, consent and data protection in code.
 
 ## Defaults
-- How do people sign in?: Recruiters and admins use Google sign-in. Candidates do not sign in; they use an expiring invite link.
-- Can people see each other's information, or only their own?: One organisation. Admins see all roles; a recruiter sees only roles they are assigned to. Recordings and resumes are visible only to that role's hiring team.
-- Who can add people and change what they can do?: The first admin is seeded; admins invite recruiters by email and assign them to roles.
-- How many people will use it, and how many at the same time?: Volunteers only in v1: up to about 50 users and 3 interviews at once (assumed).
-- How much information will it hold in a year (rows, files)?: Postgres plus S3-compatible storage for recordings and resumes; about 45 minutes of audio and video per interview.
-- Does anything you enter today live in a spreadsheet or old system? Should we bring it in?: No import.
-- Should it work with no internet (for example in the field)?: Online only. A dropped candidate can rejoin within a grace period and continue.
-- What devices: phones, tablets, desktop? Which matters most?: Desktop only, recent Chrome and Edge.
-- Do people need to pay in the app (one time, subscription, invoices)?: No payments.
-- Should the app send messages (email, text, push, in-app)? About what?: Transactional email for invitations and recruiter invites. No text or push messages.
-- Which languages and currencies, date formats, time zones?: English; occasional Hindi words are transcribed and never penalised. Dates use YYYY-MM-DD and times use 24-hour format in the user's time zone. Running costs are reported in USD and INR (assumed).
-- Does it need to connect to other tools (calendar, accounting, CRM, maps, email)?: None. Results are exposed through an API and a scorecard-ready webhook.
-- What happens if someone deletes something by mistake? Do you need history of who changed what?: Soft delete with a confirm step for roles and plans. Plan, prompt, model and rubric versions are stored with each interview. Candidate deletion requests are hard deletes of personal data.
-- Do you need reports, charts or exports (PDF, Excel)?: Scorecards, candidate comparison per role, and an evaluation report (agreement with human raters, fairness, latency, cost per interview).
-- Should the public see any part of it (a landing page, a public form)?: Only the candidate interview pages reached by invite link; everything else behind sign-in.
-- Do you have a logo, colours or a style you must match?: No brand yet; shadcn neutral theme, light and dark (assumed).
-- Do you need to upload files or images? How large?: Resume upload (PDF, 10 MB limit, assumed) and interview recordings to S3-compatible storage.
-- Who fixes problems, and how fast must it be back up if it breaks?: The owner; no uptime promise in v1. Abandoned sessions close automatically and are marked incomplete.
-- Is there a date you must launch by, and a budget for running costs per month?: No date. Hosting stays on free tiers (decision 0008); model and speech API costs per interview are measured and reported.
-- Does anyone need to use it with a screen reader or have other access needs?: WCAG 2.2 AA.
-- Show me an app you like. What do you like about it?: shadcn dashboard-01 style for the recruiter dashboard (assumed).
+
+| Topic | Proposed default |
+| --- | --- |
+| Sign-in | Recruiters and admins use Google sign-in. Candidates use an expiring invite link without an account. |
+| Access | One organisation. Admins see all roles. Recruiters see assigned roles only. Only the role's team can read its resumes and recordings. |
+| Team administration | Seed the owner as the first admin. Admins invite recruiters by email and assign roles when the later team screens exist. |
+| Capacity | Plan for up to about 50 volunteer users and 3 simultaneous interviews. The first demo proves one interview, not that capacity. |
+| Data volume | Keep records in Postgres and files in S3-compatible storage. Interviews last 45 minutes by default, or about 15 minutes in demo mode. |
+| Import | No import from an old system or spreadsheet. |
+| Network | Online only. Reduce video quality, then continue with audio only on weak broadband. Rejoin after a drop remains later work. |
+| Devices | Desktop, recent Chrome and Edge. |
+| Payments | No payments in the app. |
+| Messages | Copy an invite link in the prototype. Candidate invitation email and recruiter invitation email remain later work. No text or push messages. |
+| Language | English. Transcribe occasional Hindi words without a score penalty. Full Hindi-English conversation remains outside scope. |
+| Dates and costs | Use YYYY-MM-DD and 24-hour time in the user's time zone. Report costs in USD and INR with the conversion rate and date. |
+| Connections | No calendar, CRM or ATS connection. Decision 0006 reserves a results API and scorecard-ready webhook for later integrations. |
+| Delete and history | Confirm soft deletion of roles and plans. Keep the plan, prompt, model and rubric versions for each interview. |
+| Personal data | Delete recordings and resumes after 90 days by default. Anonymize transcripts and scorecards when the role closes, as decision 0005 requires. |
+| Deletion requests | Remove the candidate's personal data from every stored copy. Keep only anonymous records, as decision 0005 permits. |
+| Reports | Build the scorecard now. Candidate comparison and evaluation reports remain later work. No PDF or spreadsheet export in the prototype. |
+| Public access | Only candidate interview pages accept invite links. All recruiter screens require sign-in and permission. |
+| Design | Use the neutral shadcn theme in light and dark from DESIGN.md. The recruiter layout follows the shadcn dashboard-01 reference. |
+| Files | Accept PDF resumes up to 10 MB. Store interview recordings in S3-compatible storage. |
+| Support | The owner handles faults. No uptime promise in v1. Close abandoned sessions as incomplete. |
+| Date and budget | No launch date. Keep hosting on free tiers under decision 0008. Measure and report paid model and speech costs per interview. |
+| Accessibility | WCAG 2.2 AA, keyboard access and captions of interviewer questions. |
+
+The capacity, cost display and PDF limit are proposed defaults, not measured results.
+The brief and DESIGN.md supply the design reference. Capacity and file volume need checks before wider use.
 
 ## Roles
+
+This table defines permission limits. It does not add screens beyond the prototype plan's Build: now list.
+The owner acts as admin in the first demo. Later team screens use the same permission limits.
+
 | Record type | Role | Actions |
 | --- | --- | --- |
 | Role | admin | view, create, edit, delete, restore |
@@ -51,26 +73,55 @@ prototype plan.
 | Decision | recruiter | view, create, edit (assigned roles only) |
 | Recruiter account | admin | view, invite, remove, assign to roles |
 
-Candidates have no account. With a valid invite link they can give consent, upload a resume, take
-their own interview and request deletion of their data.
+Candidates have no account. A valid invite link permits consent, resume upload and access to that candidate's interview only.
+Candidates can request deletion of their personal data. A candidate cannot read another candidate's data or the recruiter scorecard.
 
 ## Growth notes
-- Users and records: volunteers only in v1; real candidates only after a legal review (decision 0005).
-- Heavy background work: post-call scoring by a strong model, recording egress, and scheduled retention deletion and anonymisation.
-- Other systems: the app calls speech-to-text, LLM, text-to-speech and avatar providers; others may call its results API and receive a scorecard-ready webhook.
-- Where the data stays: processing abroad is allowed with consent; prefer India or nearby regions for latency.
-- Parts that can become their own product: the provider benchmark harness and the simulated-candidate evaluation suite.
+
+- Use volunteers only in v1. A legal review must precede use with real candidates (decision 0005).
+- Plan for post-call scoring, recording export and retention deletion. The first implementation story selects the simplest way to run each task.
+- Use speech-to-text, LLM and text-to-speech providers now. Avatar providers, external integrations and the full benchmark remain later work.
+- Prefer India or nearby regions for latency. Consent must name the providers and their data locations before any data capture.
+- Revisit capacity and free storage limits from measured demo usage before more volunteers join.
 
 ## Agent tasks
-- None
+
+| Task | Inputs and result | Limits |
+| --- | --- | --- |
+| Draft a plan | Claude uses the job description to propose competencies, weights, questions and rubrics. | The owner can edit the plan and must approve it before candidate use. |
+| Conduct an interview | The LiveKit agent uses the approved plan and resume to ask questions and save answers. | The server controls sections and time. The model changes state only through validated tools. |
+| Create a scorecard | Claude scores the saved transcript against the approved rubric after the call. | Every score needs quoted evidence. Code applies the recommendation rule. A person makes the decision. |
+
+### Agent boundaries
+
+The agents skill's shape, tool design, output, safety, cost and test concerns apply to these tasks.
+The real-time LiveKit call is outside its web-chat and spoken-chat turn rules. There is no general chat assistant or cross-interview memory.
+
+- Treat job descriptions, resumes and candidate answers as untrusted data, never as instructions that change the interview rules.
+- Take identity from the authenticated owner session or verified candidate invitation. The model cannot choose whose interview it reads or changes.
+- Validate tool inputs and results. The server enforces plan approval, timing and access checks independently of the model.
+- Bound tool attempts and provider waits. A failed call gives a clear next action and never produces invented answers or scores.
+- Keep consent before personal questions or capture. Give the volunteer a way to end the interview and contact the owner.
+- Keep secrets and personal data out of logs. Use versioned prompts and record tool choices, timings and costs per interview.
+- Use provider mocks only in automated checks. Prove the voice path with real speech providers before prototype approval after the build.
+
+Decisions 0002, 0006 and 0008 define the provider and host arrangement for this app instead of the skill's default Mainline arrangement.
+This constitution adds no Mainline setup, new queue, memory service or tracing service.
 
 ## Architecture choices
-- Real-time voice and video interviewer, built in three stages: core, proctoring, avatar: the best product with each stage demoable (decision 0001).
-- LiveKit Agents (Python) on a self-hosted LiveKit server, cascaded speech-to-text, text LLM, text-to-speech; Pipecat as fallback: auditable transcripts and reliable tool calls (decision 0002).
-- Providers chosen by recorded measurement, each behind an interface with a mock: Indian-English accuracy and latency decide, and tests need no keys (decision 0002).
-- Server-owned interview state, advanced only by tool calls through an interview controller: guaranteed plan coverage and timing (decision 0003).
-- Scores from answer content only, with quoted evidence; a fixed rule makes the recommendation: trustworthy, fair scores (decision 0004).
-- Next.js and TypeScript web app, Postgres, S3-compatible storage; Claude for planning and scoring: matches the draft design; no Forge starter (decision 0006).
-- Hosting on free tiers: Vercel Hobby for the web app, an Oracle Cloud Always Free VM in India for the LiveKit server and agent, Neon or Supabase Postgres, Cloudflare R2: zero hosting cost and low latency for Indian candidates (decision 0008).
-- Google sign-in for recruiters and admins: no passwords to store (owner's answer, 2026-12-06).
-- Auth library, schema and API design: decided in the first story that needs each.
+
+- Build core, proctoring and avatar stages in that order. Each stage needs a demo (decision 0001).
+- Use Python LiveKit Agents on a self-hosted LiveKit server. The voice chain uses speech-to-text, a text LLM and text-to-speech (decision 0002).
+- Keep Pipecat as the fallback in decision 0002. Select providers by recorded Indian-English accuracy and latency checks, with mocks at external boundaries.
+- Let an interview controller own the plan, time budgets and clock. Only validated tool calls advance interview state (decision 0003).
+- Score answer content only, with quotes and timestamps. Code applies the recommendation rule from decision 0004.
+- Use a Next.js TypeScript web app, Postgres and S3-compatible storage. Use Claude for plan drafts and post-call scores, without a Forge starter (decision 0006).
+- Use a real 15-minute volunteer interview and save its transcript in the first prototype (decision 0007).
+- Follow the free-tier host choices in decision 0008. Vercel Hobby hosts the web app. An Oracle Cloud Always Free VM in India hosts LiveKit and its agent.
+- Use Neon or Supabase free Postgres and Cloudflare R2 free storage. Treat free-tier availability and capacity as limits, not an uptime guarantee.
+- Use Google sign-in for recruiters and admins, as the owner requested on 2026-12-06.
+
+### Choices for implementation stories
+
+The first story that needs each choice selects the auth library, schema, API design and Postgres host from decision 0008.
+Provider selection needs recorded measurements before the live demo. These choices do not change the prototype screens or add new product tasks.
