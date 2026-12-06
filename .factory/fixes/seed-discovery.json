@@ -1,0 +1,17 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "50bf74c0a658bc8297e3cf1dc3f5367b625cddb3",
+  "branch": "fix/seed-discovery",
+  "done_when": "docs/context holds the draft design and research; BRIEF, DISCOVERY and CONSTITUTION are filled from them with gaps and assumptions marked; draft decision records exist for the settled choices; no product code",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-06T10:04:53.191532+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Seed discovery from the draft design and open-source research"
+}
