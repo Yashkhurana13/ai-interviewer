@@ -1,13 +1,13 @@
 ---
 reader: codex (gpt-6.1-sol)
-read_at: 2026-12-06T17:06:33.243998+00:00
-seconds: 94.151
-read_hash: c1fbf1d71d1f081621610ff3fb28fe798c187f1e
-round: 1
-passed: no
-doc_seen: c1fbf1d71d1f081621610ff3fb28fe798c187f1e
+read_at: 2026-12-06T17:17:03.512198+00:00
+seconds: 24.867
+read_hash: 547ae70243ba224606736f33b05a3069be9c066e
+round: 2
+passed: yes
+doc_seen: 547ae70243ba224606736f33b05a3069be9c066e
 spec_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-notes_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
+notes_seen: ddf769b660096ab2c770c913520f6de0c5c0a0a1
 answers_seen: 6272f356c93745dfde33301ee61cf654c276c3a3
 conversation: 01a24c50-e98c-7fa3-83ff-62cefb5267c6
 session:
@@ -63,3 +63,7 @@ Only a genuine trade-off goes to the human, as a question with options.
    Case: normal use - applying retention or fulfilling a volunteer’s deletion request.
    Gain 3, Work 1, Harm 4
    Disposition: keep Risks now name the 90-day deletion, deletion on request and role-close anonymisation, plus the new vendors.
+
+## Round 2
+
+No findings.
