@@ -1,6 +1,6 @@
 ---
-status: proposed
-confirmed_by: ""
+status: accepted
+confirmed_by: "Yash Khurana"
 date: 2026-12-06
 stories: []
 supersedes: ""
