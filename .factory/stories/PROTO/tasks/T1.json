@@ -1,5 +1,12 @@
 {
   "branch": "task/PROTO-T1",
+  "chat": {
+    "approval": "7b7f1babee51ff21d511505bde84ab061db156225458b4e362b0a52c5ae70713",
+    "claude": null,
+    "conversation": "01a24c5e-dbaf-76b3-963e-3471f746d35e",
+    "head": null,
+    "start": "6c745bf78ed9c8128cbf786d34de893551657e59"
+  },
   "round": 1,
   "status": "working",
   "steps": [
