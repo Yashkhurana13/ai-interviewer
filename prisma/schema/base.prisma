@@ -1,0 +1,9 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../../apps/web/src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["core"]
+}
