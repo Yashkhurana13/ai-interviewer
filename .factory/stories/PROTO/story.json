@@ -1,0 +1,12 @@
+{
+  "doc": "plans/PROTO.md",
+  "status": "planning",
+  "steps": [
+    {
+      "at": "2026-12-06T17:01:17.525266+00:00",
+      "step": "start"
+    }
+  ],
+  "title": "Build the working interview prototype",
+  "touches": 0
+}
