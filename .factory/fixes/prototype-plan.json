@@ -2,6 +2,13 @@
   "allow_large": "Prototype before sign-off",
   "base": "fadccfdd18f11ba3babe5fe2dd06cf64b41e9e43",
   "branch": "fix/prototype-plan",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a24c3e-6748-7ba2-af8d-248be111ba9d",
+    "head": null,
+    "start": "b7b98b1b4d572109d7a387cbc239c77328391197"
+  },
   "done_when": "docs/decisions holds a proposed prototype-plan record with the demo steps, the Build: now screens and the thin voice loop from decision 0007; docs/product/CONSTITUTION.md is finished for approval; no code changes",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
