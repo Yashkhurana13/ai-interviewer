@@ -1,12 +1,12 @@
 ---
-status: proposed
-confirmed_by: ""
+status: accepted
+confirmed_by: "Yash Khurana"
 date: 2026-12-06
 stories: []
 supersedes: ""
 customer: "Yash Khurana, owner"
-approved_via: ""
-approved_on: ""
+approved_via: "In chat on 2026-12-06 the owner chose 'Approve the canvas', then said 'Record the client approval, then plan the first change'."
+approved_on: "2026-12-06"
 demo: ""
 ---
 
