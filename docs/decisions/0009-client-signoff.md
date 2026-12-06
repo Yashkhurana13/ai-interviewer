@@ -36,4 +36,18 @@ Canvas-only sign-off: no working build yet, so no demo steps.
 - Neutral shadcn theme in light and dark, with one teal accent for evidence, focus and the live state.
 
 ## Answers
-<!-- Forge copies docs/product/BRIEF.md's ## Answers section here. -->
+
+- Sign-off person: the owner (owner, 2026-12-06)
+- Demo workflow: the owner creates a role and approves its plan, a volunteer takes a 15-minute demo-mode interview, and the owner reads the evidence-backed scorecard (owner, 2026-12-06)
+- Users and roles: admin and recruiter in one organisation; candidates use invite links without accounts (draft design, 2026-12-06)
+- Existing systems: none; ATS integration is out of scope (draft design, 2026-12-06)
+- Sign-in: Google sign-in for recruiters and admins; candidates use expiring invite links (owner, 2026-12-06)
+- Phone view: desktop only (draft design, 2026-12-06)
+- Personal data: personal only (voice, video, resumes) for volunteers; DPDP applies (draft design, 2026-12-06)
+- Production host: free tiers only: Next.js on Vercel Hobby; LiveKit server and the Python agent on an Oracle Cloud Always Free VM in an India region; Neon or Supabase free Postgres; Cloudflare R2 free storage. Model and speech APIs are paid per use (owner, 2026-12-06)
+- Data import: no (assumed)
+- Email or SMS: later, when invitations are built
+- Domain: later, when the first deploy story needs it
+- Backups and uptime: later, when a story needs it
+- Log retention: later, when a story needs it
+
