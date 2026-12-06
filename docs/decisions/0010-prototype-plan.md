@@ -22,8 +22,7 @@ Build the demo task in one repo with a Next.js web app, Postgres and a Python Li
 Use real volunteer data. Claude creates a draft plan and scores the saved transcript after the call.
 Store resumes and interview recordings in S3-compatible storage, as decision 0006 requires.
 
-This record remains proposed. Owner approval of this plan also approves the roles, defaults and architecture choices in the [constitution](../product/CONSTITUTION.md).
-This document change does not approve the plan or build the prototype.
+The owner's approval of this plan also approves the roles, defaults and architecture choices in the [constitution](../product/CONSTITUTION.md).
 
 ### Records
 
@@ -71,7 +70,7 @@ The demo recording can supply audio for that check. The full provider benchmark 
 
 After the call, score answer content from the saved transcript against the approved rubric, as decision 0004 requires.
 Each competency score from 1 to 5 needs a quote and timestamp. Apply the plan weights to Technical, Projects and Communication.
-The fixed rule recommends Strong yes when the weighted score is at least 4.0 and no competency is below 3, No when the weighted score is below 3.0, and Maybe otherwise (owner, 2026-12-06).
+The fixed rule recommends Strong yes when the weighted score is at least 4.0 and no competency is below 3, No when the weighted score is below 3.0, and Maybe otherwise (owner, 2026-12-06). This sets the configurable rule in decision 0004 and replaces its example values.
 Accent, hesitation, video and integrity signals never affect scores. The owner makes the decision.
 
 ## Consequences

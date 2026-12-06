@@ -2,8 +2,7 @@
 
 The product facts are in [BRIEF.md](BRIEF.md).
 
-Status: proposed, ready for owner approval with the [prototype plan](../decisions/0010-prototype-plan.md).
-The owner has not approved this constitution. Accepted decisions 0001 through 0008 remain in force.
+Status: approved by the owner on 2026-12-06 with the [prototype plan](../decisions/0010-prototype-plan.md). Accepted decisions 0001 through 0008 remain in force.
 
 The defaults below are concrete proposals where those decisions and the brief leave a choice.
 Approval of the prototype plan approves these proposals together. It does not approve later screens or a production launch.
@@ -114,7 +113,7 @@ This constitution adds no Mainline setup, new queue, memory service or tracing s
 - Use Python LiveKit Agents on a self-hosted LiveKit server. The voice chain uses speech-to-text, a text LLM and text-to-speech (decision 0002).
 - Keep Pipecat as the fallback in decision 0002. Select providers by recorded Indian-English accuracy and latency checks, with mocks at external boundaries.
 - Let an interview controller own the plan, time budgets and clock. Only validated tool calls advance interview state (decision 0003).
-- Score answer content only, with quotes and timestamps. Code applies the recommendation rule from decision 0004.
+- Score answer content only, with quotes and timestamps. Code applies the configurable recommendation rule from decision 0004, set by decision 0010: Strong yes at a weighted score of at least 4.0 with no competency below 3, No below 3.0, otherwise Maybe.
 - Use a Next.js TypeScript web app, Postgres and S3-compatible storage. Use Claude for plan drafts and post-call scores, without a Forge starter (decision 0006).
 - Use a real 15-minute volunteer interview and save its transcript in the first prototype (decision 0007).
 - Follow the free-tier host choices in decision 0008. Vercel Hobby hosts the web app. An Oracle Cloud Always Free VM in India hosts LiveKit and its agent.
