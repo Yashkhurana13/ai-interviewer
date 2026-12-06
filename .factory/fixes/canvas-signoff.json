@@ -1,0 +1,66 @@
+{
+  "allow_large": "Prototype before sign-off",
+  "base": "fadccfdd18f11ba3babe5fe2dd06cf64b41e9e43",
+  "branch": "fix/canvas-signoff",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a24c40-f909-7611-99eb-55accbde8d1b",
+    "head": null,
+    "start": "c7ae815da2f472fdd336d516e69ae76f660bbfab"
+  },
+  "done_when": "docs/decisions holds an accepted client-signoff record for the canvas, signed by the owner on 2026-12-06 through chat; no other file changes",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "branch_diff": "78de49fedbd40f6f5eb476d1da351cf45f78b11f70e181439978ac0c6ee8a22e",
+    "changed": "e9686f527743d52eb70c253fac28f3466c73396b54524da05521e7ee0166c9b6",
+    "commit": "85e38553d0d8624b4f454c06fd4a654158530db1",
+    "dismissals": [],
+    "finding_numbers": {},
+    "findings": [],
+    "id": "fd233fbc-2bdd-4730-a4f1-c26b3eb31c12",
+    "last_finding_number": 0,
+    "mechanical": true,
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-06T16:42:53.814074+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-06T16:43:02.343102+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:43:47.632739+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:45:05.205726+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-06T16:47:35.238792+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-06T16:49:49.122366+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "417c9f36-70e5-41bc-bcc6-cdb951d19dc3",
+    "head": "409245c8a623905bcd63f42bcb68f894920e8ea9",
+    "keys": {},
+    "round": null
+  },
+  "why": "Record the owner's sign-off of the canvas",
+  "worker": "codex"
+}
