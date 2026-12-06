@@ -71,7 +71,7 @@ The demo recording can supply audio for that check. The full provider benchmark 
 
 After the call, score answer content from the saved transcript against the approved rubric, as decision 0004 requires.
 Each competency score from 1 to 5 needs a quote and timestamp. Apply the plan weights to Technical, Projects and Communication.
-The fixed rule recommends Strong yes when every area reaches 4, No when any area is at most 2, and Maybe otherwise.
+The fixed rule recommends Strong yes when the weighted score is at least 4.0 and no competency is below 3, No when the weighted score is below 3.0, and Maybe otherwise (owner, 2026-12-06).
 Accent, hesitation, video and integrity signals never affect scores. The owner makes the decision.
 
 ## Consequences
