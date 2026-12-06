@@ -4,7 +4,7 @@ confirmed_by: ""
 date: 2026-12-06
 stories: []
 supersedes: ""
-customer: ""
+customer: "Yash Khurana, owner"
 approved_via: ""
 approved_on: ""
 demo: ""
@@ -13,24 +13,27 @@ demo: ""
 # Client signoff
 
 ## Context
-<!-- Why this decision was needed; the forces at play. -->
+The product is the owner's own, so the owner is the client and the sign-off person. Decision 0007 makes the first demo a canvas of every screen. The prototype plan then adds a thin real voice loop. This is a canvas-only sign-off, so it has no working build and no demo steps to prove.
 
 ## Decision
-<!-- What was decided, in one or two sentences. -->
+The owner approves the canvas, with every screen, state and flow and each screen's Build: now or Build: later mark, and the answers in the brief. The prototype plan is the next change.
 
 ## Consequences
-<!-- What follows: tradeoffs accepted, doors closed, work implied. -->
-
-<!-- Record how the customer replied in approved_via. -->
+- The prototype builds the Build: now screens in the canvas's look (`DESIGN.md`), plus the thin real voice loop from decision 0007.
+- The Build: later screens wait for later stories: invitation email, recording with synced transcript, comparison, the decision, team management and rejoin after a drop.
+- A sign-off of the working prototype, with its demo steps as Proof, comes after it is built.
 
 ## Signed design
-<!-- The design source used for the demo, if available. -->
+https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (the canvas linked from `docs/product/BRIEF.md` `## Design`).
 
 ## Proof
-<!-- Each demo step and its evidence. Unmarked prototypes name a passing test. Use - [ ] 1. Step; tick - [x] only when the client says yes. Screenshots are optional. -->
+Canvas-only sign-off: no working build yet, so no demo steps.
 
 ## Decisions
-<!-- What the canvas or prototype proves for production stories. -->
+- Recruiters sign in with Google; candidates use expiring invite links with no account.
+- Build: now covers the demo task: sign in, create a role from a job description, edit and approve the plan and rubric, create an invite link, the candidate's consent, resume, device check and practice question, live interview room and closing, then the scorecard with quoted evidence.
+- Every score cites a transcript quote with a timestamp, and proctoring or delivery never sits near a score.
+- Neutral shadcn theme in light and dark, with one teal accent for evidence, focus and the live state.
 
 ## Answers
 <!-- Forge copies docs/product/BRIEF.md's ## Answers section here. -->
