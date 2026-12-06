@@ -2,6 +2,13 @@
   "allow_large": "Prototype before sign-off",
   "base": "fadccfdd18f11ba3babe5fe2dd06cf64b41e9e43",
   "branch": "fix/canvas-signoff",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a24c40-f909-7611-99eb-55accbde8d1b",
+    "head": null,
+    "start": "c7ae815da2f472fdd336d516e69ae76f660bbfab"
+  },
   "done_when": "docs/decisions holds an accepted client-signoff record for the canvas, signed by the owner on 2026-12-06 through chat; no other file changes",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
