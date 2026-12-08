@@ -48,7 +48,7 @@ with experienced human interviewers, and volunteer candidates say the interview 
 
 Canvas: https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (every screen, state and flow, light and dark; click through in Play mode). The look is recorded in `DESIGN.md`.
 
-- Build: now: sign in with Google, roles, new role from a job description, plan and rubric editor and approval, candidate list, invite link, scorecard with evidence quotes; candidate consent, resume upload, device check and practice question, live interview room, closing.
+- Build: now: v1 is an unpublished demo with one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in (owner decision, 2026-12-08); owner sign-in, roles, new role from a job description, plan and rubric editor and approval, candidate list, invite link, scorecard with evidence quotes; candidate consent, resume upload, device check and practice question, live interview room, closing.
 - Build: later: invitation email, recording with synced transcript, comparison, the decision, team management, rejoin after a drop.
 
 Claude design system: not made yet
@@ -68,7 +68,7 @@ Claude design system: not made yet
 - Demo workflow: the owner creates a role and approves its plan, a volunteer takes a 15-minute demo-mode interview, and the owner reads the evidence-backed scorecard (owner, 2026-12-06)
 - Users and roles: admin and recruiter in one organisation; candidates use invite links without accounts (draft design, 2026-12-06)
 - Existing systems: none; ATS integration is out of scope (draft design, 2026-12-06)
-- Sign-in: Google sign-in for recruiters and admins; candidates use expiring invite links (owner, 2026-12-06)
+- Sign-in: v1 is an unpublished demo with one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in; candidates use expiring invite links without accounts (owner decision, 2026-12-08)
 - Phone view: desktop only (draft design, 2026-12-06)
 - Personal data: personal only (voice, video, resumes) for volunteers; DPDP applies (draft design, 2026-12-06)
 - Production host: free tiers only: Next.js on Vercel Hobby; LiveKit server and the Python agent on an Oracle Cloud Always Free VM in an India region; Neon or Supabase free Postgres; Cloudflare R2 free storage. Model and speech APIs are paid per use (owner, 2026-12-06)
