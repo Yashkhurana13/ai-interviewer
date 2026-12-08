@@ -4,13 +4,13 @@ Source: the signed canvas https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (dec
 
 | # | Screen | Build | Images |
 |---|---|---|---|
-| 1 | Sign in with email and password (owner account, decision 0014; the saved images still show the old Google button, the canvas is updated) | Build: now | 01-SignIn-light.png, 01-SignIn-dark.png |
+| 1 | Sign in with email and password (owner account, decision 0014) | Build: now | 01-SignIn-light.png, 01-SignIn-dark.png |
 | 2 | Roles | Build: now | 02-Roles-* |
 | 3 | New role from a job description | Build: now | 03-NewRole-* |
 | 4 | Plan and rubric editor, approval | Build: now | 04-PlanEditor-* |
 | 5 | Candidate list for a role | Build: now | 05-RoleCandidates-* |
 | 6 | Invite a candidate (link only; email is later) | Build: now | 06-Invite-* |
-| 7 | Scorecard with evidence quotes | Build: now | 07-Scorecard-* |
+| 7 | Scorecard with evidence quotes (completed, and partial for an interview that ended early) | Build: now | 07-Scorecard-light/dark.png, 07-Scorecard-partial-light/dark.png |
 | 8 | Consent | Build: now | 08-Consent-* |
 | 9 | Resume upload | Build: now | 09-Resume-* |
 | 10 | Device check and practice question | Build: now | 10-DeviceCheck-* |
@@ -27,7 +27,7 @@ Notes for the build:
 
 ## Canvas updates after sign-off
 
-On 2026-12-09 the owner asked to bring the canvas in line with later decisions. The saved images above were not re-captured, so where an image and this list differ, follow this list and the canvas.
+On 2026-12-09 the owner asked to bring the canvas in line with later decisions. The saved images were re-captured from the updated canvas on 2026-12-09 and match the changes below.
 
 - Decision 0014 (one owner account, no team in v1): sign-in shows email and password, with wrong-password and too-many-attempts states. The recruiter sidebar has no Admin section or Team link, and the account label reads "Owner". Role headers drop the "Hiring team" line. The Team screen stays on the canvas, marked v2 only.
 - Decision 0013 (provider profiles): the plan editor says the plan was drafted by the profile's AI (dev profile, Gemini free tier), and the scorecard footer names the profile and its scoring model instead of Claude.
