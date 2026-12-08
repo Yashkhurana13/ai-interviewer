@@ -11,9 +11,9 @@
   "chat": {
     "approval": null,
     "claude": null,
-    "conversation": "01a24c4d-9c57-7fe2-abc5-3cd60cafba07",
+    "conversation": "01a25674-eb85-7a33-9713-233c9ac0acce",
     "head": null,
-    "start": "e3f5186f24375203e1bcd3d4a63b5ce4ab84129f"
+    "start": "5426aba33f475c78c08eda2090973023b887fc37"
   },
   "doc": "plans/PROTO.md",
   "status": "read",
