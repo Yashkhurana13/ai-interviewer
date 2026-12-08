@@ -7,9 +7,75 @@
     "head": null,
     "start": "77653eed1c73d5d465eb8ba3616520d5648efbb5"
   },
+  "known": [
+    {
+      "area": "tests/core/access.test.ts",
+      "file": "tests/core/access.test.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 11,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: expired invite links are refused (Done-when 2) - owned by T5",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/app/api/auth/login/route.ts",
+      "file": "apps/web/src/app/api/auth/login/route.ts",
+      "gain": 2,
+      "harm": 4,
+      "line": 11,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": true,
+      "title": "Follow-up: one global login counter lets anyone lock the owner out",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "42ce53036ea2ca0c3be93852aa8fa8e71d1c6fa4117640d05903ceb6b9af8c55",
+    "changed": "2f6b3d1f57512054ba850ff72caa66e1540c7919043421a486a37f97c1b49f23",
+    "commit": "8c895ddc64f31d3ad0a5d7b6b64fb472a54d7cac",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nDone-when item 2 also requires that \"expired invite links are refused\". This branch has no invitation code and no test for it. That is expected: the Tasks table (plans/PROTO.md:76) gives T5 'Candidate list and expiring invite' the invitations service and `tests/candidates/invitations.test.ts`, which checks that \"expired, forged and cross-candidate secrets fail at the admission boundary\". T5 is not on the default branch, so this clause cannot be met here. The rest of item 2 is covered at real endpoints in tests/core/access.test.ts and tests/roles/access.test.ts: owner-only login, forged, expired and tampered cookies, another organisation, removed membership and persistence across a restart.",
+        "file": "tests/core/access.test.ts",
+        "gain": 2,
+        "harm": 1,
+        "line": 11,
+        "priority": "P2",
+        "title": "Later: expired invite links are refused (Done-when 2) - owned by T5",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 4 (floor: security)\nThe new login route counts every attempt in one bucket for the whole process (`let attempts = 0, windowEnds = 0;`, then `if (++attempts > 10) return ... 429`). The count is not kept per client or per email. Anyone who can reach a hosted demo can send 11 POSTs a minute, with any `Origin` header they choose (for example from curl), and keep the owner's correct password returning 429 for as long as they continue. On the Vercel host that decision 0008 names, each serverless instance also has its own counter, so the limit does not reliably bound password guessing. The `ponytail:` comment accepts that the limit is per process, but it does not mention that anyone can lock the single account out. v1 is an unpublished demo, so this is a known limit, not a merge blocker.\nAdds work: count per client IP, or delay failed attempts instead of blocking all logins; F 1 x H 2 = 2; 2 x C = 2\nCase: rare - an outsider finds the hosted demo URL and floods the login endpoint during a demo.\nRaise: Security",
+        "file": "apps/web/src/app/api/auth/login/route.ts",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 4,
+        "line": 11,
+        "priority": "P2",
+        "title": "Follow-up: one global login counter lets anyone lock the owner out",
+        "work": 2
+      }
+    ],
+    "id": "836b5a45-0846-41c3-8585-7715eb157e3e",
+    "last_finding_number": 2,
+    "status": "clean"
+  },
   "reviewer": "claude",
   "round": 1,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-08T21:46:50.885659+00:00",
@@ -19,6 +85,10 @@
       "at": "2026-12-08T21:47:06.658174+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T22:13:47.651365+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
