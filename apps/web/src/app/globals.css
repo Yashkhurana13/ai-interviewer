@@ -7,7 +7,6 @@
   --muted: #f4f4f5; --muted-foreground: #5f5f66; --border: #e4e4e7;
   --primary: #18181b; --primary-foreground: #fafafa; --accent: #0f766e;
   --accent-soft: #e8f6f3; --success: #15803d; --warning: #a16207; --destructive: #b91c1c;
-  --google-blue: #4285f4; --google-green: #34a853; --google-yellow: #fbbc05; --google-red: #ea4335;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: light;
 }

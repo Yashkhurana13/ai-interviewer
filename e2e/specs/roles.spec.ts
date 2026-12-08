@@ -11,7 +11,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 // Extension: dialogs return focus to their trigger after Escape; changing themes retains form input.
 // A missing Radix trigger loses keyboard position; earlier coverage checked only dismissal.
 // Reuses this journey at its browser boundary, with no additional production seam.
-// No production seams. Google is mocked by the shared fixture at the OAuth boundary.
+// No production seams. The shared fixture signs in through the real owner login.
 test('The Build now Roles screens work with keyboard access, themes and clear error states', async ({ browser, app, ownerState }) => {
   const beforeHydration = await browser.newContext({ storageState: ownerState, javaScriptEnabled: false });
   try {
@@ -94,7 +94,7 @@ test('The Build now Roles screens work with keyboard access, themes and clear er
       }
     }
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
     await page.goto(`${app.baseURL}/roles`);
     await expect(page).toHaveURL(/\/sign-in/);
   } finally { await context.close(); }

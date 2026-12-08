@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { encode } from 'next-auth/jwt';
+import { sessionCookie } from '../../e2e/api/session.ts';
 import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
 
 // Contract: real role HTTP reads/writes enforce fresh membership, assignment and persistence.
@@ -24,7 +24,7 @@ test('Roles persist across restart and list/write access follows organisation an
       await fixture.database.query('INSERT INTO core."Account" (id,email) VALUES ($1,$2)', [id, `${id}@example.test`]);
       await fixture.database.query('INSERT INTO core."AccountOrganisation" ("organisationId","accountId",role,"createdByAccountId","modifiedByAccountId") VALUES ($1,$2,\'recruiter\',$2,$2)', [organisationId, id]);
     }
-    const cookie = async (id: string) => `authjs.session-token=${await encode({ secret: fixture.env.AUTH_SECRET, salt: 'authjs.session-token', token: { sub: id } })}`;
+    const cookie = (id: string) => sessionCookie(fixture.env.AUTH_SECRET, id);
     const ownerCookie = await cookie(owner), recruiterCookie = await cookie(recruiter), foreignCookie = await cookie(foreign);
     app = await startApp(fixture.env);
     const request = (token?: string, method = 'GET', body?: unknown, query = '') => fetch(`${app!.baseURL}/api/v1/roles${query}`, {

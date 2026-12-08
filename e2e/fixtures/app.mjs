@@ -7,6 +7,10 @@ import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:net';
 import { setTimeout as pollDelay } from 'node:timers/promises';
 import pg from 'pg';
+import { hash } from 'argon2';
+
+export const ownerEmail = 'owner@example.test';
+export const ownerPassword = 'Owner-demo-2026!';
 
 const root = process.cwd();
 export async function run(command, args, env = process.env) {
@@ -32,8 +36,7 @@ export async function startApp(env) {
   await cp(resolve('apps/web'), directory, { recursive: true,
     filter: source => !['.next', 'node_modules'].includes(source.split(/[\\/]/).at(-1)) });
   let output = '';
-  const child = spawn(process.execPath, ['--import', resolve('e2e/fixtures/google-preload.mjs'),
-    resolve('node_modules/next/dist/bin/next'), 'dev', '--webpack', directory, '--hostname', '127.0.0.1', '--port', String(port)], {
+  const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', '--webpack', directory, '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: root, env: { ...env, AUTH_URL: baseURL }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', value => { output = (output + value).slice(-12000); });
@@ -64,8 +67,8 @@ export async function createEnvironment() {
   url.pathname = `/${name}`;
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: resolve(home, '.config'),
     DATABASE_URL: url.href, AUTH_URL: "http://127.0.0.1:3000",
-    AUTH_SECRET: randomUUID() + randomUUID(), AUTH_GOOGLE_ID: 'test-google-client', AUTH_GOOGLE_SECRET: 'test-google-secret',
-    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+    AUTH_SECRET: randomUUID() + randomUUID(), OWNER_PASSWORD_HASH: await hash(ownerPassword),
+    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
   try {

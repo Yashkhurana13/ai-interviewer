@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { signOut } from "next-auth/react";
+import { leaveSession } from "@/app/sign-in/controls";
 import { BriefcaseBusiness, Search, Mic, LogOut, AlertCircle } from "lucide-react";
 import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarRail, useSidebar } from "./ui/sidebar";
 import { Button } from "./ui/button";
@@ -54,7 +54,7 @@ export function RecruiterShell({ children, organisation, email, defaultOpen }: {
     const key = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearch(value => !value); } };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, []);
-  async function leave() { setLeaving(true); try { await signOut({ redirectTo: "/sign-in" }); } catch { setError("We could not sign you out. Try again."); setLeaving(false); } }
+  async function leave() { setLeaving(true); try { await leaveSession(); } catch { setError("We could not sign you out. Try again."); setLeaving(false); } }
   function go(path: string) { setSearch(false); router.push(path); }
   return <SidebarProvider defaultOpen={defaultOpen}><Sidebar collapsible="icon"><Navigation organisation={organisation} email={email} /></Sidebar><SidebarInset id="main-content">
     <header className="flex h-14 items-center gap-2 border-b border-border px-4">
