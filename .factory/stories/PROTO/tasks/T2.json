@@ -53,7 +53,7 @@
       "gain": 4,
       "harm": 1,
       "line": 9,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -72,82 +72,51 @@
       "security": false,
       "title": "Later: Done-when 2's single env owner login belongs to T22; this branch still gates on Google sign-in",
       "work": 1
+    },
+    {
+      "area": "e2e/specs/roles.spec.ts",
+      "file": "e2e/specs/roles.spec.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 21,
+      "outcome": "open",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 2
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "61d5592a18e85d7f41c454193110fc2a80dffbbdef6231cb75e7f4944fdfdf43",
-    "changed": "c909d7adf517f26d77f5fa4f171169c598c2543cb1aeaf804a21eb493281804e",
-    "commit": "24f674b2b2f5ca21f0ef95d685776e0d52d7be43",
+    "branch_diff": "57efba1885009a17fb4a83a4ffdd35795912ad74dbde719d1dba0190facf506e",
+    "changed": "3274a935638bedce278d5bc040d67b489ce1cbae8da059514af44db1d04383bd",
+    "commit": "4a2b9d6afc578b46012a23d2371d49b1a2b696be",
     "dismissals": [],
     "family": "claude",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5
+      "1": 6
     },
     "findings": [
       {
-        "body": "Gain 2, Work 2, Harm 2\nRaise: Gate (broken Standard). Typed boundaries rule: \"Every endpoint has typed request and response DTOs... Never return ORM objects: they leak fields the caller shouldn't see.\" `apps/web/src/app/api/v1/roles/route.ts:15` returns `readRole`/`listRoles` results and line 30 returns `createRole` output unchanged. `apps/web/src/server/roles/service.ts:14`, `:27` and `:40` return whole Prisma `Role` rows. The JSON therefore includes `organisationId`, `createdByAccountId`, `modifiedByAccountId`, `deletedAtUtc` and `deletedByAccountId`. Any later column added to Role reaches clients automatically. The UI needs only id, title, seniority, location, durationSeconds, jobDescription, status and updatedAtUtc. Fix: map rows to a typed response in contracts.ts. Case: normal use - every GET/POST to /api/v1/roles returns internal account and organisation ids.",
-        "file": "apps/web/src/app/api/v1/roles/route.ts",
-        "gain": 2,
-        "harm": 2,
-        "line": 15,
-        "priority": "P1",
-        "title": "Standard: Never return ORM objects (roles API returns raw Prisma Role rows)",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 1\nRaise: Gate (broken Standard). The APIs rules say: \"Lists... take `limit` (20 by default, at most 100) and one cursor, `after`... or `before`... They return `data.items` with `data.paging` (`limit`, `nextCursor`, `previousCursor`, `total`, `totalCapped`)\" and \"The field errors are `details.fieldErrors: [{field, reason}]`\". This branch does not follow either rule:\n- `apps/web/src/server/roles/service.ts:33-34` returns `{items, total, hasNext, hasPrevious}` with a fixed page size of 25. It has no `limit`, no opaque cursors and no `paging` object, and the query takes `cursorId`/`cursorTime`/`direction` (`contracts.ts:12-14`).\n- `route.ts:28` returns `parsed.error.flatten().fieldErrors` (a `{field: string[]}` map) directly as `details`.\nThe repo's database skill matches the keyset method, but neither AGENTS.md nor the story overrides the API shape. Case: rare - only a future API consumer would parse these shapes; the current pages use them internally.",
-        "file": "apps/web/src/app/api/v1/roles/route.ts",
-        "gain": 2,
-        "harm": 1,
-        "line": 28,
-        "priority": "P1",
-        "title": "Standard: list paging and validation-error shapes differ from the API envelope rules",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 2\nRaise: Gate (broken Standard). The rule says: \"Every create... accepts an `Idempotency-Key`. A repeat with the same key from the same account makes no second record and gives back the first result.\" `POST` in `apps/web/src/app/api/v1/roles/route.ts:19` always calls `createRole`. Suppose the request succeeds on the server but the response is lost on a weak connection. The form at `role-form.tsx:39` then says \"We could not save this role... try again\". Pressing Create again inserts a second draft role, with its own assignment and history rows.\nAdds work: Idempotency-Key column/lookup; F 1 x H 2 = 2; 2 x C = 4.\nCase: rare - a connection drops after the server saved the role.",
-        "file": "apps/web/src/app/api/v1/roles/route.ts",
-        "follow_up": "Rare case outside normal use",
-        "gain": 2,
-        "harm": 2,
-        "line": 19,
-        "priority": "P1",
-        "title": "Standard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 1 (floor: shadcn)\nRaise: Gate (shadcn rule). The app has `apps/web/components.json`. `apps/web/src/components/ui/sidebar.tsx:9` is labelled \"shadcn/ui Sidebar\", but it is a custom 43-line reimplementation, with its own context, a localStorage flag instead of shadcn's cookie, and no SidebarMenu, SidebarGroup or rail parts. `recruiter-shell.tsx:36-41` then hand-builds the group label, menu button and footer that the shadcn Sidebar blocks provide. There is no `Not shadcn:` comment explaining why the registry Sidebar cannot be used. The constitution also says the recruiter layout follows the shadcn dashboard-01 reference. It works today: the browser test covers collapse, Cmd+B, persistence and the mobile sheet. Case: rare - divergence matters when later screens add Hiring and Admin groups.",
-        "file": "apps/web/src/components/ui/sidebar.tsx",
-        "gain": 4,
-        "harm": 1,
-        "line": 9,
-        "priority": "P1",
-        "title": "shadcn: Sidebar is hand-built under components/ui instead of the shadcn Sidebar",
-        "work": 2
-      },
-      {
-        "body": "Gain 1, Work 1, Harm 1\nDone-when 2 now reads \"The single env owner login restricts recruiter access\". This branch still relies on Auth.js Google sessions: `recruiter-shell.tsx` uses `signOut` from next-auth, and `e2e/specs/roles.spec.ts:97` expects the 'Sign in with Google' button after sign-out. Under decision 0014 and the coordinator's 2026-12-08 ruling, part T22 replaces the Google sign-in and updates these fixtures. The roles part of the item (persisted roles, scoped access) is met here. T22 must also update roles.spec.ts's sign-out assertion and the `authjs.session-token` cookie forging in tests/roles/access.test.ts.",
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Not done (a failed check behind the named proof). The proof for Done-when 1 is `e2e/specs/roles.spec.ts`, and it fails on this revision. `docs/evidence/PROTO-T2/round-7.md` and the Proof list both record that `npx playwright test e2e/specs/roles.spec.ts --project=desktop` fails at line 21, the JavaScript-disabled `Create role` button assertion. No passing browser run exists for this commit, so CI's roles spec fails on this pull request, and none of the keyboard, theme, axe, width, offline or reload assertions after line 21 run.\nCause: `apps/web/src/app/(recruiter)/roles/loading.tsx` adds a Suspense boundary. Next streams `/roles/new` into a hidden container that only an inline script reveals. Without JavaScript, the page shows `Loading roles\u2026` indefinitely. The `<noscript>` text 'Enable JavaScript to create a role' and the disabled controls stay hidden, so a user without JavaScript also never sees the recovery message the form was built to show. The worker reproduced the hidden stream on a warm request with the original code as well. The failure depends on stream timing and is not caused by the test.\nFix: make the server-rendered form and its noscript message reachable without the streamed swap. For example, drop the route-level `loading.tsx` for `/roles/new`, or give `new/` its own segment without a loading boundary. Then rerun the spec to green. Do not weaken the line 21 assertion.\nCase: normal use - every pull request CI run executes the roles spec, which fails before the main journey, so Done-when 1 has no passing proof.",
         "file": "e2e/specs/roles.spec.ts",
-        "gain": 1,
-        "harm": 1,
-        "line": 97,
-        "priority": "P2",
-        "title": "Later: Done-when 2's single env owner login belongs to T22; this branch still gates on Google sign-in",
-        "work": 1
+        "gain": 4,
+        "harm": 2,
+        "line": 21,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+        "work": 2
       }
     ],
-    "id": "59ca48c0-b8b0-4db3-b2e4-f2130d3d1cb3",
-    "last_finding_number": 5,
+    "id": "0af22b6f-508c-4f51-8d0e-3c6e615f9710",
+    "last_finding_number": 6,
     "status": "blocked"
   },
   "reviewer": "claude",
   "round": 7,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-06T18:16:06.893241+00:00",
@@ -191,8 +160,22 @@
       "at": "2026-12-08T18:08:01.107145+00:00",
       "round": 7,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T21:01:56.223318+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T21:01:56.224249+00:00",
+      "round": 7,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-08T21:01:56.224249+00:00",
+    "file": "e2e/specs/roles.spec.ts",
+    "wait_id": "11290a5c-4ced-494d-a10e-6cd913ee3961"
+  },
   "stuck": {
     "close": "7b5c3355-4dac-4ca2-9ce5-196e621955a5",
     "head": "9c4b491aab2a3e48b63f14175533f12bad3fa295",
