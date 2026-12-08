@@ -1,0 +1,86 @@
+model Role {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account @relation("RoleCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("RoleModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("RoleDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_Role_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_Role_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Role_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Role_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Role_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  title String
+  jobDescription String
+  seniority String
+  location String?
+  durationSeconds Int @default(2700)
+  status String @default("draft")
+  assignments RoleAssignment[]
+  history RoleHistory[]
+  @@unique([organisationId, id], map: "Role_organisationId_id_key")
+  @@index([organisationId, status, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Role_status", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@index([organisationId(ops: raw("uuid_ops")), title(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_Role_title_search", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("roles")
+}
+
+model RoleAssignment {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account @relation("RoleAssignmentCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("RoleAssignmentModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("RoleAssignmentDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_RoleAssignment_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_RoleAssignment_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_RoleAssignment_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_RoleAssignment_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_RoleAssignment_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  roleId String @db.Uuid
+  role Role @relation(fields: [organisationId, roleId], references: [organisationId, id], onDelete: Restrict)
+  @@index([roleId], map: "idx_RoleAssignment_roleId_fk")
+  accountId String @db.Uuid
+  account Account @relation("AssignedAccount", fields: [accountId], references: [id], onDelete: Restrict)
+  @@unique([organisationId, roleId, accountId], map: "RoleAssignment_organisationId_roleId_accountId_key")
+  @@index([accountId], map: "idx_RoleAssignment_accountId_fk")
+  @@index([organisationId, accountId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_RoleAssignment_accountId", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("roles")
+}
+
+model RoleHistory {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account @relation("RoleHistoryCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("RoleHistoryModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("RoleHistoryDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_RoleHistory_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_RoleHistory_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_RoleHistory_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_RoleHistory_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_RoleHistory_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  roleId String @db.Uuid
+  role Role @relation(fields: [organisationId, roleId], references: [organisationId, id], onDelete: Restrict)
+  @@index([roleId], map: "idx_RoleHistory_roleId_fk")
+  action String
+  snapshot Json @db.JsonB
+  @@schema("roles")
+}

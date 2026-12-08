@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Mic, AlertCircle } from "lucide-react";
 import { auth, signOut } from "@/server/core/auth";
 import { requirePrincipal } from "@/server/core/principal";
@@ -25,6 +26,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <h1 id="sign-in-heading">{account ? "Signed in to" : session ? "Access unavailable" : "Sign in to"}{!session || account ? ` ${account?.organisation.name ?? configuration().ORGANISATION_NAME}` : ""}</h1>
         <p className="description">{account ? account.email : "Set up roles, approve interview plans and read scorecards."}</p>
         {failure && <p role="alert" className="error-message"><AlertCircle size={16} aria-hidden="true" />{failure}</p>}
+        {account && <p className="mb-4"><Link className="underline" href="/roles">Open roles</Link></p>}
         {session ? <GoogleForm action={leave}>Sign out</GoogleForm> : <GoogleSignIn>
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M21 12.2c0-.7-.1-1.4-.2-2.1H12v4h5a4.3 4.3 0 0 1-1.9 2.8v2.3h3.1c1.8-1.7 2.8-4 2.8-7Z" fill="var(--google-blue)"/>

@@ -15,7 +15,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "test": "node scripts/check.mjs",
-    "test:core": "tsx --test tests/core/access.test.ts",
+    "test:core": "tsx --test tests/core/access.test.ts tests/roles/access.test.ts",
     "test:browser": "playwright test",
     "typecheck": "npm run typecheck --workspace @proto/web"
   },
