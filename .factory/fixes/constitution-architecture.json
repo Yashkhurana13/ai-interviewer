@@ -5,11 +5,57 @@
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "docs/product/CONSTITUTION.md",
+      "file": "docs/product/CONSTITUTION.md",
+      "gain": 4,
+      "harm": 2,
+      "line": 90,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "642d0e971752b6df5e9275a54dbf5c072fd48c376fd7655a02fa4e627b021cec",
+    "changed": "4978af7f209b6a208f5d8b882b754b2d39ff8b3017f2ab018dfedc1bae148421",
+    "commit": "f0bdfe0575e8e349f157baf0cd5d4bc205a5ecd9",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Not done. The agent-task rows still contradict decision 0011's per-candidate plan, which the plan, interview and scoring work will rely on.\nCase: normal use - a builder of the Stage 1 planner and interview agent reads the constitution's Agent tasks table, which wins over Forge's pages. The table says the agent runs on a plan the recruiter edited and approved. Decision 0011 says it runs on a generated plan that the recruiter can only view.\nEvidence:\n- docs/decisions/0011-live-interview-brain.md:20 says the planner writes per-candidate topics and a reserve bank of 8 to 10 questions, and that the recruiter can view this plan but not edit it in v1. Only the role rubric stays editable and approved. HLD.md:203 and :298 say the same: the plan is built from the JD, the resume and the approved rubric, and it is view-only.\n- CONSTITUTION.md:90 ('Draft a plan') was changed only to swap Claude for the profile's planner LLM. It still has the job description producing questions, with the limit 'The owner can edit the plan and must approve it.' That is wrong for the per-candidate questions under 0011. No row covers the per-candidate planner task (JD, resume and rubric to topics and reserve bank, view-only).\n- CONSTITUTION.md:91 ('Conduct an interview') is unchanged. It still says the agent 'uses the approved plan' and 'the server controls sections'. Decision 0011 replaces per-section agents with topics and limits each topic to 3 cross-questions (set in env), and neither is in this row.\n- CONSTITUTION.md:115 still cites only decision 0003 for 'Only validated tool calls advance interview state'. Decision 0011 amends 0003: code forces a topic end after its budget plus grace.\nThe Capacity, Network and Messages rows and the provider wording (0013) do match. The agent-task part of the Done-when is only partly met.",
+        "file": "docs/product/CONSTITUTION.md",
+        "gain": 4,
+        "harm": 2,
+        "line": 90,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+        "work": 1
+      }
+    ],
+    "id": "93360da0-11c9-40a1-9d86-43e2e31ecbe0",
+    "last_finding_number": 1,
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-08T16:19:02.104476+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-08T16:20:00.644694+00:00",
+      "step": "review"
     }
   ],
   "why": "Align the constitution with decisions 0011 to 0013"
