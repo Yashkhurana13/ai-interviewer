@@ -16,3 +16,9 @@
 **/dist
 **/.venv
 **/__pycache__
+
+**/.next
+**/test-results
+**/playwright-report
+**/blob-report
+**/.work

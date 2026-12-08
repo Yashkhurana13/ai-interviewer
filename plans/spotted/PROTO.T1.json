@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/web/AGENTS.md\tGate: file outside Scope the work doesn't need \u2014 apps/web/AGENTS.md",
+      "kind": "edge",
+      "path": "apps/web/AGENTS.md",
+      "line": 1,
+      "text": "Gate: file outside Scope the work doesn't need \u2014 apps/web/AGENTS.md",
+      "from": "review",
+      "item": "PROTO/T1",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

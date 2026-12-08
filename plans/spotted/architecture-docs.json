@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocs/decisions/0011-live-interview-brain.md\tNot done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles\tarchitecture-docs",
+      "kind": "bug",
+      "path": "docs/decisions/0011-live-interview-brain.md",
+      "line": 15,
+      "text": "Not done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles",
+      "from": "blocking",
+      "item": "architecture-docs",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

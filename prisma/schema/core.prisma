@@ -1,0 +1,72 @@
+model Organisation {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name                String
+  createdAtUtc        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAtUtc        DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc        DateTime? @db.Timestamptz(3)
+  createdByAccountId   String?   @db.Uuid
+  modifiedByAccountId  String?   @db.Uuid
+  deletedByAccountId   String?   @db.Uuid
+  createdBy           Account? @relation("OrganisationCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy          Account? @relation("OrganisationModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy           Account? @relation("OrganisationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  memberships         AccountOrganisation[]
+  @@index([createdByAccountId], map: "idx_Organisation_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Organisation_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Organisation_deletedByAccountId_fk")
+  @@schema("core")
+}
+
+model Account {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email               String    @unique(map: "Account_email_key")
+  googleSubject       String?   @unique(map: "Account_googleSubject_key")
+  createdAtUtc        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAtUtc        DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc        DateTime? @db.Timestamptz(3)
+  createdByAccountId   String?   @db.Uuid
+  modifiedByAccountId  String?   @db.Uuid
+  deletedByAccountId   String?   @db.Uuid
+  createdBy           Account?  @relation("AccountCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy          Account?  @relation("AccountModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy           Account?  @relation("AccountDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  createdAccounts     Account[] @relation("AccountCreator")
+  modifiedAccounts    Account[] @relation("AccountModifier")
+  deletedAccounts     Account[] @relation("AccountDeleter")
+  createdOrganisations Organisation[] @relation("OrganisationCreator")
+  modifiedOrganisations Organisation[] @relation("OrganisationModifier")
+  deletedOrganisations Organisation[] @relation("OrganisationDeleter")
+  createdMemberships AccountOrganisation[] @relation("MembershipCreator")
+  modifiedMemberships AccountOrganisation[] @relation("MembershipModifier")
+  deletedMemberships AccountOrganisation[] @relation("MembershipDeleter")
+  memberships         AccountOrganisation[] @relation("Member")
+  @@index([createdByAccountId], map: "idx_Account_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Account_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Account_deletedByAccountId_fk")
+  @@schema("core")
+}
+
+model AccountOrganisation {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId      String    @db.Uuid
+  accountId           String    @db.Uuid
+  role                String    @default("recruiter")
+  createdAtUtc        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAtUtc        DateTime  @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc        DateTime? @db.Timestamptz(3)
+  createdByAccountId   String    @db.Uuid
+  modifiedByAccountId  String    @db.Uuid
+  deletedByAccountId   String?   @db.Uuid
+  organisation        Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  account             Account @relation("Member", fields: [accountId], references: [id], onDelete: Restrict)
+  createdBy           Account @relation("MembershipCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy          Account @relation("MembershipModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy           Account? @relation("MembershipDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@unique([organisationId, accountId], map: "AccountOrganisation_organisationId_accountId_key")
+  @@index([organisationId], map: "idx_AccountOrganisation_organisationId_fk")
+  @@index([accountId], map: "idx_AccountOrganisation_accountId_fk")
+  @@index([createdByAccountId], map: "idx_AccountOrganisation_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_AccountOrganisation_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_AccountOrganisation_deletedByAccountId_fk")
+  @@schema("core")
+}
