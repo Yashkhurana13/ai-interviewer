@@ -1,0 +1,55 @@
+{
+  "base": "d13f49f7b36f029a2e7445ec4fdb6cb27b86b887",
+  "branch": "fix/app-name-screenly",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a257d9-5131-76b3-a4da-d16e918c710b",
+    "head": null,
+    "start": "d5cab2d360f26329e1e9b72f8c8c0233bf9b5f55"
+  },
+  "done_when": "No visible \"AI Interviewer\" product name remains in apps/web; the sign-in page, recruiter sidebar and page titles say Screenly, and the existing sign-in and roles browser tests pass.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "8eaf276ac7238fe155d3582884b886fe15fab27c06e62e353ad8aabd5339569b",
+    "changed": "dd03f28df65c0ec97c52ece378cfff11fa3cf3e1641baed25b6cd0c0da9d5a33",
+    "commit": "a582d127658663bfd997a43a09663ca1d3f7eaf7",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "2e9b5297-f0eb-4eae-ac7a-acc3256b48c3",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
+  "reviewer": "claude",
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-08T22:49:34.656404+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-08T22:49:48.925812+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T22:54:51.891065+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "65756078876c5bb86b56cb02281f040a8cc1d72f",
+    "keys": {},
+    "round": null
+  },
+  "why": "The owner named the product Screenly (provisional) on 2026-12-09 and the design canvas now says Screenly, but the built app still shows \"AI Interviewer\" in the sign-in brand, the recruiter sidebar brand and the page titles (apps/web/src/app/layout.tsx, apps/web/src/app/sign-in/page.tsx, apps/web/src/components/recruiter-shell.tsx, apps/web/src/app/(recruiter)/roles/page.tsx, apps/web/src/app/(recruiter)/roles/new/page.tsx). Replace the visible product name only; keep the phrase \"AI interviewer\" where it means the interviewer itself.",
+  "worker": "codex"
+}

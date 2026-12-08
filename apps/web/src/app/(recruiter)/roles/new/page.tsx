@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { requirePrincipal } from "@/server/core/principal";
 import { AccessError } from "@/server/core/errors";
 import { RoleForm } from "./role-form";
-export const metadata = { title: "New role · AI Interviewer" };
+export const metadata = { title: "New role · Screenly" };
 export default async function NewRole() {
   try { await requirePrincipal(); }
   catch (error) {

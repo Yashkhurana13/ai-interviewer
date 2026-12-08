@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { LocalTime } from "@/components/recruiter-shell";
 
-export const metadata = { title: "Roles · AI Interviewer" };
+export const metadata = { title: "Roles · Screenly" };
 export default async function Roles({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const parsed = roleQuery.safeParse(Object.fromEntries(Object.entries(params).filter(([key]) => key !== "created")));
