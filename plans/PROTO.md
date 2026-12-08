@@ -8,7 +8,7 @@
 - A volunteer gives consent, uploads a resume, checks devices, and completes a real voice interview that asks resume-based questions and cross-questions, makes listening sounds, and continues after a drop and rejoin. (Source: decision 0010, demo steps 4 to 7, decisions 0007, 0011 and 0012)
 - The owner reads a scorecard for every interview, with a one-word end status (Completed, Left, Dropped, Stopped, Failed or Missed), scores and transcript quotes with timestamps for the parts the interview covered, and a recommendation for completed interviews only. (Source: decision 0010, demo step 8, decision 0004, and the owner on 2026-12-09)
 
-Design: docs/design/PROTO/ (e56f481857fc85ca467f123304957415ef21430c)
+Design: docs/design/PROTO/ (2dedba992b396026b256c6901e4bac98e291d3f9)
 
 ## Why
 
