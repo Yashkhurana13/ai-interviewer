@@ -12,9 +12,23 @@
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
   "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "c4cdc38f26d6ab372fb9a97b3866fb7539b4c878ec2a6215da929cadfffeabcc",
+    "changed": "5c88138095be24b57a8da57006fa74b941de05fce237136422f503192630f987",
+    "commit": "191101e9578c368ffcc5204e7c726f658e29a826",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "1b36e3a0-fd8a-429b-855a-35214d3fbb8b",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
   "reviewer": "claude",
   "round": 3,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-08T18:24:46.051418+00:00",
@@ -34,6 +48,10 @@
       "at": "2026-12-08T18:26:23.786242+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:28:13.437166+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
