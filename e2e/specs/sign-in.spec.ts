@@ -48,6 +48,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
+    // Exercise a connection drop after the returned form is interactive; cutting the
+    // connection during its initial load can prevent the offline listener loading.
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
     await page.context().setOffline(true);
     await expect(page.getByRole('alert').filter({ hasText: 'You are offline' })).toHaveText('You are offline. Connect to the internet to continue.');
     await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();

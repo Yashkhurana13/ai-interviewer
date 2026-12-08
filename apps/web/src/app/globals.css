@@ -34,7 +34,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--background); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
-.button { transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out), background-color 160ms var(--ease-out); cursor: pointer; }
+.button { transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out); cursor: pointer; }
 @media (hover: hover) and (pointer: fine) { .button:active:not(:disabled) { transform: scale(.97); } }
 .theme-switch { position: absolute; right: 16px; top: 16px; }
 .theme-switch .moon, .dark .theme-switch .sun { display: none; }

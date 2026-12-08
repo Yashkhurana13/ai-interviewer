@@ -63,7 +63,7 @@ export function RecruiterShell({ children, organisation, email, defaultOpen }: {
       <Command shouldFilter={false}><CommandInput aria-label="Role title" placeholder="Search by role title…" value={query} onValueChange={setQuery} /><CommandList><CommandItem onSelect={() => go(`/roles?q=${encodeURIComponent(query)}`)}>Find {query ? `“${query}”` : "all roles"}</CommandItem><CommandItem onSelect={() => go("/roles/new")}>New role</CommandItem></CommandList></Command>
     </DialogContent></Dialog>
       <Select disabled={!mounted} aria-label="Theme" value={mounted ? theme : "system"} onChange={event => setTheme(event.target.value)} className="max-w-24"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></Select>
-      <Button size="sm" variant="ghost" onClick={leave} disabled={leaving || !online} aria-label="Sign out"><LogOut aria-hidden="true" /><span className="hidden sm:inline">{leaving ? "Signing out…" : "Sign out"}</span></Button>
+      <Button size="sm" variant="ghost" onClick={leave} disabled={!mounted || leaving || !online} aria-label="Sign out"><LogOut aria-hidden="true" /><span className="hidden sm:inline">{leaving ? "Signing out…" : "Sign out"}</span></Button>
     </header>
     {(!online || error) && <p role="alert" className="flex items-center gap-2 border-b border-border bg-muted px-6 py-3"><AlertCircle size={16} aria-hidden="true" />{!online ? "You are offline. Reconnect to load or save roles." : error}</p>}
     <div className="recruiter-content">{children}</div>
