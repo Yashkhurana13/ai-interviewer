@@ -116,7 +116,7 @@
   },
   "reviewer": "claude",
   "round": 7,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-06T18:16:06.893241+00:00",
@@ -169,12 +169,23 @@
       "at": "2026-12-08T21:02:18.391953+00:00",
       "round": 7,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-08T21:04:01.459757+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 7,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-08T21:02:18.391953+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/app/(recruiter)/roles/loading.tsx",
-    "wait_id": "ede471fd-6d8d-40e7-b825-43ee37831ac1"
+    "reason": "Owner (2026-12-09): one more round. Fix the hidden Create role button when JavaScript is disabled (the streamed 'Loading roles\u2026' container hides the no-JS form); make e2e/specs/roles.spec.ts pass unchanged.",
+    "wait_id": "ede471fd-6d8d-40e7-b825-43ee37831ac1",
+    "worker_round": 7
   },
   "stuck": {
     "close": "7b5c3355-4dac-4ca2-9ce5-196e621955a5",
