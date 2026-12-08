@@ -32,7 +32,7 @@ For T15, Yash gives you the free API keys. You run the measurements and write up
 | 4 | PROTO/T6: Consent | T5 |
 | 5 | PROTO/T7: Resume upload | T6 |
 | 6 | PROTO/T8: Device check and practice | T7 |
-| 7 | PROTO/T11: Enter the room | T10 and T13 (Anusha) |
+| 7 | PROTO/T11: Enter the room | T8, and T10 and T13 (Anusha) |
 | 8 | PROTO/T12: Recording segments | T11 |
 | 9 | PROTO/T18: Read the scorecard | T17 (Anusha) |
 | 10 | PROTO/T19: Deletion requests | T18 |
