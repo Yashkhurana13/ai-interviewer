@@ -1,0 +1,16 @@
+{
+  "base": "1d4b318083d8aae80757f8aaa82ee24c345e2e86",
+  "branch": "fix/architecture-docs",
+  "done_when": "docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles, the owner flow note and three research reports are on main",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T15:38:27.323382+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Record the agreed architecture: HLD for all stages, Stage 1 LLD, the decisions that change earlier ones, the owner's flow and the research"
+}
