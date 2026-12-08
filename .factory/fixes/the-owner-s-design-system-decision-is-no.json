@@ -1,0 +1,19 @@
+{
+  "base": "8172a1368080686e2588e8e460ad978684584083",
+  "branch": "fix/the-owner-s-design-system-decision-is-no",
+  "done_when": "An accepted own-design-system-on-shadcn decision and a Design system on shadcn roadmap item after PROTO preserve the owner's choice and identify docs/design/SCHED/SCREENS.md as the intended seed, noting that it is currently missing.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "scope": [
+    "plans/roadmap.json"
+  ],
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T17:32:55.936395+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The owner's design system decision is not recorded, and the roadmap lacks the agreed work after PROTO."
+}
