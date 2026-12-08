@@ -54,6 +54,7 @@
     "last_finding_number": 1,
     "status": "blocked"
   },
+  "reviewer": "claude",
   "round": 1,
   "status": "fixing",
   "steps": [
