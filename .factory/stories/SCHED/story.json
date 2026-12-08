@@ -1,0 +1,12 @@
+{
+  "doc": "plans/SCHED.md",
+  "status": "planning",
+  "steps": [
+    {
+      "at": "2026-12-08T16:20:23.660178+00:00",
+      "step": "start"
+    }
+  ],
+  "title": "Schedule interviews by email",
+  "touches": 0
+}

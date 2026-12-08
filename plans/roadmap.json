@@ -4,6 +4,11 @@
       "key": "PROTO",
       "title": "Build the working interview prototype",
       "order": 1
+    },
+    {
+      "key": "SCHED",
+      "title": "Schedule interviews by email",
+      "order": 2
     }
   ]
 }
