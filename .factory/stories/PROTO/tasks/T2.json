@@ -89,20 +89,20 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ca9ede4f9f596769730d9f50d32e055d2640ecd38ca5c36479b8e79a28c44de3",
-    "changed": "f3c93c68453d64578c7a606ba2587884198655d636752c05f4979d006f5b6f6f",
-    "commit": "413368973cfdafed356cef38b349dd862587181f",
+    "branch_diff": "24fe2c8f94bb48c00e20a2d9b43facf708a5b8154ce481e757d9df9193828fa9",
+    "changed": "0b6b7b50dbff22c2c034d0c26f8a2d3a7f6f027574e25d131d3833c660172de9",
+    "commit": "698ae8b2d32e564db57bf2d411af8cd24e076936",
     "dismissals": [],
     "family": "claude",
     "finding_numbers": {},
     "findings": [],
-    "id": "ec5f63bb-206b-49bb-8fa4-dae6686a35b6",
+    "id": "3cbd37f5-6a31-40a8-a487-3600c8c9ceb4",
     "last_finding_number": 6,
     "status": "clean"
   },
   "reviewer": "claude",
   "round": 9,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T18:16:06.893241+00:00",
@@ -176,6 +176,10 @@
       "at": "2026-12-08T21:14:24.307352+00:00",
       "round": 9,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T21:22:13.107909+00:00",
+      "step": "review"
     }
   ],
   "stop": {

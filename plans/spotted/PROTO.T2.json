@@ -23,6 +23,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\tplans/PROTO.md\tCI refuses the story approval because it does not match the current plan text.",
+      "kind": "bug",
+      "path": "plans/PROTO.md",
+      "line": 34,
+      "text": "CI refuses the story approval because it does not match the current plan text.",
+      "from": "worker",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/app/api/v1/roles/route.ts\tStandard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
       "kind": "edge",
       "path": "apps/web/src/app/api/v1/roles/route.ts",
