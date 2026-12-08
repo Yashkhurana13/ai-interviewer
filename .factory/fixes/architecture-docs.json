@@ -5,12 +5,94 @@
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "docs/decisions/0011-live-interview-brain.md",
+      "file": "docs/decisions/0011-live-interview-brain.md",
+      "gain": 5,
+      "harm": 2,
+      "line": 15,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles",
+      "work": 3
+    },
+    {
+      "area": "docs/decisions/0013-zero-cost-provider-profiles.md",
+      "file": "docs/decisions/0013-zero-cost-provider-profiles.md",
+      "gain": 3,
+      "harm": 1,
+      "line": 9,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "49b80cc6ae5ef672b88f5f68b8f3155e211f55cb78840fb1bc92c44d3b8781dc",
+    "changed": "0e2fd1a35c9eb119a64195d60e3ceed33dc7d8c7abc69f84cc77475b4ad77f4d",
+    "commit": "d04396560a36359c8db032a07dcce0b8acc70c52",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 2\nFull title, cut to fit the 140-character limit: Not done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles, the owner flow note and three research reports are on main\nRaise: Not done. Case: normal use - a reader opens the branch to find the agreed architecture, and it is not there.\nThe branch adds only `.factory/fixes/architecture-docs.json` and three decision files (0011, 0012, 0013). Each decision is the unfilled template: Context, Decision and Consequences hold only placeholder comments such as `<!-- What was decided, in one or two sentences. -->` (0011 line 15; the same in 0012 and 0013). Nothing is decided in any of them.\nThe checkout has no `docs/architecture/` folder at all, so HLD.md and LLD-stage-1.md are missing. There is no owner flow note. `docs/context/` holds only the two 2026-12-06 files that were already on the base, so the three research reports are missing too. The Why says 'the decisions that change earlier ones', but `supersedes` is empty in all three decisions.",
+        "file": "docs/decisions/0011-live-interview-brain.md",
+        "gain": 5,
+        "harm": 2,
+        "line": 15,
+        "priority": "P1",
+        "title": "Not done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles",
+        "work": 3
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 1\nRaise: Gate. Case: normal use - close has no mapping from the Done-when items to their checks.\nThe Proof list for this fix is `missing`. The work is docs only, so each Done-when item (the HLD, the Stage 1 LLD, the three decisions, the owner flow note, the three research reports) still needs a line that names its check, for example that the file exists at its path with real content. No such entry exists, so nothing records how these items are proven.",
+        "file": "docs/decisions/0013-zero-cost-provider-profiles.md",
+        "gain": 3,
+        "harm": 1,
+        "line": 9,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "dba9d9d3-925e-4f74-a42d-a48282e4119c",
+    "last_finding_number": 2,
+    "status": "blocked"
+  },
+  "round": 1,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-08T15:38:27.323382+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-08T15:38:35.234996+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T15:39:24.843764+00:00",
+      "step": "review"
     }
   ],
-  "why": "Record the agreed architecture: HLD for all stages, Stage 1 LLD, the decisions that change earlier ones, the owner's flow and the research"
+  "stuck": {
+    "close": null,
+    "head": "f1f52f3c67809423aa0de591f4a68fe72161b45f",
+    "keys": {},
+    "round": null
+  },
+  "why": "Record the agreed architecture: HLD for all stages, Stage 1 LLD, the decisions that change earlier ones, the owner's flow and the research",
+  "worker": "codex"
 }
