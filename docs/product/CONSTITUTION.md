@@ -2,7 +2,7 @@
 
 The product facts are in [BRIEF.md](BRIEF.md).
 
-Status: approved by the owner on 2026-12-06 with the [prototype plan](../decisions/0010-prototype-plan.md). Accepted decisions 0001 through 0008 remain in force.
+Status: approved by the owner on 2026-12-06 with the [prototype plan](../decisions/0010-prototype-plan.md). Accepted decisions 0001 through 0008 remain in force, as changed by decisions 0011 to 0013 (2026-12-08).
 
 The defaults below are concrete proposals where those decisions and the brief leave a choice.
 Approval of the prototype plan approves these proposals together. It does not approve later screens or a production launch.
@@ -27,13 +27,13 @@ Approval of the prototype plan approves these proposals together. It does not ap
 | Sign-in | Recruiters and admins use Google sign-in. Candidates use an expiring invite link without an account. |
 | Access | One organisation. Admins see all roles. Recruiters see assigned roles only. Only the role's team can read its resumes and recordings. |
 | Team administration | Seed the owner as the first admin. Admins invite recruiters by email and assign roles when the later team screens exist. |
-| Capacity | Plan for up to about 50 volunteer users and 3 simultaneous interviews. The first demo proves one interview, not that capacity. |
+| Capacity | Plan for up to about 50 volunteer users. Run 1 or 2 simultaneous interviews, set by `MAX_CONCURRENT_INTERVIEWS` for the server and enforced at slot booking (decision 0012). The first demo proves one interview. |
 | Data volume | Keep records in Postgres and files in S3-compatible storage. Interviews last 45 minutes by default, or about 15 minutes in demo mode. |
 | Import | No import from an old system or spreadsheet. |
-| Network | Online only. Reduce video quality, then continue with audio only on weak broadband. Rejoin after a drop remains later work. |
+| Network | Online only. Reduce video quality, then continue with audio only on weak broadband. A dropped candidate can rejoin until the scheduled end; late joining adds no time (decision 0012). |
 | Devices | Desktop, recent Chrome and Edge. |
 | Payments | No payments in the app. |
-| Messages | Copy an invite link in the prototype. Candidate invitation email and recruiter invitation email remain later work. No text or push messages. |
+| Messages | Candidates get an invitation email to book a slot, a booking confirmation and a reminder 10 minutes before, through Resend's free tier (decision 0012). The first prototype may still copy the invite link until that story ships. Recruiter invitation email remains later work. No text or push messages. |
 | Language | English. Transcribe occasional Hindi words without a score penalty. Full Hindi-English conversation remains outside scope. |
 | Dates and costs | Use YYYY-MM-DD and 24-hour time in the user's time zone. Report costs in USD and INR with the conversion rate and date. |
 | Connections | No calendar, CRM or ATS connection. Decision 0006 reserves a results API and scorecard-ready webhook for later integrations. |
@@ -87,9 +87,9 @@ Candidates can request deletion of their personal data. A candidate cannot read 
 
 | Task | Inputs and result | Limits |
 | --- | --- | --- |
-| Draft a plan | Claude uses the job description to propose competencies, weights, questions and rubrics. | The owner can edit the plan and must approve it before candidate use. |
+| Draft a plan | The planner LLM of the active provider profile (decision 0013) uses the job description to propose competencies, weights, questions and rubrics. | The owner can edit the plan and must approve it before candidate use. |
 | Conduct an interview | The LiveKit agent uses the approved plan and resume to ask questions and save answers. | The server controls sections and time. The model changes state only through validated tools. |
-| Create a scorecard | Claude scores the saved transcript against the approved rubric after the call. | Every score needs quoted evidence. Code applies the recommendation rule. A person makes the decision. |
+| Create a scorecard | The scorer LLM of the active provider profile scores the saved transcript against the approved rubric after the call. | Every score needs quoted evidence. Code applies the recommendation rule. A person makes the decision. |
 
 ### Agent boundaries
 
@@ -104,7 +104,7 @@ The real-time LiveKit call is outside its web-chat and spoken-chat turn rules. T
 - Keep secrets and personal data out of logs. Use versioned prompts and record tool choices, timings and costs per interview.
 - Use provider mocks only in automated checks. Prove the voice path with real speech providers before prototype approval after the build.
 
-Decisions 0002, 0006 and 0008 define the provider and host arrangement for this app instead of the skill's default Mainline arrangement.
+Decisions 0002, 0006, 0008 and 0013 define the provider and host arrangement for this app instead of the skill's default Mainline arrangement.
 This constitution adds no Mainline setup, new queue, memory service or tracing service.
 
 ## Architecture choices
@@ -114,7 +114,8 @@ This constitution adds no Mainline setup, new queue, memory service or tracing s
 - Keep Pipecat as the fallback in decision 0002. Select providers by recorded Indian-English accuracy and latency checks, with mocks at external boundaries.
 - Let an interview controller own the plan, time budgets and clock. Only validated tool calls advance interview state (decision 0003).
 - Score answer content only, with quotes and timestamps. Code applies the configurable recommendation rule from decision 0004, set by decision 0010: Strong yes at a weighted score of at least 4.0 with no competency below 3, No below 3.0, otherwise Maybe.
-- Use a Next.js TypeScript web app, Postgres and S3-compatible storage. Use Claude for plan drafts and post-call scores, without a Forge starter (decision 0006).
+- Use a Next.js TypeScript web app, Postgres and S3-compatible storage. Use the active provider profile for plan drafts and post-call scores: `dev` (free tiers and credits, test data only) or `showcase` (the owner's OpenAI credit, for demos only), without a Forge starter (decisions 0006 and 0013).
+- Run the live interview with a fast talker, a one-word judge and a frontier model for cross-questions; keep the transcript in agent memory with a local crash backup and push it once at the end (decision 0011).
 - Use a real 15-minute volunteer interview and save its transcript in the first prototype (decision 0007).
 - Follow the free-tier host choices in decision 0008. Vercel Hobby hosts the web app. An Oracle Cloud Always Free VM in India hosts LiveKit and its agent.
 - Use Neon or Supabase free Postgres and Cloudflare R2 free storage. Treat free-tier availability and capacity as limits, not an uptime guarantee.
