@@ -4,6 +4,11 @@
       "key": "PROTO",
       "title": "Build the working interview prototype",
       "order": 1
+    },
+    {
+      "key": "DSYS",
+      "title": "Design system on shadcn",
+      "order": 2
     }
   ]
 }
