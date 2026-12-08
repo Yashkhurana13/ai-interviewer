@@ -79,7 +79,7 @@
       "gain": 4,
       "harm": 2,
       "line": 1,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 2,
       "security": false,
@@ -89,34 +89,20 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "57efba1885009a17fb4a83a4ffdd35795912ad74dbde719d1dba0190facf506e",
-    "changed": "3274a935638bedce278d5bc040d67b489ce1cbae8da059514af44db1d04383bd",
-    "commit": "4a2b9d6afc578b46012a23d2371d49b1a2b696be",
+    "branch_diff": "ca9ede4f9f596769730d9f50d32e055d2640ecd38ca5c36479b8e79a28c44de3",
+    "changed": "f3c93c68453d64578c7a606ba2587884198655d636752c05f4979d006f5b6f6f",
+    "commit": "413368973cfdafed356cef38b349dd862587181f",
     "dismissals": [],
     "family": "claude",
-    "finding_numbers": {
-      "1": 6
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 2\nRaise: Not done. The only browser proof for Done-when 1, `e2e/specs/roles.spec.ts`, fails on this revision, and the branch's own evidence says so. `docs/evidence/PROTO-T2/round-7.md` and the proof list both record: `WORKERS=1 npx playwright test e2e/specs/roles.spec.ts --project=desktop` \"failed at the JavaScript-disabled Create role assertion. Passing browser proof for this revision is missing.\" The failing assertion is at `e2e/specs/roles.spec.ts:20`. The likely root cause is in the code: `(recruiter)/roles/loading.tsx:1` adds a Suspense boundary over `roles/new`, and `roles/new/page.tsx:7` awaits `requirePrincipal()`, which runs `auth()` and a membership database query (`server/core/principal.ts:7-9`). The page suspends, so Next sends the loading fallback first and streams the form in a hidden container. Only an inline script reveals that container. Whether the page suspends depends on timing, which is why the earlier diagnostic run passed and a warm request reproduced the hidden form. Today the spec's first block cannot pass reliably, so CI's browser check fails or flakes on every PR run, and the keyboard, theme, error-state, axe and render checks after it never run. The fix is small: drop `roles/loading.tsx` or move it so it doesn't wrap `/roles/new`, or stop the page from re-awaiting the principal the layout already checked. Then rerun the spec. Case: normal use - CI runs this spec on every pull request, and the required proof for item 1 stays red.",
-        "file": "apps/web/src/app/(recruiter)/roles/loading.tsx",
-        "gain": 4,
-        "harm": 2,
-        "line": 1,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
-        "work": 2
-      }
-    ],
-    "id": "c2041ed9-d64d-46ed-9413-71351b3a4a62",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "ec5f63bb-206b-49bb-8fa4-dae6686a35b6",
     "last_finding_number": 6,
-    "status": "blocked"
+    "status": "clean"
   },
   "reviewer": "claude",
   "round": 8,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-06T18:16:06.893241+00:00",
@@ -181,6 +167,10 @@
       "at": "2026-12-08T21:04:19.541713+00:00",
       "round": 8,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T21:12:48.938868+00:00",
+      "step": "review"
     }
   ],
   "stop": {
