@@ -3,7 +3,7 @@ status: accepted
 confirmed_by: "Yash Khurana"
 date: 2026-12-08
 stories: []
-supersedes: ""
+supersedes: "0003-server-owned-interview-state"
 ---
 
 # Live interview brain
@@ -21,3 +21,14 @@ The live call uses fixed model roles: a fast talker, a one-word judge (CROSS, NO
 - Mid-answer listening clips are required. An echo test tunes them, and an env flag can turn them off.
 - The agent stays in Python. Go or Rust only if a measurement shows a code hotspot.
 - Deferred, not rejected: preemptive generation, and running judge, talker and frontier together. Revisit only if the measured latency misses the target. The latency target and the model choice wait for the owner's later decision and the measurement test.
+
+## Changes to earlier decisions
+
+This decision replaces these parts of [decision 0003](0003-server-owned-interview-state.md):
+
+- One talker with topic summaries replaces one agent per section.
+- `end_topic` and `end_interview` replace the earlier set of tools.
+- Agent memory and a local crash backup replace database checkpoints after each turn. The agent sends the transcript at the end.
+
+These changes also replace the tools and transcript checkpoints in the thin voice loop of [decision 0010](0010-prototype-plan.md).
+Code still owns the plan, time budgets and clock. All other rules in those decisions remain in force.

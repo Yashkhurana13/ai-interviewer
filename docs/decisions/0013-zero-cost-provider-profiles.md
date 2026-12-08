@@ -3,7 +3,7 @@ status: accepted
 confirmed_by: "Yash Khurana"
 date: 2026-12-08
 stories: []
-supersedes: ""
+supersedes: "0006-web-and-data-stack"
 ---
 
 # Zero cost provider profiles
@@ -19,3 +19,15 @@ Every speech-to-text, LLM and text-to-speech provider sits behind an adapter, an
 - The Gemini free-tier data terms must be checked before use. Until then, no real candidate data goes through the dev profile.
 - The exact models and voices in each profile come from the measurement test, which the owner will schedule later.
 - Usage and cost are recorded per session and role, which feeds the spend guard and the cost report.
+
+## Changes to earlier decisions
+
+The profile's LLM replaces the fixed Claude choice for plan drafts and post-call scores in these records:
+
+- [Decision 0006](0006-web-and-data-stack.md), Decision section.
+- [Decision 0010](0010-prototype-plan.md), Decision section.
+- [Constitution](../product/CONSTITUTION.md), Agent tasks and Architecture choices sections.
+
+Free allowances and the owner's credit replace the paid-use option in [decision 0008](0008-free-hosting.md).
+The host choices remain the same. Credit and free quotas limit use, so the profiles do not promise unlimited free service.
+All other rules in those records remain in force. These include rubric approval, evidence quotes and the recommendation rule.

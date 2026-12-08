@@ -3,7 +3,7 @@ status: accepted
 confirmed_by: "Yash Khurana"
 date: 2026-12-08
 stories: []
-supersedes: ""
+supersedes: "0010-prototype-plan"
 ---
 
 # Scheduled interviews and rejoin
@@ -20,3 +20,15 @@ Stage 1 includes email invitation, slot booking limited by `MAX_CONCURRENT_INTER
 - The AI side of the recording is shown as captions from the transcript. Mixing the AI's audio into the file is checked in the prototype.
 - `plans/PROTO.md` needs a planning update before its later parts are built.
 - A security review runs on each build part that touches tokens, webhooks, files or personal data.
+
+## Changes to earlier decisions
+
+This decision replaces only the relevant scope limits in [decision 0010](0010-prototype-plan.md):
+
+- Candidate invitation email and rejoin move from later work to Stage 1.
+- Slot choice, confirmation email, reminder email and the warm start become part of the candidate flow.
+- The session ends 45 minutes after the scheduled start by default. Demo mode can use 15 minutes. Late arrival adds no time.
+
+The [constitution](../product/CONSTITUTION.md) follows these changes for its Messages and Network defaults.
+Its Capacity default becomes 1 or 2 concurrent interviews, set by `MAX_CONCURRENT_INTERVIEWS` for the server.
+Recruiter invitation email remains later work. All other rules in decision 0010 and the constitution remain in force.

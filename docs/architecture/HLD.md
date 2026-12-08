@@ -4,6 +4,9 @@ Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0013 reco
 Detailed Stage 1 design: [LLD-stage-1.md](LLD-stage-1.md).
 
 Inputs:
+- [Live interview brain decision](../decisions/0011-live-interview-brain.md)
+- [Scheduled interviews and rejoin decision](../decisions/0012-scheduled-interviews-and-rejoin.md)
+- [Provider profiles decision](../decisions/0013-zero-cost-provider-profiles.md)
 - [Owner's interview flow](../context/2026-12-08-owner-interview-flow.md)
 - [Voice behaviour and memory research](../research/2026-12-08-live-interview-voice-behaviour-and-memory.md)
 - [Provider costs per interview](../research/2026-12-08-provider-costs-per-interview.md)
