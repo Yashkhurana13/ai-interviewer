@@ -5,14 +5,83 @@
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
   "kind": "fix",
+  "known": [
+    {
+      "area": "docs/decisions/0015-own-design-system-on-shadcn.md",
+      "file": "docs/decisions/0015-own-design-system-on-shadcn.md",
+      "gain": 5,
+      "harm": 2,
+      "line": 2,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Record the accepted design-system decision and the roadmap item after PROTO",
+      "work": 1
+    },
+    {
+      "area": ".factory/fixes/the-owner-s-design-system-decision-is-no.json",
+      "file": ".factory/fixes/the-owner-s-design-system-decision-is-no.json",
+      "gain": 4,
+      "harm": 2,
+      "line": 4,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "2e133f85df2f835f535e404fac9150a1767a345922229c69913612586d1bccd6",
+    "changed": "0b1435c2f0e4d6e2024d0a1517579079eea710841b6d0bddb50efad292936bbd",
+    "commit": "213ea6753f4cdd7c7554e667b2fbde6db68ba0aa",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 1, Harm 2\nRaise: Not done\nCase: normal use - a builder consults the decision and roadmap for the owner's agreed design-system work.\nThe decision remains `proposed`, has an empty `confirmed_by`, and contains only template comments. `plans/roadmap.json:2\u20138` contains only PROTO. Neither records the intended seed or its missing status. The owner-approved item remains unmet: \"An accepted own-design-system-on-shadcn decision and a Design system on shadcn roadmap item after PROTO preserve the owner's choice and identify docs/design/SCHED/SCREENS.md as the intended seed, noting that it is currently missing.\" Complete the decision and add the ordered roadmap item.",
+        "file": "docs/decisions/0015-own-design-system-on-shadcn.md",
+        "gain": 5,
+        "harm": 2,
+        "line": 2,
+        "priority": "P1",
+        "title": "Not done: Record the accepted design-system decision and the roadmap item after PROTO",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate\nCase: normal use - closing this fix requires evidence covering its Done-when item.\nThe supplied Proof list explicitly says `missing`, and the fix record declares the requirement without mapping it to any documentation check. Record checks covering the accepted decision, preserved owner choice, roadmap ordering, and intended missing seed. This documentation-only change needs no new runtime behaviour test.",
+        "file": ".factory/fixes/the-owner-s-design-system-decision-is-no.json",
+        "gain": 4,
+        "harm": 2,
+        "line": 4,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "40206c3f-83b8-4581-85d5-1338badeac6c",
+    "last_finding_number": 2,
+    "status": "blocked"
+  },
   "scope": [
     "plans/roadmap.json"
   ],
-  "status": "started",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-08T17:32:55.936395+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-08T17:33:58.851161+00:00",
+      "step": "review"
     }
   ],
   "why": "The owner's design system decision is not recorded, and the roadmap lacks the agreed work after PROTO."

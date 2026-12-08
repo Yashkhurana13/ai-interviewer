@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocs/decisions/0015-own-design-system-on-shadcn.md\tNot done: Record the accepted design-system decision and the roadmap item after PROTO\tthe-owner-s-design-system-decision-is-no",
+      "kind": "bug",
+      "path": "docs/decisions/0015-own-design-system-on-shadcn.md",
+      "line": 2,
+      "text": "Not done: Record the accepted design-system decision and the roadmap item after PROTO",
+      "from": "blocking",
+      "item": "the-owner-s-design-system-decision-is-no",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
