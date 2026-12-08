@@ -34,7 +34,7 @@ function Navigation({ organisation, email }: { organisation: string; email: stri
   function closeMobile() { if (isMobile) setOpenMobile(false); }
   return <>
     <SidebarHeader className="mb-6 p-3">
-      <Link href="/roles" onClick={closeMobile} className="flex min-h-9 items-center gap-2 rounded-md" aria-label="AI Interviewer · Roles"><span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Mic size={16} aria-hidden="true" /></span><span className="truncate font-medium group-data-[collapsible=icon]:hidden">AI Interviewer</span></Link>
+      <Link href="/roles" onClick={closeMobile} className="flex min-h-9 items-center gap-2 rounded-md" aria-label="Screenly · Roles"><span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Mic size={16} aria-hidden="true" /></span><span className="truncate font-medium group-data-[collapsible=icon]:hidden">Screenly</span></Link>
     </SidebarHeader>
     <SidebarContent><SidebarGroup className="px-3"><SidebarGroupLabel>Hiring</SidebarGroupLabel><SidebarGroupContent>
       <nav aria-label="Hiring"><SidebarMenu><SidebarMenuItem><SidebarMenuButton asChild isActive tooltip="Roles"><Link href="/roles" onClick={closeMobile} aria-current="page" aria-label="Roles"><BriefcaseBusiness aria-hidden="true" /><span>Roles</span></Link></SidebarMenuButton></SidebarMenuItem></SidebarMenu></nav>

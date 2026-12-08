@@ -18,7 +18,7 @@ export default async function SignIn() {
   }
   return <><ThemeSwitch /><main className="sign-in-layout">
     <div className="sign-in-content">
-      <div className="brand"><span className="brand-mark"><Mic size={18} aria-hidden="true" /></span><span>AI Interviewer</span></div>
+      <div className="brand"><span className="brand-mark"><Mic size={18} aria-hidden="true" /></span><span>Screenly</span></div>
       <section className="sign-in-card" aria-labelledby="sign-in-heading">
         <h1 id="sign-in-heading">{session ? "Access unavailable" : `Sign in to ${configuration().ORGANISATION_NAME}`}</h1>
         <p className="description">Set up roles, approve interview plans and read scorecards.</p>
