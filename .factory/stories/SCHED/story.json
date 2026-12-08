@@ -20,6 +20,10 @@
     {
       "at": "2026-12-08T17:47:27.369950+00:00",
       "step": "read"
+    },
+    {
+      "at": "2026-12-08T17:59:03.609929+00:00",
+      "step": "read"
     }
   ],
   "title": "Schedule interviews by email",
