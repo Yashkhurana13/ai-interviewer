@@ -3,7 +3,7 @@ status: accepted
 confirmed_by: "Yash Khurana"
 date: 2026-12-08
 stories: []
-supersedes: "0003-server-owned-interview-state"
+supersedes: ""
 ---
 
 # Live interview brain
