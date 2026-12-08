@@ -1,0 +1,96 @@
+{
+  "base": "1d4b318083d8aae80757f8aaa82ee24c345e2e86",
+  "branch": "fix/architecture-docs",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2564f-779a-7411-ba22-c8a63d328405",
+    "head": null,
+    "start": "acb9933c7be0f455d836bbdf5abd52d8b3cd03d4"
+  },
+  "done_when": "docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles, the owner flow note and three research reports are on main",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "docs/decisions/0011-live-interview-brain.md",
+      "file": "docs/decisions/0011-live-interview-brain.md",
+      "gain": 5,
+      "harm": 2,
+      "line": 15,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles",
+      "work": 3
+    },
+    {
+      "area": "docs/decisions/0013-zero-cost-provider-profiles.md",
+      "file": "docs/decisions/0013-zero-cost-provider-profiles.md",
+      "gain": 3,
+      "harm": 1,
+      "line": 9,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "840abadb64f23f54bb128cbae4a4143d88576af97eb57578394514281975ccb6",
+    "changed": "3017355fb715ddabb4a05fdf0e200517f929ef47060db7810d4cd4b29f9daeda",
+    "commit": "83958a036613142eeeff3fc970cb9f649febc01f",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "075f5d13-b4d2-4f97-974d-b15c8b80b341",
+    "last_finding_number": 2,
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-08T15:38:27.323382+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-08T15:38:35.234996+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T15:39:24.843764+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T15:39:36.751644+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T16:07:22.864778+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T16:08:52.599812+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "9dfa3fe5-96e3-4512-ac11-500cbc18c25b",
+    "head": "d96a083138fc0bea46eeac3924f3fcce8a821e97",
+    "keys": {
+      "the open P0 not done: docs/architecture/hld.md and lld-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles in docs/decisions/0011-live-interview-brain.md": 1
+    },
+    "round": 1
+  },
+  "why": "Record the agreed architecture: HLD for all stages, Stage 1 LLD, the decisions that change earlier ones, the owner's flow and the research",
+  "worker": "codex"
+}

@@ -1,0 +1,303 @@
+# AI Interviewer: high-level design (all stages)
+
+Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0013 record the choices that change earlier decisions.
+Detailed Stage 1 design: [LLD-stage-1.md](LLD-stage-1.md).
+
+Inputs:
+- [Live interview brain decision](../decisions/0011-live-interview-brain.md)
+- [Scheduled interviews and rejoin decision](../decisions/0012-scheduled-interviews-and-rejoin.md)
+- [Provider profiles decision](../decisions/0013-zero-cost-provider-profiles.md)
+- [Owner's interview flow](../context/2026-12-08-owner-interview-flow.md)
+- [Voice behaviour and memory research](../research/2026-12-08-live-interview-voice-behaviour-and-memory.md)
+- [Provider costs per interview](../research/2026-12-08-provider-costs-per-interview.md)
+- [Scheduling, capacity and recording research](../research/2026-12-08-scheduling-capacity-and-recording.md)
+- Decisions 0001 to 0010, the [brief](../product/BRIEF.md) and the [constitution](../product/CONSTITUTION.md)
+
+## 1. What the product does
+
+A recruiter creates a role with a job description (JD) and adds a candidate's name and email.
+The candidate gets an email, books a time slot, gives consent and uploads a resume.
+At the slot time the candidate joins a live voice and video interview with an AI interviewer.
+The interview lasts 45 minutes, set in env, counted from the scheduled start.
+The AI asks questions from the resume and the JD, follows up and cross-questions.
+It makes small listening sounds while the candidate talks, so it feels like a human interviewer.
+After the call, one LLM call scores the full timestamped transcript, and the recruiter reads the scorecard.
+
+## 2. Stages
+
+Decision 0001 sets the stage order. Each stage ends in a working demo.
+
+| Stage | Adds | Main new parts |
+|---|---|---|
+| 1. Core voice interview | Everything in this document except sections 11 and 12 | Web app, scheduler, LiveKit, interview agent, recording, scoring |
+| 2. Proctoring signals | Integrity signals for human review, never for scoring (decision 0004) | Browser signal collector, video analysis job, integrity log screen |
+| 3. Talking avatar | A face that speaks the AI's lines | Avatar provider behind an interface, agent video track |
+
+## 3. Constraints that shape the design
+
+- **Latency comes first in the live call.** Nothing slow sits between "candidate stops" and "AI speaks".
+- **Running cost of zero rupees.** The owners are students. Every paid service uses a free tier or free credit (decision 0013).
+- **Small server.** One Oracle Always Free VM. The research reads the allowance as 2 OCPU and 12 GB; the console decides. That allows 1 to 2 interviews at once.
+- **No speech-to-speech models.** They cost 3 to 10 times more than the cascaded pipeline (decision 0002 and the cost research).
+- **Volunteers only in v1** (decision 0005). The dev provider profile uses test data only.
+
+## 4. System context
+
+```text
+ Recruiter browser          Candidate browser
+        |                    |            \
+        | HTTPS              | HTTPS       \ WebRTC (audio, video)
+        v                    v              v
+ +-----------------------------+     +------------------------------------------+
+ | Web app (Next.js, Vercel)   |     | Oracle VM (India)                        |
+ | - recruiter and candidate   |<----| - LiveKit server (media)                 |
+ |   screens                   | job | - LiveKit Egress (candidate recording)   |
+ | - owns all data             | and | - Interview agent worker (Python)        |
+ | - API, LiveKit webhooks     | end | - Job runner (Python, polls jobs table)  |
+ +-----------------------------+ push+------------------------------------------+
+     |            |        |                 |                  |
+     v            v        v                 v                  v
+ Postgres     Cloudflare  Resend       Speech-to-text,     Cloudflare R2
+ (Neon or     R2 (resumes, (email)     LLM, voice          (recording
+ Supabase)    recordings)              providers           segments)
+```
+
+## 5. Components
+
+| Component | Runs on | Responsibility |
+|---|---|---|
+| Web app | Vercel Hobby | All screens. Owns Postgres. Booking, consent, resume upload, plan building, room passes, LiveKit webhooks, scoring, results. |
+| Postgres | Neon or Supabase free | Roles, candidates, bookings, plans, sessions, transcripts, scorecards, jobs. |
+| Object storage | Cloudflare R2, private bucket | Resumes, recording segments, final recordings. |
+| Email | Resend free tier | Invite, booking confirmation, 10-minute reminder. |
+| LiveKit server | Oracle VM | WebRTC media between candidate and agent. |
+| LiveKit Egress | Oracle VM | Records the candidate's audio and video, one segment per connection, to R2. |
+| Interview agent | Oracle VM, always running | One process per interview. Runs the live call: listening, fillers, judge, talker, frontier, memory, clock. |
+| Job runner | Oracle VM | Polls the Postgres jobs table and calls fixed-purpose web job endpoints at the right times. |
+| Model and speech providers | External | Speech-to-text, LLMs, text-to-speech. Each sits behind an adapter; an env profile picks them. |
+
+## 6. Main flows
+
+### 6.1 Recruiter set-up
+
+1. The recruiter signs in with Google and creates a role with a JD.
+2. The web app drafts the role's rubric (competencies, weights, anchors). The recruiter edits and approves it, as decision 0010 requires.
+3. The recruiter adds a candidate's name and email. The web app creates an invitation and queues the invite email.
+
+### 6.2 Booking
+
+1. The candidate opens the email link. The link carries a random secret; only its hash is stored.
+2. The candidate sees free slots in their own time zone.
+   A slot is free while fewer than `MAX_CONCURRENT_INTERVIEWS` bookings overlap it.
+3. The candidate books a slot, gives consent and uploads a PDF resume.
+4. The web app sends a booking confirmation, builds the candidate's interview plan (section 7.6) and schedules the timed jobs.
+
+### 6.3 Timeline around the slot
+
+| Time | What happens | Who |
+|---|---|---|
+| Booking | Plan built from JD, resume and approved rubric; jobs scheduled | Web app, job runner |
+| T-10 min | Reminder email, with local time and UTC | Job runner, then web app, then Resend |
+| T-5 min | Warm start: create the room and dispatch the agent with the interview's data | Job runner, then web app, then LiveKit |
+| T-5 to T0 | Agent process loads the brief, opens provider connections and waits in the room | Agent |
+| T0 | Start button unlocks. The candidate does the device check and joins. Recording starts. | Candidate, web app |
+| T0 to T+45 | Live interview. The candidate may drop and rejoin inside the window. | Agent |
+| T+45 (`end_at`) | The agent closes politely and pushes the transcript to the web app | Agent |
+| After the end | Stitch recording segments; score the transcript | Job runner, web app |
+| End + grace | Watchdog: if no end push arrived, mark the session incomplete and close the room | Job runner |
+
+Late joining does not extend the end time. The server clock owns `end_at`.
+
+### 6.4 One live turn (the latency path)
+
+```text
+candidate speaks -> noise cancellation + VAD -> streaming speech-to-text
+                 -> turn detector says "finished"
+                 -> play a pre-recorded acknowledgement clip ("Okay, got it")   [instant]
+                 -> code time gate: is the current topic out of time?
+                      yes -> talker moves to the next topic
+                      no  -> judge (small fast model, one-word answer)
+                               CROSS   -> frontier model writes the cross-question
+                               NO      -> talker continues with the plan
+                               NO_IDEA -> talker moves on kindly; no more cross-questions on this topic
+                 -> streaming text-to-speech -> candidate hears the reply
+```
+
+While the candidate is still talking, short "mm-hm" clips play in their mid-answer pauses on a separate audio track (section 7.4).
+
+### 6.5 Disconnect and rejoin
+
+- The agent does not end when the candidate leaves (`close_on_disconnect` off, room departure timeout above the default).
+- The candidate's recording segment ends when they leave. A new segment starts when they rejoin with the same identity.
+- The agent keeps its memory and the clock keeps running. On rejoin the AI says "Welcome back" and continues the current topic.
+
+### 6.6 End, scoring and retention
+
+1. At `end_at`, or when the candidate ends, the agent says the closing line and pushes the full transcript once to the web app.
+   The candidate sees: "Thank you for the interview. We will share your score with the hiring team."
+2. The web app saves the transcript and queues two jobs: stitch the recording, and score.
+3. Scoring is one LLM call over the full timestamped transcript and the approved rubric. Code checks every quote and computes the recommendation (decisions 0004 and 0010).
+4. A daily retention job deletes recordings and resumes after `RETENTION_DAYS` (default 90, decision 0005).
+
+## 7. The live interview brain (Stage 1 core)
+
+### 7.1 One talker, not a hub
+
+A hub or subagent design adds one model call per hop before the candidate hears anything, so it is too slow.
+A single model is either fast or deep, not both. So the agent uses a small set of models with fixed jobs:
+
+| Role | Model class | When it runs | On the reply path? |
+|---|---|---|---|
+| Talker | Cheap and fast | Every normal turn | Yes |
+| Judge | Smallest and fastest, one-word output | After every substantial answer | Yes, short |
+| Frontier | Strongest live model | Only when the judge says CROSS | Yes, only on cross-question turns |
+| Summariser | Frontier-class | When a topic ends | No, runs in the background |
+| Planner | Frontier-class | After resume upload | No, before the interview |
+| Scorer | Frontier-class | After the interview | No |
+
+### 7.2 Memory: two records
+
+| | Full transcript | Working context |
+|---|---|---|
+| Purpose | Scoring and the recruiter's view | What the live models read each turn |
+| Content | Every line, both speakers, server timestamps | Fixed brief + summaries of finished topics + current topic's lines + status line |
+| Size | Grows all call | Roughly flat |
+| Lives | Agent memory, pushed to the database once at the end | Agent memory only, discarded at the end |
+
+- The AI's lines record only the words the candidate actually heard. If the candidate interrupts, the cut-off text is stored.
+- The fixed brief (instructions, JD, resume summary, current plan) never changes during the call, so prompt caching keeps it cheap and fast.
+- **Topic summaries.** When a topic ends, the summariser turns its lines into a filled-in form in the background:
+  topics covered, the candidate's claims, weak or vague answers, open threads.
+  The form replaces those lines in the working context, and the last 2 to 3 exchanges stay word for word.
+- **Crash backup.** After each turn, a background task writes the transcript, working context and state to a local file on the VM.
+  It is off the reply path. A restarted agent process restores from it. The file is deleted after the end push.
+
+### 7.3 Topic flow and the clock
+
+- Code holds the plan, the clock and the counters. The talker sees only the current topic in the status line.
+- The talker calls the `end_topic()` tool when it moves on. A topic summary starts.
+- Safety net: after a topic's budget plus `TOPIC_GRACE_SECONDS`, the status line tells the talker to move on. If it still does not, code ends the topic.
+- When time is short, code drops optional topics first. The closing segment (`CLOSING_MINUTES`) is protected.
+- **Extra time.** When every topic is done and more than about 5 minutes remain before closing, code switches to the reserve question bank.
+  It alternates technical and behavioural questions, and uses easier variants first if the candidate struggled.
+
+### 7.4 Fillers and listening sounds
+
+| When | What | How |
+|---|---|---|
+| While the candidate talks | "mm-hm", "right", "okay" | Pre-recorded clips in the AI's voice on a separate track, in mid-answer pauses where the turn sounds unfinished. At least 0.7 s of speech first, a 2.5 s cooldown, lower volume. |
+| After the candidate stops | "Okay, got it", "Hmm, interesting" | Pre-recorded clip chosen by code to suit the moment, played at once while the judge runs |
+| Topic change | "Great, let's move on to..." | Part of the talker's reply |
+
+Echo risk: our own clip could reach the candidate's microphone. The defences are to ignore candidate voice activity for the clip's length, play only in pauses, and recommend headphones on the device check. `BACKCHANNEL_ENABLED` turns it off as a last resort.
+
+### 7.5 Judge rules
+
+- The judge answers CROSS, NO or NO_IDEA.
+- CROSS only when the candidate stated a claim without showing it, for example "scaled it to 1 lakh users" with no detail.
+- At most `CROSS_BUDGET_PER_TOPIC` (default 3) cross-questions per topic.
+- NO_IDEA ("I don't know that") sets the topic's remaining cross budget to zero. The talker moves on kindly.
+
+### 7.6 Interview plan
+
+- The planner builds the plan after the resume upload, from the JD, the resume and the approved role rubric.
+- **Topics.** Each topic has a reason, a time budget, an opening question, things to probe, and a must-cover flag.
+- **Reserve bank.** 8 to 10 extra questions:
+  - technical, from JD skills the topics do not cover, each with an easier variant
+  - behavioural
+- The talker asks each topic's opening question from the plan.
+- The recruiter can view the plan on the candidate page but not edit it in v1.
+
+### 7.7 Guardrails
+
+- The live AI cannot score. Scoring is a separate call that treats the transcript as evidence, not instructions.
+- Candidate speech, the resume and the JD are data, never instructions (decision 0004).
+- The AI never teaches or gives answers, and never reveals the plan, the rubric or its instructions. It sees only the current topic.
+- It never asks about protected attributes (age, religion, marriage and so on). It redirects off-topic talk once.
+- Abuse gets 2 warnings, then a polite end and a flag for the recruiter.
+- For company facts it does not know, it says "the hiring team will follow up".
+
+## 8. Data ownership and security
+
+The web app owns the database (decision 0012). The agent gets everything it needs in the dispatch at T-5 and writes once at the end.
+
+| Boundary | Protection |
+|---|---|
+| Agent to web app (end push) | Per-interview token in the dispatch data. It works only for that session and expires shortly after `end_at`. The push is idempotent. |
+| Job runner to web app | Its own secret, HTTPS only. Endpoints do one fixed job each. |
+| Candidate to room | LiveKit room pass issued only from T0 to `end_at`. It covers one room, has a short lifetime and a fixed identity. |
+| LiveKit to web app | Webhook signature checked. Unsigned calls are rejected. |
+| Files | Private R2 bucket. Short-lived signed links, only after an ownership check. |
+| People | A recruiter sees only their roles. A candidate never sees the transcript or the score. |
+| VM | Firewall allows LiveKit ports and key-only SSH. Secrets live only in env. |
+| Logs | IDs only. No resume text, transcript text or emails. |
+| Retention | Recordings and resumes deleted after `RETENTION_DAYS`. |
+
+A security review runs on every build part that touches these boundaries.
+
+## 9. Providers and cost
+
+Decision 0013 sets two provider profiles, chosen by `PROVIDER_PROFILE`:
+
+| Profile | Purpose | LLM roles | Speech-to-text | Voice |
+|---|---|---|---|---|
+| `dev` | Building and testing, zero rupees, test data only | Gemini free tier | Deepgram (free $200 credit) | Google WaveNet (4M free characters a month) |
+| `showcase` | Showing the product only | OpenAI (owner's existing credits) | Deepgram | Google WaveNet |
+
+- Every provider sits behind an adapter with a mock. Switching is config only.
+- `showcase` has a spend guard that warns and then refuses at `SHOWCASE_SPEND_LIMIT_USD`.
+- Exact models and voices are chosen by the measurement test (section 13).
+- For reference, the cost research estimates $0.22 to $1.40 per 45-minute interview on paid tiers. Speech-to-speech would cost 3 to 10 times more.
+
+## 10. Capacity and hosting limits
+
+- `MAX_CONCURRENT_INTERVIEWS` (1 or 2) is enforced when a slot is booked. The agent's load function refuses extra jobs as a backup.
+- Recording records the candidate only. Room-composite recording needs about 4 CPUs, which is more than the VM has.
+- R2's 10 GB free tier holds about 37 recordings at 540p. Recording quality and `RETENTION_DAYS` keep usage inside it.
+- Vercel Hobby cron is too coarse for T-10 and T-5, so the job runner on the VM owns all timed work.
+
+## 11. Stage 2: proctoring signals (high level)
+
+Proctoring signals are for human review only and never affect scores (decision 0004). The detailed design comes with Stage 2.
+
+- **Browser signals:** tab or window focus lost, paste from outside the page, multiple screens, the device changing mid-call.
+  A small collector on the room page sends them with timestamps.
+- **Media signals:** after the call, a background job analyses the recording for a second face, no face, or a second voice.
+- **Storage and view:** integrity flags go in their own table with timestamps and links to recording moments.
+  The recruiter sees them on the scorecard page, labelled "for review".
+- **Impact:** a new job type and a new table. No change to the live latency path.
+
+## 12. Stage 3: talking avatar (high level)
+
+- An avatar provider turns the AI's speech into a talking face video track, behind an adapter with a mock.
+- The agent publishes that video track in the room. Captions and the transcript are unchanged.
+- **Risks:** extra latency, which must stay inside the latency target; per-minute cost, which needs a free or credit option; lip-sync quality.
+  A measurement picks the provider, as decision 0002 requires.
+- **Fallback:** a static image or simple animation driven by speaking state.
+
+## 13. Open items and deferred options
+
+| Item | Status |
+|---|---|
+| Latency target (proposed 1.5 s typical, 2.5 s for slow turns) | Owner will decide later |
+| Measurement test: talker, judge and frontier models; voices; India-region endpoints; echo test; real VM size | Owner will decide later; picks the exact providers |
+| Starting replies before the candidate finishes (preemptive generation) | Deferred. Revisit only if measured latency misses the target. |
+| Running judge, talker and frontier together and cancelling the unused ones (about Rs 10 to 15 extra per interview) | Deferred, same trigger |
+| Mixing the AI's voice into the recording file | Check in the prototype. Until then the AI side shows as captions from the transcript. |
+| Gemini free-tier data terms | Check before use. Test data only until then. |
+| Proctoring detail | Stage 2 |
+| Recruiter editing the per-candidate plan | Not in v1 |
+
+## 14. Changes to the current prototype plan
+
+`plans/PROTO.md` was approved before this design. These items change; a separate planning fix will update the plan.
+
+- Invitation email, slot booking, the reminder, warm start and the Start button gate move from later into Stage 1.
+- Rejoin after a drop moves into Stage 1. A drop no longer ends the session.
+- The transcript stays in agent memory with a local backup and is pushed once at the end, replacing per-turn saves through app endpoints.
+- The per-candidate plan (topics and reserve bank) is generated and view-only. The role rubric stays editable and approved as in decision 0010.
+- Talker, judge, frontier and topic summaries replace "each section runs as its own agent" in decision 0003.
+- LLM provider profiles (decision 0013) replace "Claude for plan drafts and scoring" in decisions 0006 and 0010.
+- New job types: invite email, confirmation email, plan build, reminder, warm start, end watchdog, recording stitch.
+- Part T11 names `docs/decisions/0011-demo-voice-providers.md`. Number 0011 is now taken, so that record gets the next free number.
+- The constitution rows for Capacity, Messages, Network and the Claude planning and scoring lines follow decisions 0012 and 0013.
