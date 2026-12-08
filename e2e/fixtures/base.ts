@@ -1,6 +1,6 @@
 import { test as base, expect, mergeTests } from '@playwright/test';
 import { createEnvironment, startApp } from './app.mjs';
-import { signInWithGoogle } from '../api/google';
+import { signInAsOwner } from '../api/owner';
 
 type WorkerFixtures = { app: { baseURL: string }; ownerState: string };
 const appTest = base.extend<{}, WorkerFixtures>({
@@ -17,8 +17,8 @@ const appTest = base.extend<{}, WorkerFixtures>({
     try {
       const page = await context.newPage();
       await page.goto(`${app.baseURL}/sign-in`);
-      await signInWithGoogle(page);
-      await expect(page.getByRole('heading', { name: /Signed in to/ })).toBeVisible();
+      await signInAsOwner(page);
+      await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
       const path = workerInfo.project.outputDir + `/owner-${workerInfo.workerIndex}.json`;
       await context.storageState({ path });
       await use(path);

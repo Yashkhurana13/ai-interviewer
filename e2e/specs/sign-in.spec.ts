@@ -1,71 +1,85 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '../fixtures/base';
-import { signInWithGoogle } from '../api/google';
+import { signInAsOwner } from '../api/owner';
+import { ownerEmail, ownerPassword } from '../fixtures/app.mjs';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
-// Gate: browser owns Google callback, visible states, theme, keyboard and sign-out.
-// Regression: callback never completes, denied account receives a session, or controls cannot be reached.
-// New, closest none. API access.test.ts owns membership rules; this file owns browser cookie and UI lifecycle.
-// The initial theme label also guards the server-to-browser handoff: dark mode must not retain a light-mode label.
-// No production seam. The only mock is Google HTTP.
+// Contract change: real env credentials replace the Google callback and its provider mocks.
+// Extend this browser owner: protects theme, keyboard/errors and browser session lifecycle.
+// Regression: login never reaches roles, failed input is lost, sign-out leaves access, or focus is unreachable.
+// access.test.ts owns credential validation and signed-cookie security at actual HTTP endpoints.
+// No production seam or provider mock; fixtures use the actual owner login and disposable Postgres.
 for (const theme of ['light', 'dark'] as const) {
   test(`The Build now sign-in works in ${theme} with keyboard access and clear errors`, async ({ page, app }) => {
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto(`${app.baseURL}/sign-in`);
+    await page.goto(`${app.baseURL}/roles`);
+    await expect(page).toHaveURL(/\/sign-in$/);
     await expect(page.getByRole('heading', { name: 'Sign in to PROTO test organisation' })).toBeVisible();
-    await expect(page.getByText(/Continue as/)).toHaveCount(0);
+    await expect(page.getByText(/Continue as|Google/)).toHaveCount(0);
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: /Switch to/ })).toBeFocused();
     await expect(page.getByRole('button', { name: `Switch to ${theme === 'light' ? 'dark' : 'light'} theme` })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: `Switch to ${theme} theme` })).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('button', { name: `Switch to ${theme === 'light' ? 'dark' : 'light'} theme` })).toBeVisible();
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeFocused();
+    await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Password', { exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Enter a valid email.')).toBeVisible();
+    await expect(page.getByText('Enter your password.')).toBeVisible();
+    await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
+    await signInAsOwner(page, 'unlisted@example.test');
+    await expect(page.getByRole('alert').filter({ hasText: 'Email or password is incorrect' })).toHaveText('Email or password is incorrect. Check both and try again.');
+    await expect(page.getByLabel('Email', { exact: true })).toHaveValue('unlisted@example.test');
+    await signInAsOwner(page, ownerEmail, 'wrong-password');
+    await expect(page.getByRole('alert').filter({ hasText: 'Email or password is incorrect' })).toHaveText('Email or password is incorrect. Check both and try again.');
     const violations = (await new AxeBuilder({ page }).analyze()).violations.filter(item => ['serious', 'critical'].includes(item.impact ?? ''));
     expect(violations).toEqual([]);
-    await signInWithGoogle(page);
-    await expect(page.getByRole('heading', { name: 'Signed in to PROTO test organisation' })).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
-    await signInWithGoogle(page, 'unlisted@example.test');
-    await expect(page.getByRole('alert').filter({ hasText: 'Ask your organisation admin for access' })).toBeVisible();
+    await signInAsOwner(page, ownerEmail, ownerPassword);
+    await expect(page).toHaveURL(/\/roles$/);
+    await expect(page.getByRole('heading', { name: 'Roles', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
     expect((await page.request.get(`${app.baseURL}/api/v1/account`)).status()).toBe(401);
-    await signInWithGoogle(page, 'owner@example.test', false);
-    await expect(page.getByRole('alert').filter({ hasText: 'Ask your organisation admin for access' })).toBeVisible();
-    await signInWithGoogle(page, 'owner@example.test', true, 'a-different-google-subject');
-    await expect(page.getByRole('alert').filter({ hasText: 'Ask your organisation admin for access' })).toBeVisible();
-    await page.goto(`${app.baseURL}/api/auth/callback/google?code=forged&state=forged`);
-    await expect(page.getByRole('alert').filter({ hasText: 'Try Google sign-in again' })).toBeVisible();
-    expect((await page.request.get(`${app.baseURL}/api/v1/account`)).status()).toBe(401);
-    await page.goto(`${app.baseURL}/sign-in?error=OAuthCallbackError`);
-    await expect(page.getByRole('alert').filter({ hasText: 'Try Google sign-in again' })).toBeVisible();
     for (const width of [375, 390, 768]) {
       await page.setViewportSize({ width, height: 900 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
+    // Exercise a connection drop after the returned form is interactive; cutting the
+    // connection during its initial load can prevent the offline listener loading.
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
     await page.context().setOffline(true);
-    await expect(page.getByRole('alert').filter({ hasText: 'You are offline' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeDisabled();
+    await expect(page.getByRole('alert').filter({ hasText: 'You are offline' })).toHaveText('You are offline. Connect to the internet to continue.');
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeDisabled();
     await page.context().setOffline(false);
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled();
   });
 }
 test('Sign-in screen matches its route in both themes', async ({ page, app }) => {
   await page.goto(app.baseURL);
   await checkScreen(page, { name: 'Sign in', path: '/sign-in' });
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    await expect(page.locator('html')).toHaveClass(new RegExp(theme));
+    await test.info().attach(`sign-in-${theme}`, { body: await page.screenshot(), contentType: 'image/png' });
+  }
 });
-test('Permitted Google state survives reload and sign-out clears it', async ({ browser, app, ownerState }) => {
+test('Owner session survives reload and sign-out clears browser access', async ({ browser, app, ownerState }) => {
   const context = await browser.newContext({ storageState: ownerState });
   try {
     const page = await context.newPage();
     await page.goto(`${app.baseURL}/sign-in`);
-    await expect(page.getByText('owner@example.test')).toBeVisible();
+    await expect(page).toHaveURL(/\/roles$/);
+    await expect(page.getByText(ownerEmail, { exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
-    await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
     expect((await context.request.get(`${app.baseURL}/api/v1/account`)).status()).toBe(401);
+    await page.goto(`${app.baseURL}/roles/new`);
+    await expect(page).toHaveURL(/\/sign-in$/);
   } finally { await context.close(); }
 });

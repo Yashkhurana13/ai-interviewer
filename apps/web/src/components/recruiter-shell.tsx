@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { signOut } from "next-auth/react";
+import { leaveSession } from "@/app/sign-in/controls";
 import { BriefcaseBusiness, Search, Mic, LogOut, AlertCircle } from "lucide-react";
 import { SidebarProvider, Sidebar, SidebarInset, SidebarTrigger, SidebarHeader, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarGroupContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarRail, useSidebar } from "./ui/sidebar";
 import { Button } from "./ui/button";
@@ -54,7 +54,7 @@ export function RecruiterShell({ children, organisation, email, defaultOpen }: {
     const key = (event: KeyboardEvent) => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setSearch(value => !value); } };
     window.addEventListener("keydown", key); return () => window.removeEventListener("keydown", key);
   }, []);
-  async function leave() { setLeaving(true); try { await signOut({ redirectTo: "/sign-in" }); } catch { setError("We could not sign you out. Try again."); setLeaving(false); } }
+  async function leave() { setLeaving(true); try { await leaveSession(); } catch { setError("We could not sign you out. Try again."); setLeaving(false); } }
   function go(path: string) { setSearch(false); router.push(path); }
   return <SidebarProvider defaultOpen={defaultOpen}><Sidebar collapsible="icon"><Navigation organisation={organisation} email={email} /></Sidebar><SidebarInset id="main-content">
     <header className="flex h-14 items-center gap-2 border-b border-border px-4">
@@ -63,7 +63,7 @@ export function RecruiterShell({ children, organisation, email, defaultOpen }: {
       <Command shouldFilter={false}><CommandInput aria-label="Role title" placeholder="Search by role title…" value={query} onValueChange={setQuery} /><CommandList><CommandItem onSelect={() => go(`/roles?q=${encodeURIComponent(query)}`)}>Find {query ? `“${query}”` : "all roles"}</CommandItem><CommandItem onSelect={() => go("/roles/new")}>New role</CommandItem></CommandList></Command>
     </DialogContent></Dialog>
       <Select disabled={!mounted} aria-label="Theme" value={mounted ? theme : "system"} onChange={event => setTheme(event.target.value)} className="max-w-24"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></Select>
-      <Button size="sm" variant="ghost" onClick={leave} disabled={leaving || !online} aria-label="Sign out"><LogOut aria-hidden="true" /><span className="hidden sm:inline">{leaving ? "Signing out…" : "Sign out"}</span></Button>
+      <Button size="sm" variant="ghost" onClick={leave} disabled={!mounted || leaving || !online} aria-label="Sign out"><LogOut aria-hidden="true" /><span className="hidden sm:inline">{leaving ? "Signing out…" : "Sign out"}</span></Button>
     </header>
     {(!online || error) && <p role="alert" className="flex items-center gap-2 border-b border-border bg-muted px-6 py-3"><AlertCircle size={16} aria-hidden="true" />{!online ? "You are offline. Reconnect to load or save roles." : error}</p>}
     <div className="recruiter-content">{children}</div>

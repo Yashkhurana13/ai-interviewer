@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as pollDelay } from 'node:timers/promises';
 import pg from 'pg';
+import { hash } from 'argon2';
 import { run } from '../e2e/fixtures/app.mjs';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -29,7 +30,7 @@ try {
   } finally { await pool.end(); }
   const env = { ...process.env, TEST_DATABASE_URL: databaseURL, DATABASE_URL: databaseURL,
     AUTH_URL: 'http://localhost:3000', AUTH_SECRET: randomUUID() + randomUUID(),
-    AUTH_GOOGLE_ID: 'build-placeholder', AUTH_GOOGLE_SECRET: 'build-placeholder',
+    OWNER_PASSWORD_HASH: await hash(randomUUID()),
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
     OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
   await run(npm, ['run', 'build'], env);
