@@ -1,0 +1,16 @@
+{
+  "base": "08acf52dc24ae43d2ed7cdf3048444bbda39a6c8",
+  "branch": "fix/constitution-architecture",
+  "done_when": "CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T16:19:02.104476+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Align the constitution with decisions 0011 to 0013"
+}
