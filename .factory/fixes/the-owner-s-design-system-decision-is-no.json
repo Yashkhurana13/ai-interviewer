@@ -77,6 +77,7 @@
     "last_finding_number": 2,
     "status": "blocked"
   },
+  "reviewer": "claude",
   "round": 2,
   "scope": [
     "plans/roadmap.json"
