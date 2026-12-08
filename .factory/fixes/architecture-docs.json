@@ -1,6 +1,13 @@
 {
   "base": "1d4b318083d8aae80757f8aaa82ee24c345e2e86",
   "branch": "fix/architecture-docs",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2564f-779a-7411-ba22-c8a63d328405",
+    "head": null,
+    "start": "acb9933c7be0f455d836bbdf5abd52d8b3cd03d4"
+  },
   "done_when": "docs/architecture/HLD.md and LLD-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles, the owner flow note and three research reports are on main",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
