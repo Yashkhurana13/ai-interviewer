@@ -70,6 +70,7 @@
     "last_finding_number": 2,
     "status": "blocked"
   },
+  "round": 1,
   "scope": [
     "plans/roadmap.json"
   ],
@@ -82,7 +83,21 @@
     {
       "at": "2026-12-08T17:33:58.851161+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-08T17:34:09.273607+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "why": "The owner's design system decision is not recorded, and the roadmap lacks the agreed work after PROTO."
+  "stuck": {
+    "close": "6978ea7b-2f7c-4ba9-be04-b55a3b00eab3",
+    "head": "5408e7e04936b6ec06f69c9290c68574b32b2cf5",
+    "keys": {
+      "the open P0 not done: record the accepted design-system decision and the roadmap item after proto in docs/decisions/0015-own-design-system-on-shadcn.md": 1
+    },
+    "round": null
+  },
+  "why": "The owner's design system decision is not recorded, and the roadmap lacks the agreed work after PROTO.",
+  "worker": "codex"
 }
