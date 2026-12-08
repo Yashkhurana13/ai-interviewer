@@ -8,7 +8,7 @@
 - Candidates book available slots in their own time zone and receive confirmation and reminder emails. Availability follows the server's configured interview capacity. (Source: the owner's flow, 2026-12-08, and decision 0012)
 - Candidates see a waiting screen with Start locked until their scheduled time. Joining late leaves less interview time. Recruiters can read each candidate’s generated interview plan without editing it. (Source: the owner's flow, 2026-12-08, and decisions 0011 and 0012)
 
-Design: the prototype design remains the reference for unchanged screens. The email invitation changes, booking, waiting and read-only candidate plan flow need owner-supplied approved designs before implementation; these have not been supplied in this folder.
+Design: docs/design/SCHED/ (6dd0fae7739cd93b83d3faf5c5a2e7c32b798db6)
 
 ## Why
 
@@ -123,3 +123,5 @@ New moving parts: Resend HTTP adapter/templates and an email delivery log with e
 The checked-in prototype design covers copied links, and this folder has no approved scheduling designs or saved answer supplying them. Done-when item 1 and your instruction to use your designs block implementation of these screen and flow changes.
 
 Can you add the approved light and dark designs for adding a candidate by email, booking and confirmation, waiting and Start, and the read-only candidate plan, including how booking leads through consent, resume upload and device checks?
+
+Answer (owner, 2026-12-08): Yes. The approved designs are in `docs/design/SCHED/` (SCREENS.md and light/dark images; canvas page "Scheduling (SCHED, for approval)"). They cover adding a candidate by email with send status, booking and confirmation in the candidate's time zone, consent → resume → waiting with Start locked and unlocked, the read-only candidate plan, and the invitation, confirmation and reminder emails, with their error and empty states. Every screen uses named components and tokens for the design-system story (decision 0015).
