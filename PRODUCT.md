@@ -26,7 +26,7 @@ Every score cites transcript quotes with timestamps, scores come from answer con
 
 ## Operating Context
 
-- Recruiter flow: Google sign-in, paste a job description, edit and approve the drafted plan and rubric, invite candidates by link, read the scorecard, play the recording with a synced transcript, compare candidates, record a decision.
+- Recruiter flow: v1 is an unpublished demo with one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in (owner decision, 2026-12-08); sign in, paste a job description, edit and approve the drafted plan and rubric, invite candidates by link, read the scorecard, play the recording with a synced transcript, compare candidates, record a decision.
 - Candidate flow: consent, resume upload (PDF up to 10 MB), device check and a practice question, the live interview (intro, technical, project deep-dive, close), rejoin after a drop, closing.
 - Interviews last 45 minutes, or about 15 in demo mode. Ordinary Indian home broadband: video degrades to audio only without ending the call.
 
