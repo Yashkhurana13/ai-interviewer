@@ -24,3 +24,10 @@ Notes for the build:
 - Show the score as "5 / 5" on one line; the canvas lets it wrap.
 - The candidate's self-view shows their initials; never "AI", which reads as the interviewer.
 - Sample names and the "Kestrel Labs" organisation are canvas data; the app uses real records.
+
+## Canvas updates after sign-off
+
+On 2026-12-09 the owner asked to bring the canvas in line with later decisions. The saved images above were not re-captured, so where an image and this list differ, follow this list and the canvas.
+
+- Decision 0014 (one owner account, no team in v1): sign-in shows email and password, with wrong-password and too-many-attempts states. The recruiter sidebar has no Admin section or Team link, and the account label reads "Owner". Role headers drop the "Hiring team" line. The Team screen stays on the canvas, marked v2 only.
+- Decision 0013 (provider profiles): the plan editor says the plan was drafted by the profile's AI (dev profile, Gemini free tier), and the scorecard footer names the profile and its scoring model instead of Claude.
