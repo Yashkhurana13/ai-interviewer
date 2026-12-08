@@ -4,6 +4,8 @@ Built on 2026-12-07. This evidence covers Roles and New role only. Plan drafting
 
 Update, 2026-12-08: the owner removed Google sign-in from v1 and assigned its replacement to part T22. The owner instructed T2 to skip the live Google check. Owner review of the saved screens remains pending at the computer. See [the round-three handoff](round-3.md).
 
+Round nine aligns the React type package versions after the CI compiler failure. A clean install, type check, build and HTTP test passed. The browser test failed once, then passed alone. Its flakiness remains unresolved. The story approval gate also remains for the coordinator. See [the round-nine checks and limits](round-9.md).
+
 Round eight removes the route loading boundary that hid the New role form when JavaScript was disabled. The unchanged browser test failed before this repair and passed afterward. Both themes, render checks, accessibility checks and width checks passed. See [the round-eight checks and limits](round-8.md). The [round-seven failure](round-7.md) remains as historical evidence. Its four screen images remain the saved owner-review set.
 
 The running app uses real HTTP endpoints and disposable Postgres 18 databases. The shared browser fixture mocks Google only at the OAuth boundary. The screen records below were created through the form; the organisation and email are test records, not approved canvas sample data.
