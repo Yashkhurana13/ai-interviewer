@@ -7,11 +7,19 @@
     "start": "248faac47ae32053b1dd5406a4b7840889d858fc"
   },
   "doc": "plans/SCHED.md",
-  "status": "planning",
+  "status": "read",
   "steps": [
     {
       "at": "2026-12-08T16:20:23.660178+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-08T17:45:06.122943+00:00",
+      "step": "read"
+    },
+    {
+      "at": "2026-12-08T17:47:27.369950+00:00",
+      "step": "read"
     }
   ],
   "title": "Schedule interviews by email",
