@@ -47,6 +47,7 @@
     "last_finding_number": 1,
     "status": "blocked"
   },
+  "round": 1,
   "status": "fixing",
   "steps": [
     {
@@ -56,7 +57,19 @@
     {
       "at": "2026-12-08T16:20:00.644694+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-08T16:20:11.156459+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "why": "Align the constitution with decisions 0011 to 0013"
+  "stuck": {
+    "close": "0968100f-cee4-4968-be9a-cd3fe894c2dc",
+    "head": "25cd5cad39a49fe6121dc2933d2d039df4a48309",
+    "keys": {},
+    "round": null
+  },
+  "why": "Align the constitution with decisions 0011 to 0013",
+  "worker": "codex"
 }
