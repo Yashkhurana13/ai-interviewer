@@ -70,7 +70,7 @@
     "last_finding_number": 2,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -85,13 +85,20 @@
     {
       "at": "2026-12-08T15:39:24.843764+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-08T15:39:36.751644+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "f1f52f3c67809423aa0de591f4a68fe72161b45f",
-    "keys": {},
-    "round": null
+    "close": "9dfa3fe5-96e3-4512-ac11-500cbc18c25b",
+    "head": "d96a083138fc0bea46eeac3924f3fcce8a821e97",
+    "keys": {
+      "the open P0 not done: docs/architecture/hld.md and lld-stage-1.md, decisions for the live interview brain, scheduled interviews and provider profiles in docs/decisions/0011-live-interview-brain.md": 1
+    },
+    "round": 1
   },
   "why": "Record the agreed architecture: HLD for all stages, Stage 1 LLD, the decisions that change earlier ones, the owner's flow and the research",
   "worker": "codex"
