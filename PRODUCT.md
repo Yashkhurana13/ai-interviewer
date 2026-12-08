@@ -1,4 +1,4 @@
-# Product
+# Screenly
 
 <!-- impeccable:product-schema 1 -->
 
@@ -40,7 +40,7 @@ Every score cites transcript quotes with timestamps, scores come from answer con
 
 ## Brand Commitments
 
-No brand exists. Neutral shadcn theme in light and dark. The owner chose the words calm, fair, precise (2026-12-06).
+Screenly is the provisional working name chosen by the owner on 2026-12-08, until the owner secures a domain. Neutral shadcn theme in light and dark. The owner chose the words calm, fair, precise (2026-12-06).
 
 ## Evidence on Hand
 
