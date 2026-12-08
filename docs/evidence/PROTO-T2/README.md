@@ -2,6 +2,8 @@
 
 Built on 2026-12-07. This evidence covers Roles and New role only. Plan drafting, candidate counts, scorecards and the later screens remain with their own tasks. Creation saves a draft and returns to Roles; it does not claim to draft a plan.
 
+Update, 2026-12-08: the owner removed Google sign-in from v1 and assigned its replacement to part T22. The owner instructed T2 to skip the live Google check. Owner review of the saved screens remains pending at the computer. See [the round-three handoff](round-3.md).
+
 The running app uses real HTTP endpoints and disposable Postgres 18 databases. The shared browser fixture mocks Google only at the OAuth boundary. The screen records below were created through the form; the organisation and email are test records, not approved canvas sample data.
 
 ## Screens and interaction review
@@ -35,7 +37,7 @@ Focused commands and observed results:
 - `git diff --check`: passed.
 - Edge browser attempt: could not launch because Microsoft Edge is not installed. No Edge assertions ran. Edge and wider checks remain for CI.
 
-Live run: started the actual app without the Google mock and visited `/roles` and `/roles/new` while signed out. Both returned to Google sign-in; `/api/v1/roles` returned 401. An authenticated live creation without provider mocks could not run because real Google credentials were not available. That check remains pending. No deployment or provider provisioning was performed.
+Live run, 2026-12-07: started the actual app without the Google mock and visited `/roles` and `/roles/new` while signed out. Both returned to Google sign-in; `/api/v1/roles` returned 401. An authenticated live creation without provider mocks could not run because real Google credentials were not available. The owner removed that Google check from T2 on 2026-12-08. No deployment or provider provisioning was performed.
 
 ## Necessary files outside the exact scope list
 
