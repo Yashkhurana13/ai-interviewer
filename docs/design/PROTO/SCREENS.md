@@ -31,3 +31,4 @@ On 2026-12-09 the owner asked to bring the canvas in line with later decisions. 
 
 - Decision 0014 (one owner account, no team in v1): sign-in shows email and password, with wrong-password and too-many-attempts states. The recruiter sidebar has no Admin section or Team link, and the account label reads "Owner". Role headers drop the "Hiring team" line. The Team screen stays on the canvas, marked v2 only.
 - Decision 0013 (provider profiles): the plan editor says the plan was drafted by the profile's AI (dev profile, Gemini free tier), and the scorecard footer names the profile and its scoring model instead of Claude.
+- Product name (owner, 2026-12-09): the canvas brand reads "Screenly" instead of "AI Interviewer". The name is provisional until a domain is secured.
