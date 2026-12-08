@@ -1,4 +1,4 @@
-# AI Interviewer constitution
+# Screenly constitution
 
 The product facts are in [BRIEF.md](BRIEF.md).
 

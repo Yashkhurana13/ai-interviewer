@@ -1,8 +1,10 @@
-# Product brief
+# Screenly product brief
 
 Keep this under one page. It says what the product is and why; stories say how.
 
 ## Summary
+
+Screenly is the provisional working name chosen by the owner on 2026-12-08, until the owner secures a domain.
 
 An AI interviewer that runs the first screening round for engineering hires, live by voice and
 video: technical questions from the job description, a deep-dive into projects on the

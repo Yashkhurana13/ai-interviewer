@@ -1,4 +1,4 @@
-# AI Interviewer: high-level design (all stages)
+# Screenly: high-level design (all stages)
 
 Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0013 record the choices that change earlier decisions.
 Detailed Stage 1 design: [LLD-stage-1.md](LLD-stage-1.md).
