@@ -102,11 +102,11 @@ New moving parts: Next.js, React, TypeScript and npm tooling (1, 2); a single en
 
 - Earlier rounds: split the work into ordered parts with file scopes and checks, and make the main test command cover both the web app and Python agent. The empty task list and web-only check could not prove a complete interview. The earlier choices and their history remain below.
 - Earlier rounds: list the new services and the permanent deletion risks explicitly. The prototype needs those services, and retention, deletion requests and role closure can permanently remove personal data.
-- Round 3, retention: have T10 extend the existing daily sweep for resume-derived plan text and T12 extend it for recordings and segments, with checks in the shared retention test. Each part owns cleanup when it introduces the data, so T9 does not have to prove coverage for records that do not yet exist.
+- Round 3, retention (replaced on 2026-12-09: T10 now creates the daily sweep instead of extending T9's): have T10 extend the existing daily sweep for resume-derived plan text and T12 extend it for recordings and segments, with checks in the shared retention test. Each part owns cleanup when it introduces the data, so T9 does not have to prove coverage for records that do not yet exist.
 - Round 3, crash backups: keep backup recovery and put backup deletion in T13, after an accepted end push or room deletion/cancellation, with the runner removing leftovers older than two days. T19 deletes the room first during a live deletion request. The agent and runner own the local files; the web service cannot erase the VM disk directly. These are planned checks, not evidence that cleanup already works.
 - Round 3, provider data: limit the live dev-profile call to a consenting team member playing a fictional candidate with a made-up resume and answers. This keeps real speech and provider measurements while respecting decision 0013's test-data limit; it does not authorize real candidate data.
 - Round 3, room-entry proof: check admission and dispatch in T11 and leave captions to T16, after the speaking agent exists. This avoids requiring an agent before its part is built.
-- Round 3, build order: make T13 follow T12, which also orders T15 after T12. This keeps shared interview files and provider configuration edits in sequence.
+- Round 3, build order (replaced on 2026-12-09 by the two-developer order above): make T13 follow T12, which also orders T15 after T12. This keeps shared interview files and provider configuration edits in sequence.
 
 ### Earlier planning evidence
 
