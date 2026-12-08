@@ -9,8 +9,8 @@ doc_seen: 547ae70243ba224606736f33b05a3069be9c066e
 spec_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 notes_seen: ddf769b660096ab2c770c913520f6de0c5c0a0a1
 answers_seen: 6272f356c93745dfde33301ee61cf654c276c3a3
-conversation: 01a24c50-e98c-7fa3-83ff-62cefb5267c6
-session:
+conversation:
+session: e729cdda-5e4a-4a55-ab8d-574c2512d529
 loop_choice:
 loop_reason:
 read_bar: narrow
