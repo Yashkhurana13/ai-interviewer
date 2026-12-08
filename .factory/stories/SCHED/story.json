@@ -1,4 +1,11 @@
 {
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a25674-dfb7-7b93-a4c1-b8399c9eb930",
+    "head": null,
+    "start": "248faac47ae32053b1dd5406a4b7840889d858fc"
+  },
   "doc": "plans/SCHED.md",
   "status": "planning",
   "steps": [
