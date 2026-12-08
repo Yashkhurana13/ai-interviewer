@@ -1,6 +1,13 @@
 {
   "base": "8172a1368080686e2588e8e460ad978684584083",
   "branch": "fix/the-owner-s-design-system-decision-is-no",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a256b8-52cb-7093-a7e8-b162b1e6cd0e",
+    "head": null,
+    "start": "f08966f153d4e79edf3df7ccc42aadfdf0c9066b"
+  },
   "done_when": "An accepted own-design-system-on-shadcn decision and a Design system on shadcn roadmap item after PROTO preserve the owner's choice and identify docs/design/SCHED/SCREENS.md as the intended seed, noting that it is currently missing.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
