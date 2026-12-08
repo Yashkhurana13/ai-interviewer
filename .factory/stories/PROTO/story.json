@@ -1,10 +1,10 @@
 {
   "approval": {
-    "at": "2026-12-08T23:13:18.171997+00:00",
+    "at": "2026-12-08T23:21:00.396513+00:00",
     "by": "human-via-Claude",
-    "event": "toolu_019Y2qUBmrQo4NhsN2eGp9vm",
-    "hash": "9e87ed6e79b506fe378a46fbfedebad10c13bf6958a73e91365e873eb7ffa596",
-    "round": 6,
+    "event": "toolu_01DTP4iX1eUfHZy2tspLxJtz",
+    "hash": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "round": 7,
     "runtime": "claude",
     "session": "2a8f3083-1897-4f66-abd0-398323d47432"
   },
@@ -16,7 +16,7 @@
     "start": "5426aba33f475c78c08eda2090973023b887fc37"
   },
   "doc": "plans/PROTO.md",
-  "status": "read",
+  "status": "approved",
   "steps": [
     {
       "at": "2026-12-06T17:01:17.525266+00:00",
@@ -61,8 +61,12 @@
     {
       "at": "2026-12-08T23:20:15.165564+00:00",
       "step": "read"
+    },
+    {
+      "at": "2026-12-08T23:21:00.396636+00:00",
+      "step": "approved"
     }
   ],
   "title": "Build the working interview prototype",
-  "touches": 4
+  "touches": 5
 }
