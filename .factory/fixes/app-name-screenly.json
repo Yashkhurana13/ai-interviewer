@@ -1,6 +1,13 @@
 {
   "base": "d13f49f7b36f029a2e7445ec4fdb6cb27b86b887",
   "branch": "fix/app-name-screenly",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a257d9-5131-76b3-a4da-d16e918c710b",
+    "head": null,
+    "start": "d5cab2d360f26329e1e9b72f8c8c0233bf9b5f55"
+  },
   "done_when": "No visible \"AI Interviewer\" product name remains in apps/web; the sign-in page, recruiter sidebar and page titles say Screenly, and the existing sign-in and roles browser tests pass.",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
