@@ -22,6 +22,10 @@
   --color-background: var(--background); --color-foreground: var(--foreground); --color-card: var(--card);
   --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground); --color-border: var(--border);
   --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground); --color-ring: var(--accent);
+  --color-sidebar: var(--card); --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary); --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--muted); --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border); --color-sidebar-ring: var(--accent);
   --color-input: var(--border); --color-popover: var(--card); --color-popover-foreground: var(--foreground);
   --color-destructive: var(--destructive); --color-success: var(--success); --color-warning: var(--warning);
   --color-accent: var(--accent); --color-accent-soft: var(--accent-soft);

@@ -4,6 +4,8 @@ Built on 2026-12-07. This evidence covers Roles and New role only. Plan drafting
 
 Update, 2026-12-08: the owner removed Google sign-in from v1 and assigned its replacement to part T22. The owner instructed T2 to skip the live Google check. Owner review of the saved screens remains pending at the computer. See [the round-three handoff](round-3.md).
 
+Round seven replaces the custom sidebar with the pinned shadcn registry Sidebar and refreshes the four screen images. Its interaction and render inspection passed, but the unchanged browser test currently fails at its JavaScript-disabled form check. The earlier passing results below are historical, not a passing result for this revision. See [the round-seven checks and remaining failure](round-7.md).
+
 The running app uses real HTTP endpoints and disposable Postgres 18 databases. The shared browser fixture mocks Google only at the OAuth boundary. The screen records below were created through the form; the organisation and email are test records, not approved canvas sample data.
 
 ## Screens and interaction review
