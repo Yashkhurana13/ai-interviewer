@@ -1,4 +1,4 @@
-# PROTO
+# Screenly
 
 T1 provides Google sign-in for a seeded owner. It includes the sign-in page in light and dark themes, a protected account endpoint and a database health check. Role management and candidate interviews follow in later parts.
 

@@ -1,4 +1,4 @@
-# AI Interviewer: high-level design (all stages)
+# Screenly: high-level design (all stages)
 
 Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0013 record the choices that change earlier decisions.
 Detailed Stage 1 design: [LLD-stage-1.md](LLD-stage-1.md).
@@ -80,7 +80,7 @@ Decision 0001 sets the stage order. Each stage ends in a working demo.
 
 ### 6.1 Recruiter set-up
 
-1. The recruiter signs in with Google and creates a role with a JD.
+1. V1 is an unpublished demo with one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in (owner decision, 2026-12-08). The owner signs in and creates a role with a JD. Candidates still use expiring invite links without accounts.
 2. The web app drafts the role's rubric (competencies, weights, anchors). The recruiter edits and approves it, as decision 0010 requires.
 3. The recruiter adds a candidate's name and email. The web app creates an invitation and queues the invite email.
 

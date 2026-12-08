@@ -1,4 +1,4 @@
-# AI Interviewer constitution
+# Screenly constitution
 
 The product facts are in [BRIEF.md](BRIEF.md).
 
@@ -24,7 +24,7 @@ Approval of the prototype plan approves these proposals together. It does not ap
 
 | Topic | Proposed default |
 | --- | --- |
-| Sign-in | Recruiters and admins use Google sign-in. Candidates use an expiring invite link without an account. |
+| Sign-in | V1 is an unpublished demo with one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in (owner decision, 2026-12-08). Candidates use an expiring invite link without an account. |
 | Access | One organisation. Admins see all roles. Recruiters see assigned roles only. Only the role's team can read its resumes and recordings. |
 | Team administration | Seed the owner as the first admin. Admins invite recruiters by email and assign roles when the later team screens exist. |
 | Capacity | Plan for up to about 50 volunteer users. Run 1 or 2 simultaneous interviews, set by `MAX_CONCURRENT_INTERVIEWS` for the server and enforced at slot booking (decision 0012). The first demo proves one interview. |
@@ -122,7 +122,7 @@ This constitution adds no Mainline setup, new queue, memory service or tracing s
 - Use a real 15-minute volunteer interview and save its transcript in the first prototype (decision 0007).
 - Follow the free-tier host choices in decision 0008. Vercel Hobby hosts the web app. An Oracle Cloud Always Free VM in India hosts LiveKit and its agent.
 - Use Neon or Supabase free Postgres and Cloudflare R2 free storage. Treat free-tier availability and capacity as limits, not an uptime guarantee.
-- Use Google sign-in for recruiters and admins, as the owner requested on 2026-12-06.
+- Use one fixed owner account from env (`OWNER_EMAIL` and an Argon2id `OWNER_PASSWORD_HASH`), with a 7-day session and no Google sign-in for the unpublished v1 demo, as the owner decided on 2026-12-08. Candidates still use expiring invite links without accounts.
 
 ### Choices for implementation stories
 

@@ -1,5 +1,5 @@
 ---
-name: AI Interviewer
+name: Screenly
 description: Round-1 voice interviewer for engineering hires; calm, fair, precise.
 colors:
   background: "#ffffff"
@@ -90,7 +90,7 @@ components:
     height: "22px"
 ---
 
-# AI Interviewer design
+# Screenly design
 
 Canvas: https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (every screen, state and flow, light and dark). Claude design system: not made yet; there is no app yet, so this file records the chosen look.
 
