@@ -1,0 +1,16 @@
+{
+  "base": "d13f49f7b36f029a2e7445ec4fdb6cb27b86b887",
+  "branch": "fix/app-name-screenly",
+  "done_when": "No visible \"AI Interviewer\" product name remains in apps/web; the sign-in page, recruiter sidebar and page titles say Screenly, and the existing sign-in and roles browser tests pass.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T22:49:34.656404+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The owner named the product Screenly (provisional) on 2026-12-09 and the design canvas now says Screenly, but the built app still shows \"AI Interviewer\" in the sign-in brand, the recruiter sidebar brand and the page titles (apps/web/src/app/layout.tsx, apps/web/src/app/sign-in/page.tsx, apps/web/src/components/recruiter-shell.tsx, apps/web/src/app/(recruiter)/roles/page.tsx, apps/web/src/app/(recruiter)/roles/new/page.tsx). Replace the visible product name only; keep the phrase \"AI interviewer\" where it means the interviewer itself."
+}
