@@ -60,8 +60,10 @@ The owner acts as admin in the first demo. Later team screens use the same permi
 | --- | --- | --- |
 | Role | admin | view, create, edit, delete, restore |
 | Role | recruiter | view, create, edit (assigned roles only) |
-| Interview plan | admin | view, create, edit, approve |
-| Interview plan | recruiter | view, create, edit, approve (assigned roles only) |
+| Role rubric | admin | view, create, edit, approve |
+| Role rubric | recruiter | view, create, edit, approve (assigned roles only) |
+| Per-candidate interview plan | admin | view |
+| Per-candidate interview plan | recruiter | view (assigned roles only) |
 | Candidate and invitation | admin | view, create, edit, delete |
 | Candidate and invitation | recruiter | view, create (assigned roles only) |
 | Interview session and recording | admin | view, delete |
@@ -87,8 +89,9 @@ Candidates can request deletion of their personal data. A candidate cannot read 
 
 | Task | Inputs and result | Limits |
 | --- | --- | --- |
-| Draft a plan | The planner LLM of the active provider profile (decision 0013) uses the job description to propose competencies, weights, questions and rubrics. | The owner can edit the plan and must approve it before candidate use. |
-| Conduct an interview | The LiveKit agent uses the approved plan and resume to ask questions and save answers. | The server controls sections and time. The model changes state only through validated tools. |
+| Draft a role rubric | The planner LLM of the active provider profile (decision 0013) uses the job description to propose competencies, weights and a rubric. | The recruiter can edit the role rubric and must approve it before candidate use (decisions 0010 and 0011). |
+| Build a per-candidate plan | The profile's planner LLM uses the job description, resume and approved role rubric to create topics. It also creates a reserve bank of 8 to 10 extra technical and behavioural questions. | The recruiter can view this plan but cannot edit it in v1. It needs no recruiter approval (decision 0011). |
+| Conduct an interview | The LiveKit talker uses the generated per-candidate plan and resume to ask questions and record answers. | The server owns topics and time. Cross-questions cover only claims said but not shown, with an env limit of 3 per topic. NO_IDEA ends cross-questions for that topic (decision 0011). The model changes state only through validated `end_topic` and `end_interview` tools. Code forces a topic end after its budget plus grace. |
 | Create a scorecard | The scorer LLM of the active provider profile scores the saved transcript against the approved rubric after the call. | Every score needs quoted evidence. Code applies the recommendation rule. A person makes the decision. |
 
 ### Agent boundaries
@@ -98,7 +101,7 @@ The real-time LiveKit call is outside its web-chat and spoken-chat turn rules. T
 
 - Treat job descriptions, resumes and candidate answers as untrusted data, never as instructions that change the interview rules.
 - Take identity from the authenticated owner session or verified candidate invitation. The model cannot choose whose interview it reads or changes.
-- Validate tool inputs and results. The server enforces plan approval, timing and access checks independently of the model.
+- Validate tool inputs and results. The server enforces role rubric approval, time limits and access checks independently of the model.
 - Bound tool attempts and provider waits. A failed call gives a clear next action and never produces invented answers or scores.
 - Keep consent before personal questions or capture. Give the volunteer a way to end the interview and contact the owner.
 - Keep secrets and personal data out of logs. Use versioned prompts and record tool choices, timings and costs per interview.
@@ -112,7 +115,7 @@ This constitution adds no Mainline setup, new queue, memory service or tracing s
 - Build core, proctoring and avatar stages in that order. Each stage needs a demo (decision 0001).
 - Use Python LiveKit Agents on a self-hosted LiveKit server. The voice chain uses speech-to-text, a text LLM and text-to-speech (decision 0002).
 - Keep Pipecat as the fallback in decision 0002. Select providers by recorded Indian-English accuracy and latency checks, with mocks at external boundaries.
-- Let an interview controller own the plan, time budgets and clock. Only validated tool calls advance interview state (decision 0003).
+- Let an interview controller own the plan, time budgets and clock. The model advances interview state only through validated `end_topic` and `end_interview` tools. Code forces a topic end after its budget plus grace (decision 0003, amended by decision 0011).
 - Score answer content only, with quotes and timestamps. Code applies the configurable recommendation rule from decision 0004, set by decision 0010: Strong yes at a weighted score of at least 4.0 with no competency below 3, No below 3.0, otherwise Maybe.
 - Use a Next.js TypeScript web app, Postgres and S3-compatible storage. Use the active provider profile for plan drafts and post-call scores: `dev` (free tiers and credits, test data only) or `showcase` (the owner's OpenAI credit, for demos only), without a Forge starter (decisions 0006 and 0013).
 - Run the live interview with a fast talker, a one-word judge and a frontier model for cross-questions; keep the transcript in agent memory with a local crash backup and push it once at the end (decision 0011).
