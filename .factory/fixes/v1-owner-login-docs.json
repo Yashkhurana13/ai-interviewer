@@ -13,7 +13,7 @@
   "fix_kind_explicit": true,
   "kind": "fix",
   "reviewer": "claude",
-  "round": 1,
+  "round": 2,
   "status": "working",
   "steps": [
     {
@@ -23,6 +23,11 @@
     {
       "at": "2026-12-08T18:24:55.546516+00:00",
       "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:26:15.702145+00:00",
+      "round": 2,
       "step": "resume"
     }
   ],
