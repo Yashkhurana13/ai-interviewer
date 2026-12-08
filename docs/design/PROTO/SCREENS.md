@@ -4,7 +4,7 @@ Source: the signed canvas https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (dec
 
 | # | Screen | Build | Images |
 |---|---|---|---|
-| 1 | Sign in with Google | Build: now | 01-SignIn-light.png, 01-SignIn-dark.png |
+| 1 | Sign in with email and password (owner account, decision 0014; the saved images still show the old Google button, the canvas is updated) | Build: now | 01-SignIn-light.png, 01-SignIn-dark.png |
 | 2 | Roles | Build: now | 02-Roles-* |
 | 3 | New role from a job description | Build: now | 03-NewRole-* |
 | 4 | Plan and rubric editor, approval | Build: now | 04-PlanEditor-* |
@@ -20,7 +20,7 @@ Source: the signed canvas https://claude.ai/artifact/QbY3ddRUjqa3PFcrafaoTB (dec
 Build: later, on the canvas only: recording with synced transcript, compare candidates, record the decision, team, rejoin after a drop.
 
 Notes for the build:
-- The canvas's "Continue as Priya Raman (demo)" link on sign-in is a canvas shortcut; the app has Google sign-in only.
+- The canvas's "Continue as Priya Raman (demo)" link on sign-in is a canvas shortcut; the app has the single owner email and password sign-in only (decision 0014).
 - Show the score as "5 / 5" on one line; the canvas lets it wrap.
 - The candidate's self-view shows their initials; never "AI", which reads as the interviewer.
 - Sample names and the "Kestrel Labs" organisation are canvas data; the app uses real records.
