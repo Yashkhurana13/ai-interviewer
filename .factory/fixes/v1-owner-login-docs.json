@@ -1,0 +1,65 @@
+{
+  "base": "0ee0d8ac90206ad98fd14cdc0e1d8a113d2b9c9e",
+  "branch": "fix/v1-owner-login-docs",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a256e6-cd25-7fa1-b2f4-60cf7e7e9703",
+    "head": null,
+    "start": "9d0ae8839496448139682e3bba66104122512011"
+  },
+  "done_when": "PRODUCT.md (recruiter flow), docs/architecture/HLD.md (recruiter flow step 1), docs/product/BRIEF.md (Build now line and the Sign-in answer) and docs/product/CONSTITUTION.md (Sign-in row and the Google sign-in rule) describe v1 sign-in as one fixed owner account from env (OWNER_EMAIL and an Argon2id OWNER_PASSWORD_HASH, 7-day session, no Google), owner decision 2026-12-08; candidates still use expiring invite links; nothing about v2, multi-company, 2FA or decision 0014 is added; README.md, code, decision records and research notes are unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "c4cdc38f26d6ab372fb9a97b3866fb7539b4c878ec2a6215da929cadfffeabcc",
+    "changed": "5c88138095be24b57a8da57006fa74b941de05fce237136422f503192630f987",
+    "commit": "191101e9578c368ffcc5204e7c726f658e29a826",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "97a1fbb4-091a-48e6-824f-62926f82e60e",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
+  "reviewer": "claude",
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-08T18:24:46.051418+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-08T18:24:55.546516+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:26:15.702145+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:26:23.786242+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:28:15.227711+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "470403fab82c1a865e1c3e26b0ae864157660730",
+    "keys": {},
+    "round": null
+  },
+  "why": "Main's docs still say recruiters use Google sign-in; the owner decided on 2026-12-08 that v1 is an unpublished demo with one fixed owner account from env and no Google",
+  "worker": "codex"
+}
