@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/components/ui/sidebar.tsx\tshadcn: Sidebar is hand-built under components/ui instead of the shadcn Sidebar\tPROTO/T2",
+      "kind": "bug",
+      "path": "apps/web/src/components/ui/sidebar.tsx",
+      "line": 9,
+      "text": "shadcn: Sidebar is hand-built under components/ui instead of the shadcn Sidebar",
+      "from": "blocking",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/app/api/v1/roles/route.ts\tStandard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
+      "kind": "edge",
+      "path": "apps/web/src/app/api/v1/roles/route.ts",
+      "line": 19,
+      "text": "Standard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
+      "from": "review",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
