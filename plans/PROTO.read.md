@@ -78,6 +78,7 @@ No findings.
    - Recordings and resume-derived plans would stay in R2 and Postgres past the 90 days named in the candidate notice. No test would fail.
    Case: normal use - the daily sweep runs 90 days after a completed interview.
    Gain 4, Work 2, Harm 4
+   Disposition: keep T10 and T12 now scope `retention.service.ts` and extend `retention.test.ts` for plans, recordings and segments.
 
 6. Blocking: Not done: item 3: the crash-backup file holds the transcript, and nothing owns its deletion.
    Raise: Plan gap, at plans/PROTO.md:86 (T13) and :87 (T19).
@@ -87,6 +88,7 @@ No findings.
    - A failed end push, or a deletion request that arrives mid-call, leaves interview text on disk indefinitely. Item 3 names "live buffers".
    Case: normal use - a volunteer requests deletion, or an end push fails and the session is marked incomplete.
    Gain 4, Work 2, Harm 4
+   Disposition: keep T13 now owns backup deletion after an accepted end push, on room deletion or cancellation, and the runner's two-day purge, with tests; T19 deletes the room first so the agent discards its backup.
 
 7. Blocking: Plan gap: T21 puts a real volunteer's data through the dev profile, which is limited to test data.
    Raise: Risks bullet 1 and T21 at plans/PROTO.md:90.
@@ -96,6 +98,7 @@ No findings.
    - Free-tier prompts may be used for provider training.
    Case: normal use - running T21 with the first volunteer.
    Gain 3, Work 1, Harm 4
+   Disposition: keep T21 and Done-when detail 6 now use a consenting team member answering as a test persona with a made-up resume, so only test data reaches the dev profile (decision 0013).
 
 8. Advisory: Test: T11's browser test needs an agent that does not exist until T13 to T15.
    Raise: T11 Tests cell at plans/PROTO.md:83.
