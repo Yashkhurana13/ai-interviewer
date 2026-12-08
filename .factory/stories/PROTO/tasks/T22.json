@@ -50,17 +50,23 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "42ce53036ea2ca0c3be93852aa8fa8e71d1c6fa4117640d05903ceb6b9af8c55",
-    "changed": "2f6b3d1f57512054ba850ff72caa66e1540c7919043421a486a37f97c1b49f23",
-    "commit": "8c895ddc64f31d3ad0a5d7b6b64fb472a54d7cac",
-    "dismissals": [],
+    "branch_diff": "59c0a442baf27c8556bd0f6ce703f3ca3959f36352e06c00044995e04700b4e5",
+    "changed": "b02f18579f199a6b82af57b99210ed7474d4ac5434dbc656452287f3ec26c9bc",
+    "commit": "d913cf7c5befe06d8f77720ce98fae97551f4a92",
+    "dismissals": [
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 1
+      }
+    ],
     "family": "claude",
     "finding_numbers": {
       "1": 1
     },
     "findings": [
       {
-        "body": "Gain 2, Work 1, Harm 1\nDone-when item 2 has a clause 'expired invite links are refused'. The branch has no invitation code to test it against: `apps/web/src/server/` holds only `core/*` and `roles/*`, and the only routes are account, roles, health and auth. Neither test on the proof list for item 2 (`tests/core/access.test.ts`, `tests/roles/access.test.ts`) checks invitations. This part (T22) owns only the owner login. The later candidate/invitation part, which pins hashed invite and session access, must add the HTTP test that refuses an expired invite link. Until then, close should leave this clause of item 2 open.",
+        "body": "Gain 2, Work 1, Harm 1\nStill open from the previous round, and still expected. Done-when item 2 includes the clause 'expired invite links are refused'. This branch has no invitation code. `apps/web/src/server/` contains only the `core` and `roles` modules, and neither proof test for item 2 (`tests/core/access.test.ts`, `tests/roles/access.test.ts`) covers invitations. T22 owns only the owner login. The later candidate/invitation part (T5) owns the hashed invite and session access, and it must add the HTTP test that refuses an expired invite link. Until then, close should leave this clause of item 2 open.",
         "file": "tests/core/access.test.ts",
         "gain": 2,
         "harm": 1,
@@ -70,13 +76,13 @@
         "work": 1
       }
     ],
-    "id": "e46e87fa-43cf-411b-a0bd-049cb74266bd",
+    "id": "07c9a12e-bb43-49c1-bb33-9dfcd30a9536",
     "last_finding_number": 1,
     "status": "clean"
   },
   "reviewer": "claude",
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-08T21:46:50.885659+00:00",
@@ -95,6 +101,10 @@
       "at": "2026-12-08T22:19:33.053794+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-08T22:30:04.124651+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
