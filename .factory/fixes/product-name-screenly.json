@@ -1,0 +1,16 @@
+{
+  "base": "0ee0d8ac90206ad98fd14cdc0e1d8a113d2b9c9e",
+  "branch": "fix/product-name-screenly",
+  "done_when": "PRODUCT.md, DESIGN.md, docs/product/BRIEF.md, docs/product/CONSTITUTION.md, docs/architecture/HLD.md, docs/architecture/LLD-stage-1.md and README.md (if present) call the product Screenly, with one note in PRODUCT.md and BRIEF.md that Screenly is a provisional working name until the owner secures a domain; the repo and package names, decision records, research notes and docs/context files are unchanged; no code changes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T18:00:54.885358+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The product has no name in its docs; the owner chose Screenly as the working name on 2026-12-08"
+}
