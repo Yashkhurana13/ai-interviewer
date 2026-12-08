@@ -1,0 +1,16 @@
+{
+  "base": "0ee0d8ac90206ad98fd14cdc0e1d8a113d2b9c9e",
+  "branch": "fix/v1-owner-login-docs",
+  "done_when": "PRODUCT.md (recruiter flow), docs/architecture/HLD.md (recruiter flow step 1), docs/product/BRIEF.md (Build now line and the Sign-in answer) and docs/product/CONSTITUTION.md (Sign-in row and the Google sign-in rule) describe v1 sign-in as one fixed owner account from env (OWNER_EMAIL and an Argon2id OWNER_PASSWORD_HASH, 7-day session, no Google), owner decision 2026-12-08; candidates still use expiring invite links; nothing about v2, multi-company, 2FA or decision 0014 is added; README.md, code, decision records and research notes are unchanged.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-08T18:24:46.051418+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Main's docs still say recruiters use Google sign-in; the owner decided on 2026-12-08 that v1 is an unpublished demo with one fixed owner account from env and no Google"
+}
