@@ -1,6 +1,13 @@
 {
   "base": "08acf52dc24ae43d2ed7cdf3048444bbda39a6c8",
   "branch": "fix/constitution-architecture",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a25674-9aa1-7eb1-ae69-40769a855b28",
+    "head": null,
+    "start": "dde42b76cd4ed4804304978ef00e6dca7baeecba"
+  },
   "done_when": "CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
