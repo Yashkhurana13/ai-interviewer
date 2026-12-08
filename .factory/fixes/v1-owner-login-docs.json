@@ -22,7 +22,7 @@
     "family": "claude",
     "finding_numbers": {},
     "findings": [],
-    "id": "1b36e3a0-fd8a-429b-855a-35214d3fbb8b",
+    "id": "97a1fbb4-091a-48e6-824f-62926f82e60e",
     "last_finding_number": 0,
     "status": "clean"
   },
@@ -50,7 +50,7 @@
       "step": "resume"
     },
     {
-      "at": "2026-12-08T18:28:13.437166+00:00",
+      "at": "2026-12-08T18:28:15.227711+00:00",
       "step": "review"
     }
   ],
