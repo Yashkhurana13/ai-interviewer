@@ -27,8 +27,8 @@
     "status": "clean"
   },
   "reviewer": "claude",
-  "round": 2,
-  "status": "waiting for checks",
+  "round": 3,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-08T18:00:54.885358+00:00",
@@ -47,13 +47,18 @@
     {
       "at": "2026-12-08T18:07:24.579724+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-08T18:14:22.389163+00:00",
+      "round": 3,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "eae9e4e72ce9ab13be3f2dcdb9ea49cf0452b39c",
+    "close": "e6e96251-b25a-4c35-acb2-47e345d2989e",
+    "head": "460666d2e6ee90d9f1e9fc969ed2d523dc7a5638",
     "keys": {},
-    "round": null
+    "round": 2
   },
   "why": "The product has no name in its docs; the owner chose Screenly as the working name on 2026-12-08",
   "worker": "codex"
