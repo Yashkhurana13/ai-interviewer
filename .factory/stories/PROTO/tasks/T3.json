@@ -221,7 +221,7 @@
     "last_finding_number": 13,
     "status": "blocked"
   },
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-10T16:02:16.889229+00:00",
@@ -239,11 +239,22 @@
       "at": "2026-12-10T16:48:43.654282+00:00",
       "round": null,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-10T16:56:23.328284+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": null,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-10T16:48:43.654282+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/server/plans/draft.service.ts",
-    "wait_id": "628856b7-f55b-4b6a-91ed-16ac2944035a"
+    "reason": "The user chose one more review after fixing invalid Gemini key handling and verifying timeout recovery and draft recovery after an app restart.",
+    "wait_id": "628856b7-f55b-4b6a-91ed-16ac2944035a",
+    "worker_round": null
   }
 }
