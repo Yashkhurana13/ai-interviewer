@@ -12,7 +12,16 @@ const openaiResult = z.object({ choices: z.array(z.object({
   message: z.object({ content: z.string() }),
 })).min(1) });
 
+const geminiError = z.object({
+  error: z.object({ details: z.array(z.object({ reason: z.string().optional() })).optional() }),
+});
+
 export class PlannerSetupError extends Error {}
+
+async function invalidGeminiKey(response: Response) {
+  const decoded = geminiError.safeParse(await response.json().catch(() => undefined));
+  return decoded.success && decoded.data.error.details?.some(detail => detail.reason === "API_KEY_INVALID");
+}
 
 export async function generateRubric(
   config: ReturnType<typeof plannerConfig>,
@@ -48,7 +57,7 @@ export async function generateRubric(
     }),
     cache: "no-store", redirect: "error", signal,
   });
-  if (response.status === 401 || response.status === 403) {
+  if (response.status === 401 || response.status === 403 || (gemini && response.status === 400 && await invalidGeminiKey(response))) {
     throw new PlannerSetupError("Check the selected planner key and model access, then reload here.");
   }
   if (!response.ok) throw new Error("The planner could not generate a rubric.");

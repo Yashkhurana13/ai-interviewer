@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseDraftPlan } from "../../apps/web/src/server/plans/draft.contract";
-import { generateRubric } from "../../apps/web/src/server/providers/llm.provider";
+import { generateRubric, PlannerSetupError } from "../../apps/web/src/server/providers/llm.provider";
 import { plannerConfig } from "../../apps/web/src/server/providers/profiles";
 import { rubric } from "./fixture";
 
@@ -51,4 +51,9 @@ test("profile config selects its adapter and the adapter surfaces timeouts", asy
   }
   assert.equal(timeout.mock.callCount(), 1);
   assert.equal(request.mock.callCount(), 1);
+  context.mock.restoreAll();
+  context.mock.method(globalThis, "fetch", async () => Response.json({
+    error: { details: [{ reason: "API_KEY_INVALID" }] },
+  }, { status: 400 }));
+  await assert.rejects(generateRubric(gemini, "System instructions", "Job description"), PlannerSetupError);
 });
