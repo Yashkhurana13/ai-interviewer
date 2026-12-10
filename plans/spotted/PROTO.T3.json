@@ -98,6 +98,17 @@
       "item": "PROTO/T3",
       "status": "open",
       "closed_by": null
+    },
+    {
+      "key": "edge\ttests/plans/draft.test.ts\tGate: draft.test.ts does not prove the production timeout or profile switch",
+      "kind": "edge",
+      "path": "tests/plans/draft.test.ts",
+      "line": 47,
+      "text": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+      "from": "review",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
     }
   ]
 }
