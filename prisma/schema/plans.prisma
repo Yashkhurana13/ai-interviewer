@@ -16,7 +16,7 @@ model RoleRubricVersion {
   approvedAtUtc DateTime? @db.Timestamptz(3)
   approvedByAccountId String? @db.Uuid
 
-  role Role @relation(fields: [organisationId, roleId], references: [organisationId, id], onDelete: Restrict)
+
   createdBy Account @relation("RubricCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
   modifiedBy Account @relation("RubricModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
   deletedBy Account? @relation("RubricDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)

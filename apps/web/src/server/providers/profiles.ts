@@ -16,8 +16,12 @@ export function projectRoot() {
   return existsSync(resolve(cwd, "config", "providers.dev.toml")) ? cwd : resolve(cwd, "../..");
 }
 
-export function plannerConfig(name = process.env.PROVIDER_PROFILE ?? "dev") {
+export function plannerConfig(name = process.env.PROVIDER_PROFILE, environment = process.env.APP_ENV) {
   const selected = profileName.parse(name);
+  if (selected === "dev" && environment !== "test"
+      && (environment !== "development" || process.env.PLANNER_TEST_DATA_ONLY !== "1")) {
+    throw new Error("The dev planner is limited to explicitly designated test data.");
+  }
   const file = resolve(projectRoot(), "config", "providers." + selected + ".toml");
   return { profile: selected, ...profile.parse(parse(readFileSync(file, "utf8"))).planner };
 }

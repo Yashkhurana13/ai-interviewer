@@ -12,6 +12,8 @@ const openaiResult = z.object({ choices: z.array(z.object({
   message: z.object({ content: z.string() }),
 })).min(1) });
 
+export class PlannerSetupError extends Error {}
+
 export async function generateRubric(
   config: ReturnType<typeof plannerConfig>,
   instruction: string,
@@ -20,7 +22,7 @@ export async function generateRubric(
 ): Promise<unknown> {
   const gemini = config.provider === "gemini";
   const key = gemini ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("The planner API key is missing.");
+  if (!key) throw new PlannerSetupError("Set the selected planner API key, then restart the app and reload here.");
 
   const origin = gemini ? "https://generativelanguage.googleapis.com" : "https://api.openai.com";
   const testOrigin = process.env.APP_ENV === "test" ? process.env.TEST_PLANNER_ORIGIN : undefined;
@@ -46,6 +48,9 @@ export async function generateRubric(
     }),
     cache: "no-store", redirect: "error", signal,
   });
+  if (response.status === 401 || response.status === 403) {
+    throw new PlannerSetupError("Check the selected planner key and model access, then reload here.");
+  }
   if (!response.ok) throw new Error("The planner could not generate a rubric.");
   const result: unknown = await response.json();
   const json = gemini

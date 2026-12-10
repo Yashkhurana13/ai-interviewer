@@ -16,11 +16,12 @@ test("the rubric must have valid weights, timings, anchors and no approval field
 });
 
 test("profile config selects its adapter and the adapter surfaces timeouts", async context => {
-  const gemini = plannerConfig("dev");
+  const gemini = plannerConfig("dev", "test");
   const openai = plannerConfig("showcase");
   assert.equal(gemini.provider, "gemini");
   assert.equal(openai.provider, "openai");
   assert.throws(() => plannerConfig("unrecognized"));
+  assert.throws(() => plannerConfig("dev", "production"));
   const previousKey = process.env.GEMINI_API_KEY;
   const previousOrigin = process.env.TEST_PLANNER_ORIGIN;
   process.env.GEMINI_API_KEY = "test-key";
@@ -31,11 +32,23 @@ test("profile config selects its adapter and the adapter surfaces timeouts", asy
     if (previousOrigin === undefined) delete process.env.TEST_PLANNER_ORIGIN;
     else process.env.TEST_PLANNER_ORIGIN = previousOrigin;
   });
-  const timeout = new DOMException("The request timed out.", "TimeoutError");
-  const request = context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
-    assert.equal(options.signal?.reason, timeout);
-    throw timeout;
+  const realTimeout = AbortSignal.timeout;
+  const timeout = context.mock.method(AbortSignal, "timeout", (ms: number) => {
+    assert.equal(ms, 30_000);
+    return realTimeout(5);
   });
-  await assert.rejects(generateRubric(gemini, "System instructions", "Job description", AbortSignal.abort(timeout)), { name: "TimeoutError" });
+  const request = context.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    assert.ok(options.signal);
+    return new Promise<Response>((_resolve, reject) => {
+      options.signal!.addEventListener("abort", () => reject(options.signal!.reason), { once: true });
+    });
+  });
+  const eventLoop = setTimeout(() => {}, 1000);
+  try {
+    await assert.rejects(generateRubric(gemini, "System instructions", "Job description"), { name: "TimeoutError" });
+  } finally {
+    clearTimeout(eventLoop);
+  }
+  assert.equal(timeout.mock.callCount(), 1);
   assert.equal(request.mock.callCount(), 1);
 });

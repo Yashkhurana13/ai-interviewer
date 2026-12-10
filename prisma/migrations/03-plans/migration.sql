@@ -15,8 +15,6 @@ CREATE TABLE roles."RoleRubricVersion" (
   "deletedByAccountId" UUID,
   "approvedAtUtc" TIMESTAMPTZ(3),
   "approvedByAccountId" UUID,
-  CONSTRAINT "RoleRubricVersion_organisationId_roleId_fkey" FOREIGN KEY ("organisationId", "roleId")
-    REFERENCES roles."Role" ("organisationId", "id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RoleRubricVersion_createdByAccountId_fkey" FOREIGN KEY ("createdByAccountId")
     REFERENCES core."Account" ("id") ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT "RoleRubricVersion_modifiedByAccountId_fkey" FOREIGN KEY ("modifiedByAccountId")

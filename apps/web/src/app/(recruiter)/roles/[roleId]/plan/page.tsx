@@ -32,10 +32,11 @@ export default async function PlanPage({ params }: PageProps<"/roles/[roleId]/pl
       <h1 className="flex flex-wrap items-center gap-2">Interview plan {plan && <span className="rounded-full border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground">{plan.approved ? "Approved" : "Draft"} · v{plan.version}</span>}</h1>
       <p className="text-muted-foreground">{role.title} · {role.seniority} · {role.durationSeconds / 60} minutes</p>
     </div>
-    {plan ? <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+    <GenerateDraft roleId={role.id} ready={Boolean(plan)} testDataOnly={process.env.PROVIDER_PROFILE === "dev"} />
+    {plan && <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-6">
         <section className="rounded-lg border border-border bg-card">
-          <div className="border-b border-border p-5"><h2>Competencies and rubric</h2><p className="text-sm text-muted-foreground">Score each answer from 1 to 5 against the descriptions below.</p></div>
+          <div className="border-b border-border p-5"><h2 id="draft-rubric-heading" tabIndex={-1}>Competencies and rubric</h2><p className="text-sm text-muted-foreground">Score each answer from 1 to 5 against the descriptions below.</p></div>
           {plan.competencies.map((item, index) => <details key={item.name} open={index === 0} className="border-b border-border p-4">
             <summary className="cursor-pointer font-medium">{item.name}<span className="ml-3 text-sm text-muted-foreground">Weight {item.weight}%</span></summary>
             <p className="mt-2 text-sm text-muted-foreground">{item.description}</p>
@@ -55,6 +56,6 @@ export default async function PlanPage({ params }: PageProps<"/roles/[roleId]/pl
         </section>
         {!plan.approved && <section className="rounded-lg border border-border bg-card p-5"><h2>Before approval</h2><p className="mt-2 text-sm text-muted-foreground">Candidates only receive an interview after this plan is approved.</p></section>}
       </aside>
-    </div> : <section className="rounded-lg border border-border bg-card p-6"><h2>No draft yet</h2><p className="mb-4 text-sm text-muted-foreground">Generate a draft rubric from the saved job description.</p><GenerateDraft roleId={role.id} /></section>}
+    </div>}
   </>;
 }

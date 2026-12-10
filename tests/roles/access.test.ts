@@ -45,6 +45,22 @@ test('Roles persist across restart and list/write access follows organisation an
     assert.equal(response.status, 201, await response.clone().text());
     const saved = (await response.json()).data;
     assert.equal(saved.jobDescription, input.jobDescription);
+    const planRequest = (method: string, token?: string, origin = app!.baseURL, key?: string) =>
+      fetch(app!.baseURL + "/api/v1/roles/" + saved.id + "/plans", {
+        method, headers: { Origin: origin, ...(token ? { cookie: token } : {}), ...(key ? { "Idempotency-Key": key } : {}) },
+      });
+    const expired = sessionCookie(fixture.env.AUTH_SECRET, owner, Math.floor(Date.now() / 1000) - 1);
+    for (const method of ["GET", "HEAD", "POST"]) {
+      assert.equal((await planRequest(method)).status, 401);
+      assert.equal((await planRequest(method, ownerCookie + "forged")).status, 401);
+      assert.equal((await planRequest(method, expired)).status, 401);
+      assert.equal((await planRequest(method, foreignCookie, app.baseURL, "initial")).status, 403);
+      assert.equal((await planRequest(method, recruiterCookie, app.baseURL, "initial")).status, 404);
+    }
+    assert.equal((await planRequest("HEAD", ownerCookie)).status, 200);
+    assert.equal((await planRequest("POST", ownerCookie)).status, 400);
+    assert.equal((await planRequest("POST", ownerCookie, "https://other.example", "initial")).status, 403);
+    assert.equal((await fixture.database.query('SELECT id FROM roles."RoleRubricVersion"')).rowCount, 0);
     const list = async (token: string) => (await (await request(token)).json()).data.items;
     assert.deepEqual((await list(ownerCookie)).map((item: { id: string }) => item.id), [saved.id]);
     assert.deepEqual(await list(recruiterCookie), []);

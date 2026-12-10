@@ -24,7 +24,6 @@ model Role {
   status String @default("draft")
   assignments RoleAssignment[]
   history RoleHistory[]
-  rubricVersions RoleRubricVersion[]
   @@unique([organisationId, id], map: "Role_organisationId_id_key")
   @@index([organisationId, status, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Role_status", where: raw("\"deletedAtUtc\" IS NULL"))
   @@index([organisationId(ops: raw("uuid_ops")), title(ops: raw("gin_trgm_ops"))], type: Gin, map: "idx_Role_title_search", where: raw("\"deletedAtUtc\" IS NULL"))
