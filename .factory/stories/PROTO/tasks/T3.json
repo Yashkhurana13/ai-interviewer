@@ -1,10 +1,344 @@
 {
   "branch": "task/PROTO-T3",
-  "status": "started",
+  "known": [
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "gain": 5,
+      "harm": 4,
+      "line": 19,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "An authenticated HEAD request can create a draft and bypass the Origin check",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/providers/profiles.ts",
+      "file": "apps/web/src/server/providers/profiles.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 19,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "A missing profile setting silently sends job descriptions to the test-data-only provider",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 12,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "The Origin check rejects valid same-origin requests on a loopback address",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/plans/draft.service.ts",
+      "file": "apps/web/src/server/plans/draft.service.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 43,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/generate-draft.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/generate-draft.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 23,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Draft completion removes the keyboard control without announcing the result",
+      "work": 2
+    },
+    {
+      "area": "prisma/migrations/03-plans/migration.sql",
+      "file": "prisma/migrations/03-plans/migration.sql",
+      "gain": 4,
+      "harm": 4,
+      "line": 18,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Module foreign key: RoleRubricVersion \u2192 Role",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/plans/draft.service.ts",
+      "file": "apps/web/src/server/plans/draft.service.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 41,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Every create, and every action with a side effect (send, pay, notify), accepts an Idempotency-Key",
+      "work": 2
+    },
+    {
+      "area": "tests/plans/draft.test.ts",
+      "file": "tests/plans/draft.test.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 40,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/draft-plan.spec.ts",
+      "file": "e2e/specs/draft-plan.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 31,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: the draft plans endpoints lack recruiter access tests",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/page.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/page.tsx",
+      "gain": 4,
+      "harm": 2,
+      "line": 58,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: functional check",
+      "work": 1
+    },
+    {
+      "area": "e2e/specs/draft-plan.spec.ts",
+      "file": "e2e/specs/draft-plan.spec.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 9,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "docs/design/PROTO/SCREENS.md",
+      "file": "docs/design/PROTO/SCREENS.md",
+      "gain": 4,
+      "harm": 1,
+      "line": 30,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: the prototype image and screen inventory refresh is outside the draft task",
+      "work": 1
+    },
+    {
+      "area": "apps/web/package.json",
+      "file": "apps/web/package.json",
+      "gain": 4,
+      "harm": 1,
+      "line": 23,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Moving part: smol-toml",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "631494e07af67b7e5423f6b5c6ef24cad3921d2438e1700c3681b35fa2e297c5",
+    "changed": "d14ad37c7fb2260fba6f759ef29083d9d32aa7361aeaa513729ad0604b88e21f",
+    "commit": "644acf5a0cd5ec056c243af4b9e84f02cbbc833e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "10": 10,
+      "11": 11,
+      "12": 12,
+      "13": 13,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7,
+      "8": 8,
+      "9": 9
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 1, Harm 4\nRaise: Security. Next.js automatically dispatches HEAD to the exported GET handler when HEAD has no handler of its own. The shared handler receives the original method, so HEAD skips the POST-only Origin check at line 12 and falls through to `createDraft` at line 19. A read-only request can therefore send a job description to the planner and persist a draft. Make draft creation reachable exclusively through POST. [Next.js automatic method handling](https://github.com/vercel/next.js/blob/v16.2.6/packages/next/src/server/route-modules/app-route/helpers/auto-implement-methods.ts)\nCase: normal use - an authenticated client checks the plans resource with HEAD before the owner has requested a draft.",
+        "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+        "gain": 5,
+        "harm": 4,
+        "line": 19,
+        "priority": "P1",
+        "title": "An authenticated HEAD request can create a draft and bypass the Origin check",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Security. `plannerConfig` defaults to `dev` in every environment. With a Gemini key configured and `PROVIDER_PROFILE` unset, the planner sends the complete saved job description to Gemini. The `dev` profile is approved for test data only, and the generation screen gives the owner no indication of the chosen provider before sending. Require an explicit profile in hosted environments and restrict `dev` to deployments designated for test data. Google lists free-tier Gemini 3.1 Flash-Lite inputs as eligible for product improvement. [Gemini API pricing and data use](https://ai.google.dev/gemini-api/docs/pricing)\nCase: normal use - a hosted demo inherits a Gemini key, omits the profile setting, and the owner drafts from an internal job description.\nAdds work: enforce explicit hosted profile selection and the dev test-data boundary; F 2 x H 3 = 6; 2 x C = 4",
+        "file": "apps/web/src/server/providers/profiles.ts",
+        "gain": 4,
+        "harm": 4,
+        "line": 19,
+        "priority": "P1",
+        "title": "A missing profile setting silently sends job descriptions to the test-data-only provider",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The check compares the browser's `Origin` to a URL Next.js constructs and normalizes. With default URL handling, Next.js rewrites loopback hosts such as `127.0.0.1` to `localhost` in `request.url`, while the browser sends the literal origin it loaded. A valid request returns 403 before the planner runs, and reloading the same page repeats the error. Compare against the trusted public origin used by the browser. [Next.js loopback normalization](https://github.com/vercel/next.js/blob/v16.2.6/packages/next/src/server/web/next-url.ts#L20-L27) [NextRequest URL exposed to handlers](https://github.com/vercel/next.js/blob/v16.2.6/packages/next/src/server/web/spec-extension/request.ts#L36-L46)\nCase: normal use - the owner opens the local app at `127.0.0.1` and clicks Generate draft.",
+        "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 12,
+        "priority": "P1",
+        "title": "The Origin check rejects valid same-origin requests on a loopback address",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done. The service turns a missing planner key, an invalid profile and a temporary provider failure into the same message, \u201cTry again shortly.\u201d The UI then offers Retry draft. A missing or invalid credential survives every retry, so the owner gets no instruction to correct the setup. Distinguish setup failures from retryable ones without exposing credential values or vendor internals.\nCase: normal use - the owner tries the first draft after starting from `.env.example`, which leaves the provider keys blank.",
+        "file": "apps/web/src/server/plans/draft.service.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 43,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional. Success only calls `router.refresh()`. The same-page refresh replaces the disabled Generate draft button and its pending-only live region with the rubric. It neither announces completion nor moves focus to the new rubric. A screen-reader user can hear that generation started and receive no indication that the draft is ready or where to find it. Announce the result or focus the rubric heading, and exercise the transition from the keyboard in the browser spec.\nCase: normal use - the owner starts generation from the keyboard with a screen reader and waits for the draft.",
+        "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/generate-draft.tsx",
+        "gain": 3,
+        "harm": 3,
+        "line": 23,
+        "priority": "P1",
+        "title": "Draft completion removes the keyboard control without announcing the result",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Gate. The migration adds a foreign key from the Plans module's `RoleRubricVersion` to the Roles module's `Role`. Placing both tables in the physical `roles` schema still couples the two modules' migrations and enforces `ON DELETE RESTRICT` across the boundary. Keep the indexed organisation and role IDs and validate access through the Roles service, which draft generation already calls.\nCase: normal use - applying the new plans migration and creating rubrics for saved roles.",
+        "file": "prisma/migrations/03-plans/migration.sql",
+        "gain": 4,
+        "harm": 4,
+        "line": 18,
+        "priority": "P1",
+        "title": "Module foreign key: RoleRubricVersion \u2192 Role",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Gate. The draft POST ignores `Idempotency-Key`. Two overlapping requests can both see an empty plan and call the provider. `skipDuplicates` executes after the model call, so it prevents a second database row while both calls can consume quota or incur charges. Apply idempotency before calling the planner.\nCase: normal use - the owner starts a draft in two open tabs while the first request is still waiting on the provider.\nAdds work: deduplicate in-flight draft requests before the model call; F 2 x H 2 = 4; 2 x C = 4",
+        "file": "apps/web/src/server/plans/draft.service.ts",
+        "gain": 4,
+        "harm": 2,
+        "line": 41,
+        "priority": "P1",
+        "title": "Standard: Every create, and every action with a side effect (send, pay, notify), accepts an Idempotency-Key",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test. The timeout test supplies an already-aborted signal and makes its fetch stub throw the expected error unconditionally. Removing the adapter's default timeout would leave it green. The same test reads the showcase provider name but only invokes the Gemini adapter, and the browser spec pins `dev`. Hard-coding the app to `dev` or breaking the showcase request would also leave the supplied tests green. Drive the app with each configured profile against its provider stub and verify that a stalled call reaches the retryable failure with no saved draft.\nCase: normal use - switching a demo from dev to showcase or retrying when the provider stalls.",
+        "file": "tests/plans/draft.test.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 40,
+        "priority": "P1",
+        "title": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test. The browser spec signs in as the owner before touching the draft flow, and the core draft tests only exercise the parser and adapter. Those tests would still pass if the new read or generate endpoint accepted a signed-out, forged, expired, wrong-organisation or unassigned session. Extend the existing access suite through the actual plans endpoints and confirm refused requests make no planner call and save no draft.\nCase: normal use - a recruiter opens an old plan link after the session expires, or requests a role outside their access.",
+        "file": "e2e/specs/draft-plan.spec.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 31,
+        "priority": "P1",
+        "title": "Gate: the draft plans endpoints lack recruiter access tests",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate. Forge explicitly reports that the last commit message has no `Functional check:` paragraph. The supplied branch evidence therefore has no recorded owner walkthrough of the new draft screen, including a keyboard-driven retry and reading the persisted result.\nCase: normal use - accepting the saved-role-to-draft journey for the demo.",
+        "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/page.tsx",
+        "gain": 4,
+        "harm": 2,
+        "line": 58,
+        "priority": "P1",
+        "title": "Gate: functional check",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate. The proof list gives prose summaries for the build, type checks, core tests and browser tests without naming the checks or mapping the covered Done-when items to them. It also omits the closest-test choice for the new tests. The new browser spec names one mouse-driven journey and supports the malformed-response, retry and reload claims. The list leaves keyboard use, endpoint access and process-restart persistence without identified proof. Name the checks and record which existing cases are reused or extended.\nCase: normal use - determining whether the pull request checks cover the promised draft journey and access rules.",
+        "file": "e2e/specs/draft-plan.spec.ts",
+        "gain": 4,
+        "harm": 2,
+        "line": 9,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 1\nRaise: Gate. `docs/design/PROTO/SCREENS.md` records a story-wide design refresh, and the branch also carries the 26 light and dark PNG updates listed in the generated-file manifest. Those updates include sign-in, candidate, invite, interview and scorecard screens. The draft implementation can use the approved design reference without carrying that separate refresh. Remove `SCREENS.md` and the PNG updates from the draft change and keep the approved design update in its own change.\nCase: normal use - merging the draft implementation would also merge unrelated changes to the approved design assets.",
+        "file": "docs/design/PROTO/SCREENS.md",
+        "gain": 4,
+        "harm": 1,
+        "line": 30,
+        "priority": "P1",
+        "title": "Gate: the prototype image and screen inventory refresh is outside the draft task",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 1\nRaise: Moving part. The web app adds `smol-toml` as a runtime dependency to read the approved provider profile format. The story names the provider adapters and TOML files, but its New moving parts list does not name this new parser. Record the runtime dependency and the profile-selection need it serves.\nCase: normal use - installing and running the web app with either planner profile.",
+        "file": "apps/web/package.json",
+        "gain": 4,
+        "harm": 1,
+        "line": 23,
+        "priority": "P1",
+        "title": "Moving part: smol-toml",
+        "work": 1
+      }
+    ],
+    "id": "eb930790-5678-4520-a125-c7386e30496e",
+    "last_finding_number": 13,
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-10T16:02:16.889229+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-10T16:33:15.242675+00:00",
+      "step": "review"
     }
   ]
 }
