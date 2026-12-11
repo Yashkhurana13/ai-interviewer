@@ -1,0 +1,114 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/package.json\tMoving part: smol-toml\tPROTO/T3",
+      "kind": "bug",
+      "path": "apps/web/package.json",
+      "line": 23,
+      "text": "Moving part: smol-toml",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/plans/draft.service.ts\tNot done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.\tPROTO/T3",
+      "kind": "bug",
+      "path": "apps/web/src/server/plans/draft.service.ts",
+      "line": 43,
+      "text": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/plans/draft.service.ts\tStandard: Every create, and every action with a side effect (send, pay, notify), accepts an Idempotency-Key\tPROTO/T3",
+      "kind": "bug",
+      "path": "apps/web/src/server/plans/draft.service.ts",
+      "line": 41,
+      "text": "Standard: Every create, and every action with a side effect (send, pay, notify), accepts an Idempotency-Key",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/providers/profiles.ts\tA missing profile setting silently sends job descriptions to the test-data-only provider\tPROTO/T3",
+      "kind": "bug",
+      "path": "apps/web/src/server/providers/profiles.ts",
+      "line": 19,
+      "text": "A missing profile setting silently sends job descriptions to the test-data-only provider",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/design/PROTO/SCREENS.md\tGate: the prototype image and screen inventory refresh is outside the draft task\tPROTO/T3",
+      "kind": "bug",
+      "path": "docs/design/PROTO/SCREENS.md",
+      "line": 30,
+      "text": "Gate: the prototype image and screen inventory refresh is outside the draft task",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/draft-plan.spec.ts\tGate: proof list\tPROTO/T3",
+      "kind": "bug",
+      "path": "e2e/specs/draft-plan.spec.ts",
+      "line": 9,
+      "text": "Gate: proof list",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/draft-plan.spec.ts\tGate: the draft plans endpoints lack recruiter access tests\tPROTO/T3",
+      "kind": "bug",
+      "path": "e2e/specs/draft-plan.spec.ts",
+      "line": 31,
+      "text": "Gate: the draft plans endpoints lack recruiter access tests",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tprisma/migrations/03-plans/migration.sql\tModule foreign key: RoleRubricVersion \u2192 Role\tPROTO/T3",
+      "kind": "bug",
+      "path": "prisma/migrations/03-plans/migration.sql",
+      "line": 18,
+      "text": "Module foreign key: RoleRubricVersion \u2192 Role",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/plans/draft.test.ts\tGate: draft.test.ts does not prove the production timeout or profile switch\tPROTO/T3",
+      "kind": "bug",
+      "path": "tests/plans/draft.test.ts",
+      "line": 40,
+      "text": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+      "from": "blocking",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\ttests/plans/draft.test.ts\tGate: draft.test.ts does not prove the production timeout or profile switch",
+      "kind": "edge",
+      "path": "tests/plans/draft.test.ts",
+      "line": 47,
+      "text": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+      "from": "review",
+      "item": "PROTO/T3",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

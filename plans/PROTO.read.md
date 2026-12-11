@@ -1,13 +1,13 @@
 ---
 reader: codex (gpt-6.1-sol)
-read_at: 2026-12-08T16:50:49.643905+00:00
-seconds: 43.059
-read_hash: a1798d0e3fb856f6033347295f98da2b9ffd1e6c
-round: 5
+read_at: 2026-12-08T23:20:15.143957+00:00
+seconds: 25.229
+read_hash: 232b8773033953fa45204a9c496a28f0cb44309c
+round: 7
 passed: yes
-doc_seen: a1798d0e3fb856f6033347295f98da2b9ffd1e6c
+doc_seen: 232b8773033953fa45204a9c496a28f0cb44309c
 spec_seen: e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
-notes_seen: 9e1ca723c0c8fa3e62ab278d0e2cd1cb1f2f3497
+notes_seen: fe3aba9ae501c7252772821bf7a7c83b6b41a45b
 answers_seen: 6272f356c93745dfde33301ee61cf654c276c3a3
 conversation: 01a25675-64b1-74c0-9106-e29f7b3d1ae8
 session:
@@ -122,5 +122,22 @@ No findings.
 No findings.
 
 ## Round 5
+
+No findings.
+
+## Round 6
+
+10. Advisory: Split: T16 → end-push acceptance and call lifecycle.
+    Raise: Plan gap.
+    [plans/PROTO.md:87](/plans/PROTO.md:87) now estimates 480 lines, exceeding the roughly 400-line limit. Moving the authenticated end-push endpoint into this part combines a separate server contract with interruption, recovery, closing screens and six end states. Keep end-push acceptance as its own preceding part.
+    Gain 3, Work 2, Harm 2
+
+11. Advisory: Partial scoring has no shared rule for which competencies were reached.
+    Raise: Plan gap.
+    T17 at [plans/PROTO.md:88](/plans/PROTO.md:88) requires scoring only reached competencies, but T10 and T13 do not define how topics identify those competencies. The referenced planner format at [LLD-stage-1.md:315](/docs/architecture/LLD-stage-1.md:315) supplies topics without that mapping.
+    If a candidate leaves after one database question, other competencies in the Technical area may remain untested. Builders have no shared rule distinguishing those competencies from the one covered; validating exact quotes alone does not establish that distinction. Pin the coverage rule before the planner, agent and scorer implement it.
+    Gain 3, Work 2, Harm 3
+
+## Round 7
 
 No findings.
