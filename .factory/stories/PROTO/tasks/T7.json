@@ -27,7 +27,7 @@
     "blocking_level": "P1",
     "branch_diff": "1d5daab1fcfbea04b46b8113e02e9ffe2865d8d0d959124d8b036765a5c87ea0",
     "changed": "ee394cedd8f0d8cb8c91c96fbb418a3fc8ef9e1482bff080ba8ed716097093e2",
-    "commit": "2bb36b53216b44616374e9b1ba3732d4b738feaf",
+    "commit": "50efe357e24cdd330ea5f032b90cc0f1e4a1e1c7",
     "dismissals": [],
     "family": "claude",
     "finding_numbers": {
