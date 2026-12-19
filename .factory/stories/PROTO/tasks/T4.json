@@ -27,7 +27,7 @@
       "gain": 4,
       "harm": 1,
       "line": 4,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -76,21 +76,41 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "5b930cc67766f18f00b9ba2a6452fb6e01b095388e916ac0a6c7a9b5adf38260",
-    "changed": "2d56c83faceb1a99b7e638425bec943e5fbc2c8edb625e0c9c687d5e5af7e28d",
-    "commit": "fcd5d737bff812fba7d0f55af4535eb85d3c9024",
-    "dismissals": [],
+    "branch_diff": "4369493543ff4c66509a6db6ae57d64d61f386c4c4c7fa94723c729b030b4ffb",
+    "changed": "160a57957bcb14a7128c4c5c7ed38817d29d08eb1e590d520cc48d8d988d6cca",
+    "commit": "28f9880835f67b842c8946f97c20ff28fb34ccad",
+    "dismissals": [
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 2
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 3
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 4
+      }
+    ],
     "family": "claude",
     "finding_numbers": {
       "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5
+      "2": 3,
+      "3": 4,
+      "4": 5
     },
     "findings": [
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Done-when item 1 asks for clear error states, but several common editor errors show Zod 4's default wording instead of a plain next step. Only rubric anchors and the cross-field totals have custom messages (`draft.contract.ts:4`, `:33-36`). The competency name and description (`draft.contract.ts:7-8`), topic areas (`:22`), weight (`:10`) and section minutes (`:3`) use defaults. The editor renders those messages verbatim through `fieldError`/`error` (`plan-editor.tsx:61-66`).\n\nHere is how people reach them in normal use. `Add competency` appends an item with `description: \"\"` (`plan-editor.tsx:112`). `Add topic` appends `\"\"` (`plan-editor.tsx:117`). Clearing a weight or minutes box gives NaN because of `valueAsNumber` (`plan-editor.tsx:68`). Saving then shows text such as \"Too small: expected string to have >=1 characters\" or \"Invalid input: expected number, received NaN\", which does not say what to enter. Server 400 details carry the same text.\n\nCase: normal use - the owner adds a competency or topic and saves before filling every field.\nFix: give the remaining `draftPlanSchema` fields plain messages, such as \"Enter a description.\", \"Enter a topic or remove it.\" and \"Enter a whole number of minutes.\".",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed, and already settled as a below-the-bar follow-up. Only the rubric anchor has a custom message (`draft.contract.ts:4`). The competency name and description, topic areas, weight and section minutes still use Zod's default wording. The editor renders that wording through `FormMessage` (`plan-editor.tsx:68`).\nCase: normal use - the owner adds a competency or topic and saves before filling every field.",
         "file": "apps/web/src/server/plans/draft.contract.ts",
         "gain": 3,
         "harm": 2,
@@ -100,37 +120,27 @@
         "work": 1
       },
       {
-        "body": "Gain 4, Work 2, Harm 1 (floor: shadcn)\nRaise: Gate. The app has `apps/web/components.json`. The new `components/ui/form.tsx` only re-exports `FormProvider` as `Form`. It says \"shadcn/ui Form root\", but the shadcn Form component is not there. `plan-editor.tsx:66-72` hand-builds what shadcn's `FormField`/`FormItem`/`FormLabel`/`FormControl`/`FormMessage` already do: the label, `aria-invalid`, `aria-describedby` and error message ids. There is no `Not shadcn: <why>` comment at either place. The standards page also says forms use shadcn Form with react-hook-form and zod.\nCase: normal use - every plan field renders through this hand-built wrapper.\nFix: add the standard shadcn form.tsx parts and use them, or add a `Not shadcn:` reason.",
-        "file": "apps/web/src/components/ui/form.tsx",
-        "gain": 4,
-        "harm": 1,
-        "line": 4,
-        "priority": "P1",
-        "title": "shadcn: Form \u2014 editor hand-builds the label, message and ARIA wiring that shadcn Form provides",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 1\nRaise: Gate. `PlanEditor` takes `requestedVersion?: number`, but its only use is `const earlier = requestedVersion !== undefined` (`plan-editor.tsx:39`). That flag hides the Save/Approve actions (`:91`), shows the saved-version notice (`:95`) and disables the fieldset (`:100`). It acts as a boolean mode prop, which the frontend composition rule forbids.\nCase: normal use - opening any saved version link.\nFix: have the page compose the actions and notice as children or separate parts, rather than a mode switch inside the editor.",
+        "body": "Gain 2, Work 2, Harm 1\nRaise: Gate. Not fixed, and already settled as lived with. The editor still reduces `requestedVersion` to `const earlier = requestedVersion !== undefined` (`plan-editor.tsx:40`). That flag hides the actions, shows the saved-version notice and disables the fieldset.\nCase: normal use - opening any saved version link.",
         "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/plan-editor.tsx",
         "gain": 2,
         "harm": 1,
-        "line": 39,
+        "line": 40,
         "priority": "P1",
         "title": "Composition: PlanEditor \u2014 optional requestedVersion prop only switches the editor between edit and read-only modes",
         "work": 2
       },
       {
-        "body": "Gain 2, Work 1, Harm 1\nThe Tests column asks the spec to \"edit a weight\". The spec fills 65 to trigger the total error, then puts back the original 60 (`plan-approval.spec.ts:46-50`). The saved v2 therefore has the generated weights. No assertion checks a changed weight after save or reload, and `approval.test.ts` only sends invalid weights. If edited weights were dropped or overwritten on save, both tests would still pass.\nFix: move weight between two competencies (for example 60/25 to 55/30) and assert the new value after reload.",
+        "body": "Gain 2, Work 1, Harm 1\nNot fixed, and already settled as lived with. The spec still sets the weight to 65 to trigger the total error, then puts back 60 (`plan-approval.spec.ts:45-49`). No save or reload asserts a changed weight.",
         "file": "e2e/specs/plan-approval.spec.ts",
         "gain": 2,
         "harm": 1,
-        "line": 50,
+        "line": 49,
         "priority": "P2",
         "title": "Follow-up: plan-approval.spec.ts never saves a changed weight",
         "work": 1
       },
       {
-        "body": "Gain 1, Work 1, Harm 1\nDone-when item 2 also says expired invite links are refused. Invitations do not exist until T5 (Candidate list and expiring invite), and T5's `invitations.test.ts` owns that check. This branch covers only the owner-access and Postgres-persistence parts of item 2 for plan writes (`tests/plans/approval.test.ts`).",
+        "body": "Gain 1, Work 1, Harm 1\nStill deferred, and already settled. Invitations first exist in T5, and T5's `invitations.test.ts` owns the expired-link refusal. This branch proves only plan-write access and Postgres persistence for item 2.",
         "file": "tests/plans/approval.test.ts",
         "gain": 1,
         "harm": 1,
@@ -140,12 +150,12 @@
         "work": 1
       }
     ],
-    "id": "ba351fce-43c8-44b9-9f59-68904ff9351a",
+    "id": "882dcd97-1100-40be-94ac-1d367801718b",
     "last_finding_number": 5,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T13:51:29.841531+00:00",
@@ -164,6 +174,10 @@
       "at": "2026-12-19T14:28:48.606925+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:37:31.133839+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
