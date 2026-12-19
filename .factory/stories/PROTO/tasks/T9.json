@@ -1,11 +1,24 @@
 {
   "branch": "task/PROTO-T9",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-19T13:51:25.031566+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-19T13:51:37.778720+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "tool": "codex"
+  "stuck": {
+    "close": null,
+    "head": "cca0053db8c861be08dcfd1758c06e86b55a4934",
+    "keys": {},
+    "round": null
+  },
+  "tool": "codex",
+  "worker": "codex"
 }
