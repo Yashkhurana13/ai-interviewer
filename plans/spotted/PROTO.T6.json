@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/web/src/app/api/v1/candidate/consent/route.ts\tStandard: A validation failure is a 400 with the field errors in details",
+      "kind": "edge",
+      "path": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "line": 26,
+      "text": "Standard: A validation failure is a 400 with the field errors in details",
+      "from": "review",
+      "item": "PROTO/T6",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "simplify\tapps/web/src/app/api/v1/candidate/consent/route.ts\tSimpler: GET capture-permission endpoint used only by tests \u2192 assert captureAllowed from the open action",
+      "kind": "simplify",
+      "path": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "line": 11,
+      "text": "Simpler: GET capture-permission endpoint used only by tests \u2192 assert captureAllowed from the open action",
+      "from": "review",
+      "item": "PROTO/T6",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "simplify\tapps/web/src/app/api/v1/candidate/consent/route.ts\tSimpler: consent route's `open` action duplicates the existing admission endpoint \u2192 reuse the admission route",
+      "kind": "simplify",
+      "path": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "line": 28,
+      "text": "Simpler: consent route's `open` action duplicates the existing admission endpoint \u2192 reuse the admission route",
+      "from": "review",
+      "item": "PROTO/T6",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
