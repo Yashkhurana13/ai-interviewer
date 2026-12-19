@@ -25,33 +25,20 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "1d5daab1fcfbea04b46b8113e02e9ffe2865d8d0d959124d8b036765a5c87ea0",
-    "changed": "ee394cedd8f0d8cb8c91c96fbb418a3fc8ef9e1482bff080ba8ed716097093e2",
-    "commit": "50efe357e24cdd330ea5f032b90cc0f1e4a1e1c7",
+    "branch_diff": "729febd986787dae50c7d2894fa86b39fd45ab85270925e47db09f9e59981ff4",
+    "changed": "55d5878e795d61c0373ee4b50fdf4bd4c7c21b1528e3b3a183f3b8ca05f6dcb7",
+    "commit": "eb0d7a997e6bf17357e2793878f20512abb4fa01",
     "dismissals": [],
     "family": "claude",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 2, Work 3, Harm 1\nThis branch adds two stores of personal data: the PDF object in private storage (`resume.service.ts:17-25` writes `resumeObjectKey`) and the extracted `resumeText` column. Nothing on this branch removes either one 90 days after the interview, on a deletion request, or when a role closes. Done-when 3 covers that with \"retention and deletion follow the approved plan\". The plan gives this work to later parts. T10 adds the daily retention sweep, which needs T9's job runner, and lists `resume.service.ts` and `retention.test.ts` in its scope. T19 handles deletion requests and role closure. The README at line 89 says the same. This is not a blocking Not-done for T7. It is recorded so T10's `retention.test.ts` checks that both the storage object and `resumeText` are gone, and that the delete is retried if storage fails.",
-        "file": "apps/web/src/server/candidates/resume.service.ts",
-        "gain": 2,
-        "harm": 1,
-        "line": 17,
-        "priority": "P2",
-        "title": "Later: Done-when 3 retention and deletion of stored resumes (T10, T19)",
-        "work": 3
-      }
-    ],
-    "id": "901fd106-7c95-4d64-bba9-4b2912a5f07e",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "a02696a8-f8bd-4c55-a63f-96469ec9289c",
     "last_finding_number": 1,
     "status": "clean"
   },
   "round": 2,
   "stacked_on": "PROTO/T6",
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T16:16:19.243288+00:00",
@@ -70,6 +57,10 @@
       "at": "2026-12-19T16:50:00.420125+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T17:01:53.009390+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
