@@ -50,55 +50,19 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "68e58df6178dc45030f775245849d3703926541bdb744c4b382d85ee4f6e3199",
-    "changed": "e5193c0cd3402fd39eae991c17409d52ebb1e1d7fe98f94a5843f0392f854823",
-    "commit": "75d3f88d8594fa1a3cabd41eab1131820fd79f48",
+    "branch_diff": "a26450e05f09ac8b963d963edc3c08f891072e7490b89568fd73d2f41b3c19fa",
+    "changed": "e658318becc27b102bec5af55027b775d489315ce908a5a31d74b306e1d20cd8",
+    "commit": "3dc625f4cdd195da6a72c656eae38b486697f130",
     "dismissals": [],
     "family": "claude",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3
-    },
-    "findings": [
-      {
-        "body": "Gain 2, Work 1, Harm 1\nRaise: Gate (broken Standard). The standards page says: \"A validation failure is a 400 with the field errors in `details`\" and \"Error codes are UPPER_SNAKE_CASE (`ORDER_NOT_FOUND`)\". The new consent route breaks this in two places:\n- `route.ts:26` returns an invalid body, such as an unticked choice or a missing session id, as `ACCESS_DENIED` with `details: null`.\n- `consent.service.ts:23` returns a stale disclosure version as a 409 that also uses `ACCESS_DENIED`.\n\nThe sibling `apps/web/src/app/api/v1/roles/route.ts:8,29` already uses `INVALID_INPUT` with `fieldErrors`. As a result, API clients and later parts cannot tell a validation error or a changed notice apart from a real access refusal. The current UI shows only `error.message`, so the visible screen still works.\nCase: rare - an API consumer branches on the error code.",
-        "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
-        "follow_up": "Rare case outside normal use",
-        "gain": 2,
-        "harm": 1,
-        "line": 26,
-        "priority": "P1",
-        "title": "Standard: A validation failure is a 400 with the field errors in details",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 1\n`route.ts:11-19` adds a public GET `/api/v1/candidate/consent?token=` that returns `{captureAllowed}`. No screen or service calls it. Its only callers are the `status()` assertions in `tests/candidates/consent.test.ts`. That makes it a production seam that only the tests need (test-audit question 4).\n\nThe endpoint also puts the full invite secret in a query string, where proxies and access logs can record it. The POST `open` action already returns `captureAllowed` from the same `hasCurrentConsent` rule, and later capture parts (T7, T11, T12) call `requireCapturePermission` inside their own services.\n\nFix: remove the GET handler and assert `captureAllowed` through `open`, or prove the gate through the first real capture endpoint when it exists.",
-        "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
-        "gain": 2,
-        "harm": 1,
-        "line": 11,
-        "priority": "P2",
-        "title": "Simpler: GET capture-permission endpoint used only by tests \u2192 assert captureAllowed from the open action",
-        "work": 1
-      },
-      {
-        "body": "Gain 1, Work 2, Harm 1\n`route.ts:28-32` repeats what `apps/web/src/app/api/v1/roles/[roleId]/candidates/[candidateId]/admission/route.ts:14-17` already does: it calls `admitInvitation`, then sets the same httpOnly cookie with the same options. Admission now lives in two places that can drift apart, for example in cookie flags or expiry. The approach line says to reuse invitation admission.\n\nFix: the page already knows `roleId` and `candidateId` from `readCandidateInvitation`, so the form could call the existing admission route and drop the `open` branch. Alternatively, move the cookie-setting into one shared helper.",
-        "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
-        "gain": 1,
-        "harm": 1,
-        "line": 28,
-        "priority": "P3",
-        "title": "Simpler: consent route's `open` action duplicates the existing admission endpoint \u2192 reuse the admission route",
-        "work": 2
-      }
-    ],
-    "id": "f2911fe7-8adf-403e-8de8-f85105eef2a2",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "18033e7c-be17-42e3-8d16-49278762d6a2",
     "last_finding_number": 3,
     "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T15:55:09.911616+00:00",
@@ -117,6 +81,10 @@
       "at": "2026-12-19T16:27:02.604760+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T16:35:44.181356+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
