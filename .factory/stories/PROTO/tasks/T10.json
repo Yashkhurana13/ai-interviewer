@@ -49,9 +49,9 @@
     "last_finding_number": 1,
     "status": "clean"
   },
-  "round": 1,
+  "round": 2,
   "stacked_on": "PROTO/T7",
-  "status": "waiting for checks",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T16:48:46.773125+00:00",
@@ -65,13 +65,18 @@
     {
       "at": "2026-12-19T17:07:17.340633+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-19T17:28:34.783287+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "36b6e779daa7ad19ee0115273686a407ff0a74cd",
+    "close": "0e76b820-11a1-4016-9912-052514f7c6e8",
+    "head": "14546cdd1e1a564401929d57dd4fa882ea4ef0f0",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "tool": "codex",
   "worker": "codex"
