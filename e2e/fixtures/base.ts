@@ -2,13 +2,14 @@ import { test as base, expect, mergeTests } from '@playwright/test';
 import { createEnvironment, startApp } from './app.mjs';
 import { signInAsOwner } from '../api/owner';
 
-type WorkerFixtures = { app: { baseURL: string }; ownerState: string };
+type WorkerFixtures = { app: { baseURL: string }; ownerState: string; appEnv: Record<string, string> };
 const appTest = base.extend<{}, WorkerFixtures>({
   baseURL: async ({ app }, use) => { await use(app.baseURL); },
-  app: [async ({}, use) => {
+  appEnv: [{}, { scope: 'worker', option: true }],
+  app: [async ({ appEnv }, use) => {
     const environment = await createEnvironment();
     let app;
-    try { app = await startApp(environment.env); await use(app); }
+    try { app = await startApp({ ...environment.env, ...appEnv }); await use(app); }
     catch (error) { console.error(app?.output()); throw error; }
     finally { await app?.stop(); await environment.dispose(); }
   }, { scope: 'worker' }],

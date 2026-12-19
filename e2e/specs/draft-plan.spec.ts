@@ -56,8 +56,9 @@ for (const profile of ["dev", "showcase"] as const) {
       await expect(page.getByText("Draft · v1")).toBeVisible();
       await expect(page.getByRole("heading", { name: "Competencies and rubric" })).toBeFocused();
       await expect(page.getByText("Weight 60%")).toBeVisible();
-      await expect(page.getByText("6 min", { exact: true })).toBeVisible();
-      await expect(page.locator("details[open]").getByText("Explains trade-offs using evidence.", { exact: true })).toBeVisible();
+      // The editor now exposes the same generated budget and rubric as form controls.
+      await expect(page.getByLabel("Technical minutes")).toHaveValue("6");
+      await expect(page.getByLabel("Go services score 5 · Strong")).toHaveValue("Explains trade-offs using evidence.");
       await page.reload();
       await expect(page.getByText("Draft · v1")).toBeVisible();
       const saved = await environment.database.query('SELECT "approvedAtUtc", "approvedByAccountId" FROM "roles"."RoleRubricVersion"');
