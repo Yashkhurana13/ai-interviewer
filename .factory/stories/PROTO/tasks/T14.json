@@ -64,9 +64,9 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "4b6f357ac65ca203fc3bc501475f2169d91c4b3280d072e03208a76481c47d5c",
-    "changed": "5f03e621d7512a39a5f1a9745faca6323d45f6bdfbae2f61b25a14216710a5ee",
-    "commit": "50cc116e2832b115b43d254df2570879b23659ae",
+    "branch_diff": "c5da22b3dcbaf434959bf69eac315e0f48a4cb93388b0600bbb111b7c07804bf",
+    "changed": "f43642918cc0bd7b36dc88e3c77e5132f2e30cf28a6f1cc5c00c3ca506cb4842",
+    "commit": "f80e3f75f32f3bd631da15324e62b40b2b414930",
     "dismissals": [
       {
         "because": "known: below the bar (live with)",
@@ -92,7 +92,7 @@
     },
     "findings": [
       {
-        "body": "Gain 2, Work 1, Harm 2\nNot fixed, and already accepted as a follow-up. `_call` still catches only `(TimeoutError, OSError, ValueError)` at turn.py:82. If an adapter lets a vendor SDK error escape without mapping it, that error propagates out of `answer`. The REPEAT fallback is then never spoken. The concrete adapters belong to a later part (T15).\nAdds work: catch every exception except cancellation, plus one test; F 2 x H 2 = 4; 2 x C = 2.\nCase: rare - an adapter lets a vendor error class escape without mapping it.",
+        "body": "Gain 2, Work 1, Harm 2\nStill not fixed, and already accepted as a follow-up. `_call` still catches only `(TimeoutError, OSError, ValueError)` at turn.py:82, and Python did not change this round. If an adapter lets a vendor SDK error escape without mapping it, that error propagates out of `answer` and the REPEAT fallback is never spoken. The concrete adapters belong to T15.\nAdds work: catch every exception except cancellation, plus one test; F 2 x H 2 = 4; 2 x C = 2.\nCase: rare - an adapter lets a vendor error class escape without mapping it.",
         "file": "apps/agent/interviewer/turn.py",
         "follow_up": "Rare case outside normal use",
         "gain": 2,
@@ -103,7 +103,7 @@
         "work": 1
       },
       {
-        "body": "Gain 2, Work 1, Harm 1\nNot fixed, and already accepted as lived with. The proof list still maps Done-when 2 to apps/agent/tests/test_guardrails.py. Those cases prove only that candidate and resume text stays out of the system message and that invalid tools have no effect. They do not prove owner login, refusal of expired invites or Postgres persistence. Those belong to T22, T11 and the web data parts.",
+        "body": "Gain 2, Work 1, Harm 1\nStill not fixed, and already accepted as lived with. The proof list still maps Done-when 2 to apps/agent/tests/test_guardrails.py. That file proves message isolation and tool enforcement only. It does not prove owner login, refusal of expired invites or Postgres persistence. Those belong to T22, T11 and the web data parts.",
         "file": "apps/agent/tests/test_guardrails.py",
         "gain": 2,
         "harm": 1,
@@ -113,7 +113,7 @@
         "work": 1
       },
       {
-        "body": "Gain 2, Work 1, Harm 1\nNot fixed, and already accepted as lived with. This branch proves only the mock turn path. The real 15-minute LiveKit call, interruptions on real audio, repeat by voice and button, rejoin and the single end-of-call transcript save depend on T15, T16 and the T21 real-call proof. Check: T21's recorded real call. Owner: Anusha-1103 / owner.",
+        "body": "Gain 2, Work 1, Harm 1\nStill not fixed, and already accepted as lived with. This branch proves only the mock turn path. The real 15-minute LiveKit call, interruptions on real audio, repeat by voice and button, rejoin and the single end-of-call transcript save depend on T15, T16 and the T21 real-call proof. Check: T21's recorded real call. Owner: Anusha-1103 / owner.",
         "file": "apps/agent/tests/test_turn.py",
         "gain": 2,
         "harm": 1,
@@ -123,13 +123,13 @@
         "work": 1
       }
     ],
-    "id": "e97fddb6-4e07-4eee-a55e-051952f511be",
+    "id": "7186f4d7-d1d9-46aa-ab00-2352a45a69c3",
     "last_finding_number": 4,
     "status": "clean"
   },
   "round": 3,
   "stacked_on": "PROTO/T13",
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T14:38:39.452600+00:00",
@@ -157,6 +157,10 @@
       "at": "2026-12-19T15:16:21.137989+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T15:23:38.925033+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
