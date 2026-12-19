@@ -1,0 +1,13 @@
+{
+  "base": "6db9a66a801dd84c0b853dc4c5fa959e977e0ade",
+  "branch": "task/PROTO-T11",
+  "stacked_on": "PROTO/T10",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-19T17:41:50.979389+00:00",
+      "step": "start"
+    }
+  ],
+  "tool": "codex"
+}
