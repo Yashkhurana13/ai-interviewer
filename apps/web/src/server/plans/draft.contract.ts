@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const minutes = z.number().int().positive().max(45);
-const anchor = z.string().trim().min(1).max(800);
+const anchor = z.string().trim().min(1, "Enter a rubric description.").max(800);
 
 const competency = z.strictObject({
   name: z.string().trim().min(1).max(120),
@@ -24,14 +24,24 @@ export const draftPlanSchema = z.strictObject({
 
 export type DraftPlan = z.infer<typeof draftPlanSchema>;
 
-export function parseDraftPlan(input: unknown, durationSeconds: number): DraftPlan {
-  const draft = draftPlanSchema.parse(input);
-  const weights = draft.competencies.reduce((total, item) => total + item.weight, 0);
-  const names = new Set(draft.competencies.map(item => item.name.toLowerCase()));
-  const areas = new Set(draft.competencies.map(item => item.area));
-  const duration = Object.values(draft.sectionMinutes).reduce((total, minutes) => total + minutes, 0);
-  if (weights !== 100 || names.size !== draft.competencies.length || areas.size !== 3 || duration * 60 !== durationSeconds) {
-    throw new Error("The draft does not match the required weights, competency areas or interview length.");
-  }
-  return draft;
+export function validatedPlanSchema(durationSeconds: number) {
+  return draftPlanSchema.superRefine((draft, context) => {
+    const weights = draft.competencies.reduce((total, item) => total + item.weight, 0);
+    const names = new Set(draft.competencies.map(item => item.name.toLowerCase()));
+    const areas = new Set(draft.competencies.map(item => item.area));
+    const duration = Object.values(draft.sectionMinutes).reduce((total, minutes) => total + minutes, 0);
+    if (weights !== 100) context.addIssue({ code: "custom", path: ["competencies"], message: "Weights must add up to 100%." });
+    if (names.size !== draft.competencies.length) context.addIssue({ code: "custom", path: ["competencies"], message: "Give each competency a different name." });
+    if (areas.size !== 3) context.addIssue({ code: "custom", path: ["competencies"], message: "Include technical, projects and communication competencies." });
+    if (duration * 60 !== durationSeconds) context.addIssue({ code: "custom", path: ["sectionMinutes"], message: `Section times must add up to ${durationSeconds / 60} minutes.` });
+  });
 }
+
+export function parseDraftPlan(input: unknown, durationSeconds: number): DraftPlan {
+  return validatedPlanSchema(durationSeconds).parse(input);
+}
+
+export const planWriteSchema = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("save"), version: z.number().int().positive(), plan: draftPlanSchema }),
+  z.strictObject({ action: z.literal("approve"), version: z.number().int().positive() }),
+]);
