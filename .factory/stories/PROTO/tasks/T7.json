@@ -1,6 +1,13 @@
 {
   "base": "af9dcb33e542f926ec3e69bf030032028b197e4e",
   "branch": "task/PROTO-T7",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28f17-2f56-73f3-a5a9-be13d02099b8",
+    "head": null,
+    "start": "6f5b5ca9f6d614c22d754ed852768b17255cc73c"
+  },
   "round": 1,
   "stacked_on": "PROTO/T6",
   "status": "working",
