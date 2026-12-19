@@ -9,3 +9,7 @@ export function requireWorker(request: Request) {
   if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied))
     throw new AccessError('ACCESS_DENIED', 'Worker access was refused. Check the worker secret.', 403);
 }
+
+export function retentionDays() {
+  return z.coerce.number().int().min(1).max(3650).parse(process.env.RETENTION_DAYS ?? 90);
+}

@@ -28,6 +28,8 @@ export async function generateRubric(
   instruction: string,
   facts: string,
   signal = AbortSignal.timeout(30_000),
+  outputSchema: object = schema,
+  onUsage?: (usage: Record<string, number>) => void,
 ): Promise<unknown> {
   const gemini = config.provider === "gemini";
   const key = gemini ? process.env.GEMINI_API_KEY : process.env.OPENAI_API_KEY;
@@ -48,12 +50,12 @@ export async function generateRubric(
     body: JSON.stringify(gemini ? {
       systemInstruction: { parts: [{ text: instruction }] },
       contents: [{ role: "user", parts: [{ text: facts }] }],
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: schema, maxOutputTokens: 8192 },
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: outputSchema, maxOutputTokens: 8192 },
     } : {
       model: config.model,
       messages: [{ role: "developer", content: instruction }, { role: "user", content: facts }],
       max_completion_tokens: 8192,
-      response_format: { type: "json_schema", json_schema: { name: "draft_rubric", strict: true, schema } },
+      response_format: { type: "json_schema", json_schema: { name: "draft_rubric", strict: true, schema: outputSchema } },
     }),
     cache: "no-store", redirect: "error", signal,
   });
@@ -62,6 +64,12 @@ export async function generateRubric(
   }
   if (!response.ok) throw new Error("The planner could not generate a rubric.");
   const result: unknown = await response.json();
+  const tokens = z.object({ usageMetadata: z.object({ promptTokenCount: z.number(), candidatesTokenCount: z.number() }).optional(),
+    usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).optional() }).parse(result);
+  const usage = gemini ? tokens.usageMetadata : tokens.usage;
+  if (usage) onUsage?.(gemini
+    ? { inputTokens: tokens.usageMetadata!.promptTokenCount, outputTokens: tokens.usageMetadata!.candidatesTokenCount }
+    : { inputTokens: tokens.usage!.prompt_tokens, outputTokens: tokens.usage!.completion_tokens });
   const json = gemini
     ? geminiResult.parse(result).candidates[0].content.parts.map(part => part.text).join("")
     : openaiResult.parse(result).choices[0].message.content;

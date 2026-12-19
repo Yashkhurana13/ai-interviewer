@@ -1,0 +1,26 @@
+model InterviewPlan {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  sessionId String @db.Uuid
+  rubricVersionId String @db.Uuid
+  usage Json @db.JsonB
+  rubricVersion RoleRubricVersion @relation(fields: [rubricVersionId], references: [id], onDelete: Restrict)
+  plan Json? @db.JsonB
+  plannerModel String
+  promptHash String
+  providerProfile String
+  durationMilliseconds Int
+  expiresAtUtc DateTime @db.Timestamptz(3)
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  // System-owned output: no human account performs creation or retention cleanup.
+  @@unique([organisationId, sessionId], map: "InterviewPlan_session_key")
+  @@index([organisationId], map: "idx_InterviewPlan_organisationId_fk")
+  @@index([sessionId], map: "idx_InterviewPlan_sessionId_fk")
+  @@index([rubricVersionId], map: "idx_InterviewPlan_rubricVersionId_fk")
+  @@index([expiresAtUtc], map: "idx_InterviewPlan_expiresAtUtc")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_InterviewPlan_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("roles")
+}
