@@ -1,6 +1,6 @@
-# PROTO
+# Screenly
 
-T1 provides Google sign-in for a seeded owner. It includes the sign-in page in light and dark themes, a protected account endpoint and a database health check. Role management and candidate interviews follow in later parts.
+This unpublished prototype uses one owner account from the environment. The owner signs in with email and password, then manages roles. There is no public signup or Google sign-in. Candidate interviews follow in later parts.
 
 Use Node 22.12 or newer and Docker. From the repository root:
 
@@ -9,9 +9,21 @@ npm ci
 cp .env.example .env
 ```
 
-Edit `.env`. Set the organisation name, its UUID and the owner's Google email. Use a long random `AUTH_SECRET`, for example the output of `openssl rand -base64 48`. Keep this file private. The example values are for local use only.
+Edit `.env`. Set the organisation name, its UUID and `OWNER_EMAIL`. Use a long random `AUTH_SECRET`, for example the output of `openssl rand -base64 48`. Keep this file private. The example values are for local use only.
 
-Create a Google OAuth web client in Google Cloud. Set its authorised redirect URI to `http://localhost:3000/api/auth/callback/google`. Put the client ID and secret in `.env`. The callback in another environment must use that environment's HTTPS address and the same path. Set `APP_ENV=production` there. No deployment is part of this change.
+Create a password hash with the script below. It reads the password from standard input and prints only an Argon2id hash. The hidden prompt keeps the password out of shell history. Do not pass a password as a command argument. Use `printf`, which adds no newline.
+
+```sh
+printf 'Owner password: '
+read -r -s owner_password
+printf '\n'
+printf '%s' "$owner_password" | node scripts/hash-password.mjs
+unset owner_password
+```
+
+Copy the full hash into `OWNER_PASSWORD_HASH` in `.env`, with **single quotes** around it. The quotes keep each dollar sign unchanged. The app stores no password in Postgres. To change the password, replace the hash and restart the app. Change `AUTH_SECRET` too if all active sessions must end. To change the owner email, update the environment and run the seed again.
+
+For a hosted demo, set `AUTH_URL` to its full HTTPS address and `APP_ENV=production`. Session cookies use the Secure flag when `AUTH_URL` uses HTTPS. Local HTTP works without it. Google client settings and callbacks are no longer used. No deployment is part of this change.
 
 In a shell that supports `source`, load the environment and start the app:
 
@@ -25,9 +37,11 @@ npm run db:seed
 npm run dev
 ```
 
-Open `http://localhost:3000/sign-in`. Only the seeded email can sign in. The seed is safe to repeat: it does not restore deleted accounts or memberships. Startup does not run the seed. The app saves Google's verified, stable subject on first sign-in and does not store Google access or refresh tokens. Sessions expire after eight hours. Sign-out clears the browser session.
+Open `http://localhost:3000/sign-in`. Only the configured owner email and password can sign in, with an active seeded membership. The seed is safe to repeat: it does not restore deleted accounts or memberships. Startup does not run the seed.
 
-`GET /api/v1/account` reloads the account, organisation and membership on every request. It returns 401 when signed out and 403 when membership is removed or belongs to another organisation. Browser headers cannot supply an identity or organisation. Future recruiter endpoints must use `requirePrincipal` from the core service; role assignment checks belong to the role service in the next part.
+The signed session cookie lasts seven days, is HttpOnly and SameSite=Lax, and sign-out clears it from the browser. Each app process allows ten sign-in attempts per minute. The one demo owner uses this limit. The app uses no distributed login service.
+
+`GET /api/v1/account` reloads the account, organisation and membership on every request. It returns 401 when signed out and 403 when membership is removed or belongs to another organisation. Browser headers cannot supply an identity or organisation. Recruiter endpoints use `requirePrincipal` from the core service. Role endpoints also check role assignment.
 
 `GET /health` returns 200 only when Postgres answers. To build and run locally, keep the same environment and run `npm run build`, then `npm run start:prod`.
 
@@ -37,11 +51,13 @@ Open `http://localhost:3000/sign-in`. Only the seeded email can sign in. The see
 npm test
 ```
 
-This builds the app, checks TypeScript, starts a disposable Postgres 18 container and runs the endpoint and Playwright checks. It installs the browser binaries and, in CI, their system dependencies. Each worker gets a new database and app process, then removes them. Docker must be running. Set `WORKERS` to a positive integer to limit browser workers on a small machine. The default follows the available CPU count.
+This builds the app, checks TypeScript, starts a disposable Postgres 18 container and runs the endpoint and Playwright checks. It installs the browser binaries and, in CI, their system dependencies. Each worker gets a new database and app process, then removes them. Start Docker before these checks. Set `WORKERS` to a positive integer to limit browser workers on a small machine. The default follows the available CPU count.
 
-To use an existing **disposable** Postgres cluster, set `TEST_DATABASE_URL` to its admin database. The checks create and drop only their randomly named databases. They never run against `DATABASE_URL`. For focused checks, first generate the client with `npx prisma generate`, then run `npm run test:core` or `npm run test:browser` with `TEST_DATABASE_URL` set. `npm test` is the full CI entry. Pull requests check desktop Chromium; scheduled checks include Microsoft Edge. Local checks use Chromium. To check an installed Microsoft Edge, run `npm run test:browser -- --project=edge` with `TEST_DATABASE_URL` set.
+To use a **disposable** Postgres cluster, set `TEST_DATABASE_URL` to its admin database. The checks create and drop only their randomly named databases. They never run against `DATABASE_URL`. For focused checks, first generate the client with `npx prisma generate`, then run `npm run test:core` or `npm run test:browser` with `TEST_DATABASE_URL` set. `npm test` is the full CI entry.
 
-Google is mocked only at its HTTP boundary in a separate test process. Auth.js still validates state, PKCE, nonce and the signed identity token. Production does not import the mock, and the mock refuses production mode. No test identity switch exists in the app. A real Google callback and owner review of rendered screens still need the owner's credentials and review.
+Pull requests check desktop Chromium. Scheduled checks include Microsoft Edge. Local checks use Chromium. To check an installed Microsoft Edge, run `npm run test:browser -- --project=edge` with `TEST_DATABASE_URL` set.
+
+The shared browser fixture signs in through the real owner login, with a hash and credentials for each disposable environment. There is no identity-provider mock or test identity switch in the app. Endpoint checks cover wrong credentials, forged and expired cookies, removed membership, organisation access, password privacy and removal of Google routes. Browser checks cover both themes, keyboard errors, redirects, reload and sign-out. Owner review of rendered screens remains part of the prototype sign-off.
 
 For migration drift checks, create a separate empty shadow database and set `SHADOW_DATABASE_URL` to it. Never point it at the app database. Compare the migration history to `prisma/schema` with Prisma's migrate diff command. Raw named checks and the shared update trigger are kept in the initial migration because Prisma does not express them.
 

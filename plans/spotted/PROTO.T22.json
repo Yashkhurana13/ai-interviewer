@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/web/src/app/api/auth/login/route.ts\tFollow-up: one global login counter lets anyone lock the owner out",
+      "kind": "edge",
+      "path": "apps/web/src/app/api/auth/login/route.ts",
+      "line": 11,
+      "text": "Follow-up: one global login counter lets anyone lock the owner out",
+      "from": "review",
+      "item": "PROTO/T22",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

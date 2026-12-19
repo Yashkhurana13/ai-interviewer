@@ -1,4 +1,4 @@
-# AI Interviewer: low-level design, Stage 1
+# Screenly: low-level design, Stage 1
 
 Status: agreed with the owner in chat on 2026-12-08. The big picture is in [HLD.md](HLD.md).
 This document says how Stage 1 is built. The build plan (`plans/PROTO.md`) will be updated to match it in a separate planning fix.

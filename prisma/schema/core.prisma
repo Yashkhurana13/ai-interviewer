@@ -11,6 +11,9 @@ model Organisation {
   modifiedBy          Account? @relation("OrganisationModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
   deletedBy           Account? @relation("OrganisationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
   memberships         AccountOrganisation[]
+  roles Role[]
+  roleAssignments RoleAssignment[]
+  roleHistory RoleHistory[]
   @@index([createdByAccountId], map: "idx_Organisation_createdByAccountId_fk")
   @@index([modifiedByAccountId], map: "idx_Organisation_modifiedByAccountId_fk")
   @@index([deletedByAccountId], map: "idx_Organisation_deletedByAccountId_fk")
@@ -39,6 +42,20 @@ model Account {
   createdMemberships AccountOrganisation[] @relation("MembershipCreator")
   modifiedMemberships AccountOrganisation[] @relation("MembershipModifier")
   deletedMemberships AccountOrganisation[] @relation("MembershipDeleter")
+  assignedRoles RoleAssignment[] @relation("AssignedAccount")
+  roleCreator Role[] @relation("RoleCreator")
+  roleModifier Role[] @relation("RoleModifier")
+  roleDeleter Role[] @relation("RoleDeleter")
+  roleAssignmentCreator RoleAssignment[] @relation("RoleAssignmentCreator")
+  roleAssignmentModifier RoleAssignment[] @relation("RoleAssignmentModifier")
+  roleAssignmentDeleter RoleAssignment[] @relation("RoleAssignmentDeleter")
+  roleHistoryCreator RoleHistory[] @relation("RoleHistoryCreator")
+  roleHistoryModifier RoleHistory[] @relation("RoleHistoryModifier")
+  roleHistoryDeleter RoleHistory[] @relation("RoleHistoryDeleter")
+  rubricCreator RoleRubricVersion[] @relation("RubricCreator")
+  rubricModifier RoleRubricVersion[] @relation("RubricModifier")
+  rubricDeleter RoleRubricVersion[] @relation("RubricDeleter")
+  rubricApprover RoleRubricVersion[] @relation("RubricApprover")
   memberships         AccountOrganisation[] @relation("Member")
   @@index([createdByAccountId], map: "idx_Account_createdByAccountId_fk")
   @@index([modifiedByAccountId], map: "idx_Account_modifiedByAccountId_fk")
