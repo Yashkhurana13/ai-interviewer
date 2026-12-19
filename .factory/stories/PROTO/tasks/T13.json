@@ -14,7 +14,7 @@
       "gain": 4,
       "harm": 3,
       "line": 97,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -63,66 +63,19 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "91dcd6bce79e80975cd40bf1c7c14f5d3b7d7da2a308484aec68f98b8cf70f44",
-    "changed": "0715c5183f07a2b651bfa435aab4352a08e9a6240783cd0d4c9e0a02572d2fec",
-    "commit": "b7b385be19bdaf2ba130fd96879fd9681eac8214",
+    "branch_diff": "94c7142af4e4f6686331b2341cf001783f90159615079249c2134255fd10305b",
+    "changed": "d650d3d700476c64e328235228760e14bc59390bef71d28d76d061cd20cb2fa4",
+    "commit": "aee874723e20c4462e64520927e377905af39f1a",
     "dismissals": [],
     "family": "claude",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 1, Harm 3\nRaise: Functional. `gate()` calls `self.plan.skip_optional(self.clock.before_closing())` on every turn (session.py:97). `skip_optional` (plan_state.py:38-41) skips the *current* optional topic whenever `remaining < required + current['budgetSeconds']`, using the full budget, not the unspent part. After an optional topic starts with slack S, remaining falls 1:1 while the right-hand side stays constant, so once the topic has run S seconds the next gate() call calls `finish('skipped')` on the topic the candidate is answering. No `topic_end` event or background summary is created, started_at moves to the next topic, and the end push reports the topic as `skipped` although transcript lines carry its topicId. Example with the fixture: after t1 ends with 125 s before closing, t2 (optional, 60 s) starts because 125 >= 60 (t3) + 60; 6 s into t2, gate() sees 119 < 120 and skips it. T10 validates that planned budgets fill the interview length, so slack is usually small and this hits most optional topics in a tight 15-minute demo. The tests check skipping only at the end_topic boundary (test_short_call_skips_optional...), so they pass with this bug. Fix: decide skipping only before a topic starts (in end_topic and at session start), not on every gate() call.\nCase: normal use - an optional topic that starts with less than its own budget in slack is cut off and recorded as skipped partway through the candidate's answer.",
-        "file": "apps/agent/interviewer/session.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 97,
-        "priority": "P1",
-        "title": "Optional topic in progress is marked skipped mid-answer by the per-turn time gate",
-        "work": 1
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 4\nRaise: Data loss. `drain()` uses `asyncio.gather(*tasks)` without return_exceptions (session.py:67), so any failed task raises out of `push_end` before the POST and out of `room_deleted` before `backup.delete`. The summary task catches only `(TimeoutError, ValueError, OSError)` (session.py:152). A provider SDK error of another type, or a non-dict summary (`set(None)` raises TypeError), fails the task. So does a backup write failing in `write()`, for example on a full disk. The result: the transcript is never pushed (the session becomes Failed), and on a room deletion or cancellation the transcript backup stays on disk until the two-day purge. Real providers arrive in T15; with today's mocks the path is not reachable.\nAdds work: catch any provider exception in the summary task and make drain/room_deleted tolerate task failure; F 1 x H 3 = 3; 2 x C = 2\nCase: rare - the summary provider raises an exception that is not an OSError or ValueError, or the backup write fails, during a call.",
-        "file": "apps/agent/interviewer/session.py",
-        "follow_up": "Rare case outside normal use",
-        "gain": 3,
-        "harm": 4,
-        "line": 67,
-        "priority": "P2",
-        "title": "One failed background task aborts the end push and leaves the crash backup on disk",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 3\nThe builder guidance defines Completed as an interview that 'reached `end_at` or the protected closing'. `end_interview('candidate_ended')` always maps to Left (session.py:190), and a disconnect during closing becomes Dropped at end_at (session.py:90). There is no path to Completed before end_at. With CLOSING_MINUTES=5 in a 15-minute demo, a candidate who has no questions and leaves after the goodbye is recorded as Left or Dropped. Both are partial statuses, so the interview gets no recommendation (T17) although every topic was covered. T16 also edits session.py and may own the final mapping, so confidence is moderate.\nCase: normal use - the candidate ends the call during the closing segment after all topics were covered.",
-        "file": "apps/agent/interviewer/session.py",
-        "gain": 2,
-        "harm": 3,
-        "line": 190,
-        "priority": "P2",
-        "title": "Follow-up: a candidate leaving during the protected closing gets Left/Dropped instead of Completed",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 2\nThe handler deletes old files, then calls `client.post('backup_purge', receipt)` (backup_purge.py:15). The web route accepts only `claim`, `fail` and `heartbeat` (apps/web/src/app/api/internal/jobs/[action]/route.ts:10), so the acknowledgement gets a 404 and the runner posts `fail`. `claim()` in apps/web/src/server/jobs/service.ts inserts only heartbeat jobs, so no backup_purge row is ever created. test_memory.py passes only because its fake Client answers the `backup_purge` action. The proof list marks this as missing and owned by the background-jobs work, but no later task (T10, T12, T16 or T19) has it assigned. Done-when items 2 (transcript persistence) and 4 (the real LiveKit call) also depend on T11 and T14-T16 and cannot be met by this branch alone.\nCase: normal use - a failed end push leaves a backup that no scheduled job ever removes.",
-        "file": "apps/agent/jobs/handlers/backup_purge.py",
-        "gain": 2,
-        "harm": 2,
-        "line": 15,
-        "priority": "P2",
-        "title": "Later: nothing schedules or completes backup_purge jobs, so the two-day purge never runs in production",
-        "work": 2
-      }
-    ],
-    "id": "26b9a4c3-17e2-4f2c-878c-320777a41647",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "c5ccacf9-278e-473a-b79b-df3b6d73e984",
     "last_finding_number": 4,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T14:16:03.472216+00:00",
@@ -146,6 +99,10 @@
       "at": "2026-12-19T14:28:24.577883+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:32:10.659295+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
