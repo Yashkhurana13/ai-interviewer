@@ -9,13 +9,14 @@ import { validatedPlanSchema, type DraftPlan } from "@/server/plans/draft.contra
 import type { latestPlan, planHistory } from "@/server/plans/draft.service";
 import { useOnline } from "@/components/recruiter-shell";
 import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select } from "@/components/ui/select";
 import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 
 type Plan = NonNullable<Awaited<ReturnType<typeof latestPlan>>>;
+type PlanField = `competencies.${number}.${"name" | "description" | "area" | "weight"}` | `competencies.${number}.anchors.${"1" | "3" | "5"}` | `sectionMinutes.${keyof DraftPlan["sectionMinutes"]}` | `topicAreas.${number}`;
 const sections = { intro: "Intro", technical: "Technical", projects: "Project deep-dive", close: "Close (protected)" } as const;
 const scores = { "1": "Weak", "3": "Solid", "5": "Strong" } as const;
 const limits = ["Age or date of birth", "Marital status or family plans", "Health or disability", "Religion or caste", "Salary history", "Live coding (not part of round 1)"];
@@ -57,19 +58,15 @@ export function PlanEditor({ role, initial, history, requestedVersion }: {
     const details = field?.closest("details"); if (details) details.open = true;
     field?.focus();
   }
-  function fieldError(name: FieldPath<DraftPlan>) {
-    const error = form.getFieldState(name, form.formState).error;
-    return error?.message ?? error?.root?.message;
-  }
   function error(name: FieldPath<DraftPlan>) {
-    return fieldError(name) && <p id={`${name}-error`} className="mt-1 text-xs text-destructive">{fieldError(name)}</p>;
+    return <FormField control={form.control} name={name} render={() => <FormItem className="space-y-0"><FormMessage className="mt-1 text-xs" /></FormItem>} />;
   }
-  function control(name: FieldPath<DraftPlan>, label: string, kind: "text" | "number" | "long" | "area" = "text") {
-    const attributes = { id: name, "aria-invalid": Boolean(fieldError(name)), "aria-describedby": fieldError(name) ? `${name}-error` : undefined };
-    const registration = form.register(name, kind === "number" ? { valueAsNumber: true } : {});
-    return <div className="min-w-0"><label htmlFor={name} className="mb-1 block wrap-anywhere text-xs font-medium">{label}</label>
-      {kind === "long" ? <Textarea {...attributes} {...registration} className="min-h-28" /> : kind === "area" ? <Select {...attributes} {...registration} className="w-full"><option value="technical">Technical</option><option value="projects">Projects</option><option value="communication">Communication</option></Select> : <Input {...attributes} {...registration} type={kind} step={kind === "number" ? 1 : undefined} className={kind === "number" ? "text-right tabular-nums" : ""} />}
-      {error(name)}</div>;
+  function control(name: PlanField, label: string, kind: "text" | "number" | "long" | "area" = "text") {
+    return <FormField control={form.control} name={name} render={({ field }) => <FormItem className="min-w-0 space-y-1">
+      <FormLabel className="block wrap-anywhere text-xs leading-normal">{label}</FormLabel>
+      <FormControl>{kind === "long" ? <Textarea {...field} className="min-h-28" /> : kind === "area" ? <Select {...field} className="w-full"><option value="technical">Technical</option><option value="projects">Projects</option><option value="communication">Communication</option></Select> : <Input {...field} value={Number.isNaN(field.value) ? "" : field.value} onChange={event => field.onChange(kind === "number" ? event.target.valueAsNumber : event.target.value)} type={kind} step={kind === "number" ? 1 : undefined} className={kind === "number" ? "text-right tabular-nums" : ""} />}</FormControl>
+      <FormMessage className="text-xs" />
+    </FormItem>} />;
   }
   async function write(action: "save" | "approve", data?: DraftPlan) {
     if (pending || !online) return;
