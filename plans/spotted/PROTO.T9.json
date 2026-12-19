@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/agent/jobs/runner.py\tRunner polls every 2 s, which exceeds the Vercel Hobby invocation allowance and can get the whole web app paused\tPROTO/T9",
+      "kind": "bug",
+      "path": "apps/agent/jobs/runner.py",
+      "line": 56,
+      "text": "Runner polls every 2 s, which exceeds the Vercel Hobby invocation allowance and can get the whole web app paused",
+      "from": "blocking",
+      "item": "PROTO/T9",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
