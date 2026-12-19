@@ -2,6 +2,7 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  serverExternalPackages: ['pdfjs-dist'],
   async redirects() { return [{ source: '/', destination: '/sign-in', permanent: false }]; },
   async headers() { return [{ source: '/:path*', headers: [
     { key: 'X-Content-Type-Options', value: 'nosniff' },
