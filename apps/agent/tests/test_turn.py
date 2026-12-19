@@ -194,19 +194,43 @@ def test_hung_judge_is_cancelled_before_talker_fallback(tmp_path, monkeypatch):
     ({'name': 'end_interview', 'arguments': {'reason': 'abuse'}}, 'Stopped', None),
 ])
 def test_valid_talker_tools_apply_after_heard_reply(tmp_path, monkeypatch, tool, status, topic):
-    """New; closest invalid_model_tools: rejecting tools alone cannot prove
-    the approved tools actually reach the owning controller.
+    """Extend this tool test to protect next-topic playback and answer attribution.
+    A cursor-only transition skipped the opening but passed the old assertions.
+    Model and audio edges alone are replaced; no production seam is needed.
     """
     async def run():
+        import json
+        from dataclasses import replace
         from interviewer.turn import Turn
         session = setup(tmp_path, monkeypatch)
+        opening = 'How did you validate the cache invalidation strategy?'
+        session.plan.topics[1]['openingQuestion'] = opening
+
+        class FinishingTalker(Model):
+            async def complete(self, role, messages, **kwargs):
+                result = await super().complete(role, messages, **kwargs)
+                self.tool = None  # Only the first reply requests the transition.
+                if role == 'talker' and json.loads(messages[-1]['content'])['mode'] == 'next_topic':
+                    return replace(result, text=opening, tool=None)
+                return result
+
+        audio = Audio()
+        turn = Turn(session, FinishingTalker('NO', tool=tool), audio)
         try:
-            await Turn(session, Model('NO', tool=tool), Audio()).answer(
-                'okay', clock.utcnow(), clock.utcnow())
+            await turn.answer('okay', clock.utcnow(), clock.utcnow())
             assert session.end_status == status
             assert (session.plan.current['id'] if session.plan.current else None) == topic
-            assert session.memory.transcript[-1]['speaker'] == 'ai'
-            assert session.memory.transcript[-1]['topicId'] == 't1'
+            assert session.memory.transcript[1]['speaker'] == 'ai'
+            assert session.memory.transcript[1]['topicId'] == 't1'
+            if topic:
+                assert audio.spoken == ['What did you implement yourself?', opening]
+                assert session.memory.transcript[2]['text'] == opening
+                assert session.memory.transcript[2]['topicId'] == topic
+                await turn.answer('I compared cache entries with the source of truth.',
+                                  clock.utcnow(), clock.utcnow())
+                answer = session.memory.transcript[3]
+                assert answer['speaker'] == 'candidate' and answer['topicId'] == topic
+                assert answer['text'] == 'I compared cache entries with the source of truth.'
         finally:
             await session.drain()
     asyncio.run(run())

@@ -90,7 +90,7 @@ class Turn:
                 'modelVersion': session.dispatch['modelVersions'].get(role, 'unselected')})
             session._checkpoint()
 
-    def _tool(self, tool, gate):
+    async def _tool(self, tool, gate, text):
         if tool is None:
             return
         session = self.session
@@ -98,6 +98,7 @@ class Turn:
             name, args = tool['name'], tool['arguments']
             if name == 'end_topic' and args == {} and gate in ('topic', 'nudge', 'next_topic'):
                 session.end_topic()
+                await self._after_gate(text)
                 return
             if (name == 'end_interview' and isinstance(args, dict) and set(args) == {'reason'}
                     and args['reason'] in ('candidate_ended', 'abuse')):
@@ -139,7 +140,7 @@ class Turn:
                 return await self._after_gate(text)
             await self._speak(reply.text if reply else REPEAT, kind)
             if reply:
-                self._tool(reply.tool, gate)
+                await self._tool(reply.tool, gate, text)
 
     async def _after_gate(self, text):
         gate = self.session.gate()
@@ -153,7 +154,7 @@ class Turn:
         if self.session.gate() == gate:
             await self._speak(reply.text if reply else REPEAT, 'closing' if gate == 'closing' else 'question')
             if reply:
-                self._tool(reply.tool, gate)
+                await self._tool(reply.tool, gate, text)
 
     async def _speak(self, text, kind):
         heard = await self.audio.speak(text)
