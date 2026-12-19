@@ -1,0 +1,11 @@
+{
+  "branch": "task/PROTO-T4",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-19T13:51:29.841531+00:00",
+      "step": "start"
+    }
+  ],
+  "tool": "codex"
+}
