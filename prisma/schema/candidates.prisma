@@ -88,6 +88,7 @@ model InterviewSession {
   invitation Invitation @relation(fields: [organisationId, invitationId], references: [organisationId, id], onDelete: Restrict)
   rubricVersionId String @db.Uuid
   browserSecretHash String
+  consent Json? @db.JsonB
   status String @default("Not started")
   startedAtUtc DateTime? @db.Timestamptz(3)
   endedAtUtc DateTime? @db.Timestamptz(3)

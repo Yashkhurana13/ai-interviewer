@@ -13,6 +13,11 @@ function scope(principal: Principal): Prisma.RoleWhereInput {
 export async function readRole(principal: Principal, id: string) {
   return database().role.findFirst({ where: { ...scope(principal), id } });
 }
+// Candidate callers supply identity only after verifying their invitation secret.
+export async function readInvitedRole(organisationId: string, id: string) {
+  return database().role.findFirst({ where: { organisationId, id, deletedAtUtc: null, status: { not: "closed" } },
+    select: { title: true, durationSeconds: true } });
+}
 export async function listRoles(principal: Principal, query: RoleQuery) {
   const where: Prisma.RoleWhereInput = { ...scope(principal),
     ...(query.status === "all" ? {} : { status: query.status }),
