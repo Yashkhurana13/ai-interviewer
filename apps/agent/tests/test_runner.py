@@ -1,5 +1,7 @@
 """The HTTP integration test owns durability; these own poller network lifecycle.
 New; closest none. A lost response must not stop polling or leak exception data.
+Extend: the same HTTP boundary also proves checked-in plan and retention handlers
+reach their matching authenticated endpoints. A missing handler must fail this case.
 No production-only test seam: use the real HTTP client against a local server.
 Extend the same cases to protect a default wait of at least one minute. A return
 to two-second polling exceeds the hosting request budget; the old explicit
@@ -15,7 +17,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from jobs.runner import Client, poll
 
 
-@pytest.mark.parametrize(('kind', 'action'), [('heartbeat', 'heartbeat'), ('unknown', 'fail')])
+@pytest.mark.parametrize(('kind', 'action'), [('heartbeat', 'heartbeat'), ('build_plan', 'build_plan'),
+                                                        ('retention_sweep', 'retention_sweep'), ('unknown', 'fail')])
 def test_polling_recovers_after_transport_failure_and_handles_claim(kind, action, capsys, monkeypatch):
     requests = []
     stop = threading.Event()

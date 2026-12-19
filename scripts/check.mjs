@@ -43,7 +43,7 @@ try {
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
-  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts'], env);
+  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/privacy/retention.test.ts'], env);
   await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });

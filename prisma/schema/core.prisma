@@ -10,6 +10,7 @@ model Organisation {
   createdBy           Account? @relation("OrganisationCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
   modifiedBy          Account? @relation("OrganisationModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
   deletedBy           Account? @relation("OrganisationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  interviewPlans InterviewPlan[]
   candidateRecords Candidate[]
   invitationRecords Invitation[]
   interviewSessionRecords InterviewSession[]

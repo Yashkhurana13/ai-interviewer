@@ -1,3 +1,4 @@
+import { enqueue } from "@/server/jobs/service";
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { database } from "@/server/core/database";
@@ -18,11 +19,17 @@ export async function saveResume(token: string, secret: string | undefined, byte
   try {
     await storePrivateResume(key, bytes);
     await requireCapturePermission(token, secret);
-    const saved = await database().interviewSession.updateMany({ where: {
-      id: session.id, organisationId: session.organisationId, deletedAtUtc: null, resumeObjectKey: null,
-      startedAtUtc: null, endedAtUtc: null, status: "Not started", consent: { equals: session.consent as Prisma.InputJsonValue },
-      candidate: { deletedAtUtc: null }, invitation: { deletedAtUtc: null, revokedAtUtc: null, expiresAtUtc: { gt: new Date() } },
-    }, data: { resumeObjectKey: key, resumeText: text } });
+    const saved = await database().$transaction(async tx => {
+      const result = await tx.interviewSession.updateMany({ where: {
+        id: session.id, organisationId: session.organisationId, deletedAtUtc: null, resumeObjectKey: null,
+        startedAtUtc: null, endedAtUtc: null, status: "Not started", consent: { equals: session.consent as Prisma.InputJsonValue },
+        candidate: { deletedAtUtc: null }, invitation: { deletedAtUtc: null, revokedAtUtc: null, expiresAtUtc: { gt: new Date() } },
+      }, data: { resumeObjectKey: key, resumeText: text, resumeUploadedAtUtc: new Date() } });
+      if (result.count === 1) await enqueue({ type: 'build_plan',
+        idempotencyKey: `build_plan:${session.id}`, payload: { organisationId: session.organisationId, sessionId: session.id },
+      }, tx);
+      return result;
+    });
     if (saved.count === 1) return { uploaded: true };
     const latest = await requireCapturePermission(token, secret);
     if (!latest.session.resumeObjectKey) throw new AccessError("ACCESS_DENIED", "Your interview access changed. Reload the page before uploading again.", 409);
@@ -47,4 +54,29 @@ function unavailable() { return new AccessError("ACCESS_DENIED", "This resume is
 async function download(key: string | null | undefined) {
   if (!key) throw unavailable();
   return { url: await privateResumeUrl(key), expiresInSeconds: 60 };
+}
+
+// Internal job callers obtain identity from a claimed server-created job, never model output.
+export async function planningResume(organisationId: string, sessionId: string, tx: Prisma.TransactionClient) {
+  await tx.$queryRaw`SELECT id FROM candidates."InterviewSession"
+    WHERE id=${sessionId}::uuid AND "organisationId"=${organisationId}::uuid FOR UPDATE`;
+  return tx.interviewSession.findFirst({ where: { id: sessionId, organisationId, deletedAtUtc: null,
+    resumeText: { not: null }, candidate: { deletedAtUtc: null } },
+    select: { id: true, rubricVersionId: true, resumeText: true, resumeUploadedAtUtc: true,
+      candidate: { select: { roleId: true } } } });
+}
+export async function expireResumes(cutoff: Date, tx: Prisma.TransactionClient,
+  erasePlan: (organisationId: string, sessionId: string) => Promise<void>) {
+  const expired = await tx.interviewSession.findMany({ where: { resumeUploadedAtUtc: { lte: cutoff },
+    OR: [{ resumeText: { not: null } }, { resumeObjectKey: { not: null } }] },
+    select: { id: true, organisationId: true, resumeObjectKey: true } });
+  for (const session of expired) {
+    await tx.$queryRaw`SELECT id FROM candidates."InterviewSession"
+      WHERE id=${session.id}::uuid AND "organisationId"=${session.organisationId}::uuid FOR UPDATE`;
+    // Keep the key on failure: the next attempt must still know which file to delete.
+    if (session.resumeObjectKey) await deletePrivateResume(session.resumeObjectKey);
+    await erasePlan(session.organisationId, session.id);
+    await tx.interviewSession.updateMany({ where: { id: session.id, organisationId: session.organisationId },
+      data: { resumeText: null, resumeObjectKey: null } });
+  }
 }
