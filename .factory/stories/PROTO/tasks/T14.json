@@ -15,7 +15,7 @@
       "gain": 4,
       "harm": 3,
       "line": 100,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -64,30 +64,35 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "b4ab53f4cda336448ed928410e97901e289cd6fd7912935ceb7326c69048f3f6",
-    "changed": "277cae7509be52a4cb170950fb16e16c25a99ba7bde64171e0bef9c6fa29ba25",
-    "commit": "ae8c0397217b357788b71c7fe4fb6011642cc7ec",
-    "dismissals": [],
+    "branch_diff": "4b6f357ac65ca203fc3bc501475f2169d91c4b3280d072e03208a76481c47d5c",
+    "changed": "5f03e621d7512a39a5f1a9745faca6323d45f6bdfbae2f61b25a14216710a5ee",
+    "commit": "9d462e44132bff736ac12bc19873a04d95db5c59",
+    "dismissals": [
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 2
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 3
+      }
+    ],
     "family": "claude",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
+      "1": 2,
+      "2": 3,
+      "3": 4
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. `_tool` runs `session.end_topic()` (turn.py:100) only after the talker's reply was already spoken, and that reply was generated with `currentTopic` = the old topic in mode `continue`, so it cannot contain the new topic's opening question. Nothing after the cursor advance speaks the new topic's opening. On the next answer `session.gate()` returns `topic` (session.py:107), so `answer` maps it to mode `continue` (turn.py mode map), and the talker prompt only asks the opening question in `next_topic` mode (talker.md: \"next_topic asks its opening question\"). Result: every voluntary topic end skips the plan's opening question for the following topic, and the candidate's reply to the old topic's question is recorded with the new topic's id (session.py:79-82 stamps `plan.current`). This breaks Done-when 4's \"follows the generated per-candidate plan\" on the normal transition path and corrupts per-topic evidence used by scoring. The proof `test_valid_talker_tools_apply_after_heard_reply` only asserts the cursor moved to t2, so it passes with this defect. Fix: after a successful end_topic, generate and speak the next topic's opening in `next_topic` mode (reuse `_after_gate`), and assert the spoken opening in the test.\nCase: normal use - the talker ends topic 1 after its questions are covered; topic 2's planned opening question is never asked.",
-        "file": "apps/agent/interviewer/turn.py",
-        "gain": 4,
-        "harm": 3,
-        "line": 100,
-        "priority": "P1",
-        "title": "Talker-initiated end_topic never asks the next topic's opening question and misfiles the next answer",
-        "work": 2
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 2\n`_call` catches only `(TimeoutError, OSError, ValueError)` (turn.py:82). The `LLM` protocol (providers/llm.py) doesn't say which exceptions an adapter may raise. Typical HTTP-client and SDK errors, such as a Gemini free-tier 429 surfacing as an API error class, are none of these. They would propagate out of `answer`, leaving the candidate in silence with no REPEAT fallback. The concrete adapters belong to a later part, so this stays advice.\nAdds work: broaden the catch to all non-cancellation exceptions plus one test; F 2 x H 2 = 4; 2 x C = 2.\nCase: rare - an adapter lets a vendor error class escape unmapped.",
+        "body": "Gain 2, Work 1, Harm 2\nNot fixed, and already accepted as a follow-up. `_call` still catches only `(TimeoutError, OSError, ValueError)` at turn.py:82. If an adapter lets a vendor SDK error escape without mapping it, that error propagates out of `answer`. The REPEAT fallback is then never spoken. The concrete adapters belong to a later part (T15).\nAdds work: catch every exception except cancellation, plus one test; F 2 x H 2 = 4; 2 x C = 2.\nCase: rare - an adapter lets a vendor error class escape without mapping it.",
         "file": "apps/agent/interviewer/turn.py",
         "follow_up": "Rare case outside normal use",
         "gain": 2,
@@ -98,7 +103,7 @@
         "work": 1
       },
       {
-        "body": "Gain 2, Work 1, Harm 1\nThe proof list maps Done-when 2 to apps/agent/tests/test_guardrails.py. Those cases only assert that candidate and resume text stays out of the system message and that invalid tools have no side effect. They would pass if owner login, invite expiry or Postgres persistence were broken. Those clauses belong to T22 (owner login), T11 (invite admission) and the web data parts. Point item 2's proof at those parts' tests instead of this guardrail test.",
+        "body": "Gain 2, Work 1, Harm 1\nNot fixed, and already accepted as lived with. The proof list still maps Done-when 2 to apps/agent/tests/test_guardrails.py. Those cases prove only that candidate and resume text stays out of the system message and that invalid tools have no effect. They do not prove owner login, refusal of expired invites or Postgres persistence. Those belong to T22, T11 and the web data parts.",
         "file": "apps/agent/tests/test_guardrails.py",
         "gain": 2,
         "harm": 1,
@@ -108,7 +113,7 @@
         "work": 1
       },
       {
-        "body": "Gain 2, Work 1, Harm 1\nThis branch proves only the mock turn path in test_turn.py. The real 15-minute LiveKit call, interruption on real audio, repeat by voice and button, rejoin, and the single end-of-call transcript save depend on the voice transport and provider parts (T15, T16) and the real-call proof (T21). Check: T21's recorded real call. Owner: Anusha-1103 / owner.",
+        "body": "Gain 2, Work 1, Harm 1\nNot fixed, and already accepted as lived with. This branch proves only the mock turn path. The real 15-minute LiveKit call, interruptions on real audio, repeat by voice and button, rejoin and the single end-of-call transcript save depend on T15, T16 and the T21 real-call proof. Check: T21's recorded real call. Owner: Anusha-1103 / owner.",
         "file": "apps/agent/tests/test_turn.py",
         "gain": 2,
         "harm": 1,
@@ -118,13 +123,13 @@
         "work": 1
       }
     ],
-    "id": "53eb0eb6-599c-4e0d-b68b-c6fe7410a116",
+    "id": "e97fddb6-4e07-4eee-a55e-051952f511be",
     "last_finding_number": 4,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
   "stacked_on": "PROTO/T13",
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T14:38:39.452600+00:00",
@@ -143,6 +148,10 @@
       "at": "2026-12-19T15:02:03.220213+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T15:06:37.885842+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
