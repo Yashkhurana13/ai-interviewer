@@ -6,7 +6,7 @@ export async function extractResume(bytes: Uint8Array): Promise<string> {
   const invalid = () => new AccessError("ACCESS_DENIED", "This is not a valid PDF. Export your resume as a new PDF and try again.", 400);
   if (Buffer.from(bytes.subarray(0, 5)).toString() !== "%PDF-" || !Buffer.from(bytes.subarray(-1024)).includes(Buffer.from("%%EOF"))) throw invalid();
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  const task = getDocument({ data: Uint8Array.from(bytes), isEvalSupported: false, disableFontFace: true, useWorkerFetch: false, stopAtErrors: true, verbosity: 0 });
+  const task = getDocument({ data: Uint8Array.from(bytes), disableFontFace: true, useWorkerFetch: false, stopAtErrors: true, verbosity: 0 });
   try {
     const pdf = await task.promise;
     const { info } = await pdf.getMetadata();
