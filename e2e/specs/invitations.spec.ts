@@ -99,6 +99,36 @@ test('Build now candidate list and expiring invite work in both themes with keyb
     await expect(page.getByRole('alert').filter({ hasText: 'You are offline.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Invite candidate', exact: true })).toBeDisabled();
     await context.setOffline(false);
+    // Extend this journey: the one-time URL must remain copyable when issuing it moves
+    // its row off page 2. The original first-page case cannot expose that unmount.
+    // Real APIs create the page boundary; no production seam or fake owns this behavior.
+    for (let index = 0; index < 25; index++) {
+      const added = await context.request.post(api + '/candidates', { headers: { Origin: app.baseURL }, data: { name: `Volunteer ${index}`, email: `volunteer${index}@example.com` } });
+      expect(added.status()).toBe(201);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(path);
+    await page.getByRole('link', { name: 'Next', exact: true }).press('Enter');
+    await expect(row).toBeVisible();
+    const secondPageQuery = new URL(page.url()).search;
+    await row.getByRole('button', { name: 'New link for Meera Pillai' }).press('Enter');
+    await page.getByRole('button', { name: 'Create new link', exact: true }).press('Enter');
+    await expect(issued.getByLabel('Invite link', { exact: true })).toBeFocused();
+    const movedLink = await issued.getByLabel('Invite link', { exact: true }).inputValue();
+    expect(movedLink).not.toBe(replacement);
+    // The saved ordering has changed, but the sheet must survive until the owner closes it.
+    const savedPage = await context.request.get(api + '/candidates' + secondPageQuery);
+    expect(savedPage.ok()).toBe(true);
+    expect((await savedPage.json()).data.items).toHaveLength(0);
+    await expect(issued).toBeVisible();
+    await issued.getByRole('button', { name: 'Copy link', exact: true }).press('Enter');
+    await expect(issued.getByRole('status')).toContainText('Link copied.');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(movedLink);
+    await issued.getByRole('button', { name: 'Done', exact: true }).press('Enter');
+    await expect(issued).not.toBeVisible();
+    await expect(row).toHaveCount(0);
+    await page.getByRole('link', { name: 'All', exact: true }).press('Enter');
+    await expect(row).toContainText('Link created');
     await page.goto(`${app.baseURL}/roles/00000000-0000-4000-8000-000000000000/candidates`);
     await expect(page.getByRole('link', { name: 'Back to Roles', exact: true })).toBeVisible();
   } finally { await context.close(); }

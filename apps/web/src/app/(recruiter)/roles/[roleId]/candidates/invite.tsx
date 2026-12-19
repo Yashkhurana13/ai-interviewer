@@ -24,13 +24,15 @@ function useInvitation(path: string, initialOpen = false) {
       const response = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const result = await response.json();
       if (!response.ok || !result.success) { setError(result.error?.message ?? "We could not create the link. Try again."); return; }
-      setIssued(result.data); router.refresh();
+      setIssued(result.data);
     } catch { setError("We could not create the link. Check your connection, then reload the list before trying again."); }
     finally { setPending(false); }
   }
   function changeOpen(value: boolean) {
     if (pending) return;
     setOpen(value);
+    // Refresh only after the owner closes the one-time link; its row may leave this view.
+    if (!value && issued) router.refresh();
     if (value) { setIssued(null); setError(""); setFeedback(""); }
   }
   async function copy() {
