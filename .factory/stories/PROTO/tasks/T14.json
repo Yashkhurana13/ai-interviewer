@@ -122,7 +122,7 @@
     "last_finding_number": 4,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "stacked_on": "PROTO/T13",
   "status": "fixing",
   "steps": [
@@ -138,13 +138,18 @@
     {
       "at": "2026-12-19T15:01:48.446444+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-19T15:02:03.220213+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "ca3107c36a860722a67ea51bbaa44c922209b8f6",
+    "close": "2d5234d6-0627-4ba2-88ca-5d578eee58e6",
+    "head": "1d9a3e84be5b539f4dde68f60703e03e479365b4",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "tool": "codex",
   "worker": "codex"
