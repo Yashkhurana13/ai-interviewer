@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uuid"
+    },
+    "roomName": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidate": {
+      "type": "object",
+      "properties": {
+        "firstName": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "firstName"
+      ],
+      "additionalProperties": false
+    },
+    "role": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jobDescription": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "title",
+        "jobDescription"
+      ],
+      "additionalProperties": false
+    },
+    "resumeSummary": {
+      "type": "object"
+    },
+    "brief": {
+      "type": "string",
+      "minLength": 1
+    },
+    "plan": {
+      "type": "object",
+      "properties": {
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "budgetSeconds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "openingQuestion": {
+                "type": "string",
+                "minLength": 1
+              },
+              "probes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "mustCover": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "reason",
+              "budgetSeconds",
+              "openingQuestion",
+              "probes",
+              "mustCover"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "reserveBank": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "technical",
+                  "behavioural"
+                ]
+              },
+              "question": {
+                "type": "string",
+                "minLength": 1
+              },
+              "easierVariant": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "question",
+              "easierVariant"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "topics",
+        "reserveBank"
+      ],
+      "additionalProperties": false
+    },
+    "endAt": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "closingMinutes": {
+      "type": "number",
+      "minimum": 0
+    },
+    "agentToken": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "endPushUrl": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uri"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "dev",
+        "showcase"
+      ]
+    },
+    "promptVersions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "modelVersions": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "rubric": {
+      "type": "object"
+    },
+    "consent": {
+      "type": "object",
+      "minProperties": 1
+    }
+  },
+  "required": [
+    "sessionId",
+    "roomName",
+    "candidate",
+    "role",
+    "resumeSummary",
+    "brief",
+    "plan",
+    "endAt",
+    "closingMinutes",
+    "agentToken",
+    "endPushUrl",
+    "profile",
+    "promptVersions",
+    "modelVersions",
+    "rubric",
+    "consent"
+  ],
+  "additionalProperties": false
+}

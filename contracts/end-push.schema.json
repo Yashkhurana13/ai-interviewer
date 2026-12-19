@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "sessionId": {
+      "type": "string",
+      "minLength": 1,
+      "format": "uuid"
+    },
+    "endedReason": {
+      "type": "string",
+      "enum": [
+        "time_up",
+        "candidate_ended",
+        "abuse",
+        "agent_error",
+        "candidate_dropped"
+      ]
+    },
+    "endStatus": {
+      "type": "string",
+      "enum": [
+        "Completed",
+        "Left",
+        "Dropped",
+        "Stopped",
+        "Failed"
+      ]
+    },
+    "startedAt": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "endedAt": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
+    "transcript": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "speaker": {
+            "type": "string",
+            "enum": [
+              "ai",
+              "candidate"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "startAt": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "interrupted": {
+            "type": "boolean"
+          },
+          "topicId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "question",
+              "cross",
+              "followup",
+              "answer",
+              "filler",
+              "closing"
+            ]
+          }
+        },
+        "required": [
+          "seq",
+          "speaker",
+          "text",
+          "startAt",
+          "endAt",
+          "interrupted",
+          "topicId",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "skipped",
+              "partial"
+            ]
+          },
+          "crossUsed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "summary": {
+            "type": "object",
+            "properties": {
+              "covered": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "claims": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "weakAnswers": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "openThreads": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "covered",
+              "claims",
+              "weakAnswers",
+              "openThreads"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "crossUsed",
+          "summary"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "minLength": 1,
+            "format": "date-time"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "judge",
+              "topic_end",
+              "forced_topic_end",
+              "extra_time",
+              "disconnect",
+              "rejoin",
+              "warning"
+            ]
+          },
+          "data": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "at",
+          "type",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "usage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "talker",
+              "judge",
+              "frontier",
+              "summariser",
+              "stt",
+              "tts"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "minLength": 1
+          },
+          "units": {
+            "type": "number",
+            "minimum": 0
+          },
+          "usd": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "role",
+          "provider",
+          "units",
+          "usd"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "sessionId",
+    "endedReason",
+    "endStatus",
+    "startedAt",
+    "endedAt",
+    "transcript",
+    "topics",
+    "events",
+    "usage"
+  ],
+  "additionalProperties": false
+}
