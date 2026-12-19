@@ -1,0 +1,97 @@
+{
+  "branch": "task/PROTO-T6",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28f03-c7cb-7e83-b4a8-29523b9c13c5",
+    "head": null,
+    "start": "1a4d800cd0f1a0368b2714680a387162512a6af2"
+  },
+  "known": [
+    {
+      "area": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 26,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Standard: A validation failure is a 400 with the field errors in details",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 11,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Simpler: GET capture-permission endpoint used only by tests \u2192 assert captureAllowed from the open action",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "file": "apps/web/src/app/api/v1/candidate/consent/route.ts",
+      "gain": 1,
+      "harm": 1,
+      "line": 28,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Simpler: consent route's `open` action duplicates the existing admission endpoint \u2192 reuse the admission route",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "a26450e05f09ac8b963d963edc3c08f891072e7490b89568fd73d2f41b3c19fa",
+    "changed": "e658318becc27b102bec5af55027b775d489315ce908a5a31d74b306e1d20cd8",
+    "commit": "3dc625f4cdd195da6a72c656eae38b486697f130",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "18033e7c-be17-42e3-8d16-49278762d6a2",
+    "last_finding_number": 3,
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T15:55:09.911616+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T15:55:18.865063+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T16:14:57.048821+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-19T16:27:02.604760+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T16:35:44.181356+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "172aae26-5f45-4c53-af22-a42ca624c763",
+    "head": "af9dcb33e542f926ec3e69bf030032028b197e4e",
+    "keys": {},
+    "round": 1
+  },
+  "worker": "codex"
+}
