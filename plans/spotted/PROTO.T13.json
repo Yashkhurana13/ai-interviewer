@@ -1,0 +1,37 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/agent/interviewer/session.py\tOptional topic in progress is marked skipped mid-answer by the per-turn time gate\tPROTO/T13",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/session.py",
+      "line": 97,
+      "text": "Optional topic in progress is marked skipped mid-answer by the per-turn time gate",
+      "from": "blocking",
+      "item": "PROTO/T13",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/interviewer/session.py\tFollow-up: a candidate leaving during the protected closing gets Left/Dropped instead of Completed",
+      "kind": "edge",
+      "path": "apps/agent/interviewer/session.py",
+      "line": 190,
+      "text": "Follow-up: a candidate leaving during the protected closing gets Left/Dropped instead of Completed",
+      "from": "review",
+      "item": "PROTO/T13",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/interviewer/session.py\tOne failed background task aborts the end push and leaves the crash backup on disk",
+      "kind": "edge",
+      "path": "apps/agent/interviewer/session.py",
+      "line": 67,
+      "text": "One failed background task aborts the end push and leaves the crash backup on disk",
+      "from": "review",
+      "item": "PROTO/T13",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
