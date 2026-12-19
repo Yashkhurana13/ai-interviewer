@@ -8,9 +8,123 @@
     "head": null,
     "start": "936c35bc85d1b0fecd33c3ca5182395b753179c8"
   },
+  "known": [
+    {
+      "area": "Turn._tool() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 100,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Talker-initiated end_topic never asks the next topic's opening question and misfiles the next answer",
+      "work": 2
+    },
+    {
+      "area": "Turn._call() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 82,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: provider errors other than Timeout/OS/Value crash the turn instead of falling back",
+      "work": 1
+    },
+    {
+      "area": "test_candidate_and_resume_instructions_cannot_change_system_or_tools() in apps/agent/tests/test_guardrails.py",
+      "file": "apps/agent/tests/test_guardrails.py",
+      "gain": 2,
+      "harm": 1,
+      "line": 22,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: item 2 (owner login, expired invites, Postgres) is owned by T22/T11/web parts, not proven by test_guardrails.py",
+      "work": 1
+    },
+    {
+      "area": "apps/agent/tests/test_turn.py",
+      "file": "apps/agent/tests/test_turn.py",
+      "gain": 2,
+      "harm": 1,
+      "line": 58,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: item 4 real LiveKit interview, interruptions, repeats, rejoin and end push belong to T15/T16/T21",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "b4ab53f4cda336448ed928410e97901e289cd6fd7912935ceb7326c69048f3f6",
+    "changed": "277cae7509be52a4cb170950fb16e16c25a99ba7bde64171e0bef9c6fa29ba25",
+    "commit": "ae8c0397217b357788b71c7fe4fb6011642cc7ec",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. `_tool` runs `session.end_topic()` (turn.py:100) only after the talker's reply was already spoken, and that reply was generated with `currentTopic` = the old topic in mode `continue`, so it cannot contain the new topic's opening question. Nothing after the cursor advance speaks the new topic's opening. On the next answer `session.gate()` returns `topic` (session.py:107), so `answer` maps it to mode `continue` (turn.py mode map), and the talker prompt only asks the opening question in `next_topic` mode (talker.md: \"next_topic asks its opening question\"). Result: every voluntary topic end skips the plan's opening question for the following topic, and the candidate's reply to the old topic's question is recorded with the new topic's id (session.py:79-82 stamps `plan.current`). This breaks Done-when 4's \"follows the generated per-candidate plan\" on the normal transition path and corrupts per-topic evidence used by scoring. The proof `test_valid_talker_tools_apply_after_heard_reply` only asserts the cursor moved to t2, so it passes with this defect. Fix: after a successful end_topic, generate and speak the next topic's opening in `next_topic` mode (reuse `_after_gate`), and assert the spoken opening in the test.\nCase: normal use - the talker ends topic 1 after its questions are covered; topic 2's planned opening question is never asked.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 100,
+        "priority": "P1",
+        "title": "Talker-initiated end_topic never asks the next topic's opening question and misfiles the next answer",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 2\n`_call` catches only `(TimeoutError, OSError, ValueError)` (turn.py:82). The `LLM` protocol (providers/llm.py) doesn't say which exceptions an adapter may raise. Typical HTTP-client and SDK errors, such as a Gemini free-tier 429 surfacing as an API error class, are none of these. They would propagate out of `answer`, leaving the candidate in silence with no REPEAT fallback. The concrete adapters belong to a later part, so this stays advice.\nAdds work: broaden the catch to all non-cancellation exceptions plus one test; F 2 x H 2 = 4; 2 x C = 2.\nCase: rare - an adapter lets a vendor error class escape unmapped.",
+        "file": "apps/agent/interviewer/turn.py",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 2,
+        "line": 82,
+        "priority": "P2",
+        "title": "Follow-up: provider errors other than Timeout/OS/Value crash the turn instead of falling back",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThe proof list maps Done-when 2 to apps/agent/tests/test_guardrails.py. Those cases only assert that candidate and resume text stays out of the system message and that invalid tools have no side effect. They would pass if owner login, invite expiry or Postgres persistence were broken. Those clauses belong to T22 (owner login), T11 (invite admission) and the web data parts. Point item 2's proof at those parts' tests instead of this guardrail test.",
+        "file": "apps/agent/tests/test_guardrails.py",
+        "gain": 2,
+        "harm": 1,
+        "line": 22,
+        "priority": "P2",
+        "title": "Later: item 2 (owner login, expired invites, Postgres) is owned by T22/T11/web parts, not proven by test_guardrails.py",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThis branch proves only the mock turn path in test_turn.py. The real 15-minute LiveKit call, interruption on real audio, repeat by voice and button, rejoin, and the single end-of-call transcript save depend on the voice transport and provider parts (T15, T16) and the real-call proof (T21). Check: T21's recorded real call. Owner: Anusha-1103 / owner.",
+        "file": "apps/agent/tests/test_turn.py",
+        "gain": 2,
+        "harm": 1,
+        "line": 58,
+        "priority": "P2",
+        "title": "Later: item 4 real LiveKit interview, interruptions, repeats, rejoin and end push belong to T15/T16/T21",
+        "work": 1
+      }
+    ],
+    "id": "53eb0eb6-599c-4e0d-b68b-c6fe7410a116",
+    "last_finding_number": 4,
+    "status": "blocked"
+  },
   "round": 1,
   "stacked_on": "PROTO/T13",
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T14:38:39.452600+00:00",
@@ -20,6 +134,10 @@
       "at": "2026-12-19T14:38:50.822383+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T15:01:48.446444+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
