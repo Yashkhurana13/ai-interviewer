@@ -1,0 +1,74 @@
+{
+  "base": "af9dcb33e542f926ec3e69bf030032028b197e4e",
+  "branch": "task/PROTO-T7",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28f17-2f56-73f3-a5a9-be13d02099b8",
+    "head": null,
+    "start": "6f5b5ca9f6d614c22d754ed852768b17255cc73c"
+  },
+  "known": [
+    {
+      "area": "apps/web/src/server/candidates/resume.service.ts",
+      "file": "apps/web/src/server/candidates/resume.service.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 17,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Done-when 3 retention and deletion of stored resumes (T10, T19)",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "729febd986787dae50c7d2894fa86b39fd45ab85270925e47db09f9e59981ff4",
+    "changed": "55d5878e795d61c0373ee4b50fdf4bd4c7c21b1528e3b3a183f3b8ca05f6dcb7",
+    "commit": "eb0d7a997e6bf17357e2793878f20512abb4fa01",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "a02696a8-f8bd-4c55-a63f-96469ec9289c",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
+  "round": 2,
+  "stacked_on": "PROTO/T6",
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T16:16:19.243288+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T16:16:30.566690+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T16:40:38.556604+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-19T16:50:00.420125+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T17:01:53.009390+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "98d00a68-1f4e-47be-9fe8-3d68124cea94",
+    "head": "771acf8d0af963158965be73ff924b4481a296e6",
+    "keys": {},
+    "round": 1
+  },
+  "tool": "codex",
+  "worker": "codex"
+}

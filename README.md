@@ -63,6 +63,32 @@ For migration drift checks, create a separate empty shadow database and set `SHA
 
 Database timestamps use UTC. This part has no date fields on screen. Local Postgres data remains in the Docker volume when you stop the service with `docker compose down`.
 
+## Private resumes
+
+Set the `S3_*` values in `.env` to a private S3-compatible bucket. Keep public access off.
+The app accepts PDF files up to 10 MB after consent. It checks the file bytes and
+extracts selectable text on the server. Encrypted, malformed and image-only PDFs
+are refused with a correction message. The file stays in private storage; extracted
+text stays in Postgres. Downloads require candidate or role access and expire after
+60 seconds. Each interview attempt keeps one accepted resume.
+
+For local use, load `.env` as shown above, then run `docker compose up -d --build minio`.
+This builds the pinned MinIO source. Create the private bucket once with the installed SDK:
+
+```sh
+node --input-type=module <<'JS'
+import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
+const client = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION,
+  forcePathStyle: true, credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY } });
+try { await client.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET })); }
+finally { client.destroy(); }
+JS
+```
+
+The resume checks start disposable MinIO storage and test actual private file access.
+Device checks and retention/deletion jobs are built in later parts.
+
 ## Background jobs
 
 Set `JOB_WORKER_SECRET` to at least 32 random characters in both the web and worker
