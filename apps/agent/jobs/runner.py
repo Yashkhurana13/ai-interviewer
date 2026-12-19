@@ -53,7 +53,7 @@ def run_once(client):
         client.post('fail', receipt)
 
 
-def poll(client, stop, interval=2):
+def poll(client, stop, interval=60):
     while not stop.is_set():
         try:
             run_once(client)

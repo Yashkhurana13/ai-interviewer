@@ -76,9 +76,11 @@ uv run --frozen --directory apps/agent python -m jobs.runner
 ```
 
 The worker image in `apps/agent/Dockerfile` needs only Python 3.11 and the two job
-settings. It has no database credentials. It polls every two seconds, handles one
+settings. It has no database credentials. It polls every 60 seconds, handles one
 job at a time, and finishes the current request when stopped. Request waits are
 limited to 20 seconds. `--once` polls and handles at most one job for checks.
+The longer interval limits requests to the web host. Due work waits until the
+next poll.
 
 The web service owns the queue. Server modules call `enqueue` from
 `apps/web/src/server/jobs/service.ts` with a type, a stable idempotency key and an
@@ -96,7 +98,8 @@ the claim and make its effect and completion atomic through the owning service;
 external effects must also use an idempotency key.
 
 Claims use `FOR UPDATE SKIP LOCKED` and expire after 60 seconds. Failed requests
-retry after 2, 4, 8 and 16 seconds, then stop after five attempts. A stopped worker's
+become due after 2, 4, 8 and 16 seconds, then stop after five attempts. The worker
+picks up due retries on its next poll. A stopped worker's
 expired claim can be claimed again; an old token cannot complete or fail it.
 Longer handlers must be split into bounded work before they are added. Job rows
 keep attempt counts and fixed error codes, with no provider error text in logs.
