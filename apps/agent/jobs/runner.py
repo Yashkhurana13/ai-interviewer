@@ -32,7 +32,7 @@ class Client:
                               'Authorization': f'Bearer {self.secret}',
                               'Content-Type': 'application/json'}, method='POST')
         # Fixed-purpose routes never redirect. Do not send credentials to another host.
-        with build_opener(NoRedirect).open(request, timeout=20) as response:
+        with build_opener(NoRedirect).open(request, timeout=50) as response:
             return json.load(response)['data']
 
 

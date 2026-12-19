@@ -8,6 +8,8 @@ import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
 
 // New; closest none: real Python -> HTTP -> Postgres owns durability and authentication.
 // Regressions: unlocked claims, unfenced retries, missing uniqueness, or duplicate schedule.
+// Extend this existing boundary to drain the new daily retention job without changing
+// the heartbeat fencing contract. No additional test or production seam is needed.
 // DB clock/lease changes simulate a stopped worker; no production test switches.
 test('durable jobs support privacy and scoring work across retries and worker restarts', async () => {
   const fixture = await createEnvironment();
@@ -26,7 +28,7 @@ test('durable jobs support privacy and scoring work across retries and worker re
       const next = (await request('claim')).body.data;
       if (!next || next.id === id) return next;
       // A real clock can cross a minute while the test runs. Finish unrelated heartbeats.
-      assert.equal((await request('heartbeat', { id: next.id, claimToken: next.claimToken })).status, 200);
+      assert.equal((await request(next.type, { id: next.id, claimToken: next.claimToken })).status, 200);
     }
     assert.fail('Too many unrelated jobs');
   };
@@ -39,13 +41,13 @@ test('durable jobs support privacy and scoring work across retries and worker re
     }
     assert.equal((await request('claim', { type: 'arbitrary' })).status, 400);
     const claims = await Promise.all([request('claim'), request('claim')]);
-    const job = claims.map(x => x.body.data).find(Boolean);
+    const job = claims.map(x => x.body.data).find(x => x?.type === 'heartbeat');
     assert.ok(job);
     const claimed = claims.map(x => x.body.data).filter(Boolean);
     assert.equal(new Set(claimed.map(x => x.id)).size, claimed.length);
     for (const other of claimed.filter(x => x.id !== job.id))
-      await request('heartbeat', { id: other.id, claimToken: other.claimToken });
-    const scheduled = (await fixture.database.query('SELECT * FROM jobs."Job"')).rows;
+      await request(other.type, { id: other.id, claimToken: other.claimToken });
+    const scheduled = (await fixture.database.query('SELECT * FROM jobs."Job" WHERE type=\'heartbeat\'')).rows;
     const periods = scheduled.map(row => Math.floor(row.createdAtUtc.getTime() / 60000));
     assert.equal(new Set(periods).size, scheduled.length);
     for (const row of scheduled) {
