@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/agent/interviewer/turn.py\tTalker-initiated end_topic never asks the next topic's opening question and misfiles the next answer\tPROTO/T14",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/turn.py",
+      "line": 100,
+      "text": "Talker-initiated end_topic never asks the next topic's opening question and misfiles the next answer",
+      "from": "blocking",
+      "item": "PROTO/T14",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/interviewer/turn.py\tFollow-up: provider errors other than Timeout/OS/Value crash the turn instead of falling back",
+      "kind": "edge",
+      "path": "apps/agent/interviewer/turn.py",
+      "line": 82,
+      "text": "Follow-up: provider errors other than Timeout/OS/Value crash the turn instead of falling back",
+      "from": "review",
+      "item": "PROTO/T14",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

@@ -53,14 +53,14 @@ for (const profile of ["dev", "showcase"] as const) {
       const rejected = await environment.database.query('SELECT count(*)::int AS count FROM "roles"."RoleRubricVersion"');
       expect(rejected.rows[0].count).toBe(0);
       await page.getByRole("button", { name: "Retry draft" }).press("Enter");
-      await expect(page.getByText("Draft · v1")).toBeVisible();
+      await expect(page.getByText("Draft · v1", { exact: true })).toBeVisible();
       await expect(page.getByRole("heading", { name: "Competencies and rubric" })).toBeFocused();
       await expect(page.getByText("Weight 60%")).toBeVisible();
       // The editor now exposes the same generated budget and rubric as form controls.
       await expect(page.getByLabel("Technical minutes")).toHaveValue("6");
       await expect(page.getByLabel("Go services score 5 · Strong")).toHaveValue("Explains trade-offs using evidence.");
       await page.reload();
-      await expect(page.getByText("Draft · v1")).toBeVisible();
+      await expect(page.getByText("Draft · v1", { exact: true })).toBeVisible();
       const saved = await environment.database.query('SELECT "approvedAtUtc", "approvedByAccountId" FROM "roles"."RoleRubricVersion"');
       expect(saved.rows).toEqual([{ approvedAtUtc: null, approvedByAccountId: null }]);
       if (profile === "dev") {
@@ -70,7 +70,7 @@ for (const profile of ["dev", "showcase"] as const) {
         app = undefined;
         app = await startApp(appEnv);
         await page.goto(app.baseURL + planPath);
-        await expect(page.getByText("Draft · v1")).toBeVisible();
+        await expect(page.getByText("Draft · v1", { exact: true })).toBeVisible();
         await expect(page.getByText("Weight 60%")).toBeVisible();
         const restarted = await page.request.get(app.baseURL + planPath.replace("/roles/", "/api/v1/roles/").replace(/\/plan$/, "/plans"));
         expect(restarted.ok()).toBe(true);
