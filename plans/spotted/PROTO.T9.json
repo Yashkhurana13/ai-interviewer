@@ -10,6 +10,17 @@
       "item": "PROTO/T9",
       "status": "open",
       "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/jobs/runner.py\t60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
+      "kind": "edge",
+      "path": "apps/agent/jobs/runner.py",
+      "line": 56,
+      "text": "60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
+      "from": "review",
+      "item": "PROTO/T9",
+      "status": "open",
+      "closed_by": null
     }
   ]
 }

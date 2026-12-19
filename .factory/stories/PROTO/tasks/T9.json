@@ -14,7 +14,7 @@
       "gain": 3,
       "harm": 3,
       "line": 56,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -72,81 +72,50 @@
       "security": false,
       "title": "Later: Done-when 5 (end status, content-only scores, recommendation rule) needs T16, T17 and T18",
       "work": 1
+    },
+    {
+      "area": "poll() in apps/agent/jobs/runner.py",
+      "file": "apps/agent/jobs/runner.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 56,
+      "outcome": "follow-up",
+      "reason": "Follow-up: new finding below P0 in a repair review",
+      "round": 2,
+      "security": false,
+      "title": "60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
+      "work": 1
     }
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "3f49a631cb28ddb9cdf7bd15b284bbd3186659de2fd895004632b8838f77d4a6",
-    "changed": "1a0250feb56db97538fd5f719a57a5aff69d8bdffee12ddd40d2c04107713fcd",
-    "commit": "44c51361d0434d95744286942a064184352c9938",
+    "branch_diff": "e1ad78827cf31218e44834f08c469b747e8e37459e7dae5164749a291753daa2",
+    "changed": "232084589ffee5cd2645bdadbdf34c8e5ebb527e28a4c45ea88d26b99685ee9b",
+    "commit": "53182465315cac10f4ceb4b33d1ee80cb5b3cc01",
     "dismissals": [],
     "family": "claude",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5
+      "1": 6
     },
     "findings": [
       {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Scale. Each poll is a serverless function call. The constitution says Vercel Hobby hosts the web app (decision 0008).\n- `apps/agent/jobs/runner.py:56` sets `poll(client, stop, interval=2)`, and `main()` uses that default.\n- Every poll POSTs `/api/internal/jobs/claim`. That call runs a three-statement transaction (`apps/web/src/server/jobs/service.ts:22-38`).\n- One runner left on as the README says: 86,400 / 2 x 30 = about 1.3M claim calls a month, plus 43,200 heartbeat completions.\n- Vercel's docs give the Hobby allowance as 1M invocations a month, and some pages say 100,000. Vercel can pause a Hobby team that goes over the allowance, often for the rest of the 30-day period.\n- If that happens, owner and candidate screens go down along with the jobs.\n- No sourced item needs pickup within 2 s. The first real jobs are a daily sweep and post-call work.\n\nCase: normal use - the worker runs on the VM against the web app hosted on Vercel Hobby, as the README instructs.\nFix: a longer default interval (for example 30-60 s) is a one-line change.",
+        "body": "Gain 4, Work 1, Harm 3\nRaise: Functional (this round's fix breaks the runner's main path of draining due work).\n- runner.py:56-63: each poll claims at most one job (run_once), then waits 60 s, so polls are more than 60 s apart.\n- service.ts:23-25: every claim first inserts heartbeat:<epoch minute>. No two polls share a minute, so each poll inserts one heartbeat and claims one row.\n- service.ts:35 claims the oldest due row first (dueAtUtc, id). A real job J is older than the heartbeat H that the next poll inserts, so J is claimed and H stays pending. On every later poll the pending heartbeat is still the oldest row, so the pending count never falls. Each real job leaves one more heartbeat pending, permanently.\n- After N real jobs, each new job waits about N extra minutes. Under the old 2 s interval, about 30 polls a minute kept up with one heartbeat a minute.\n- Later parts add handlers without editing runner.py: T10 plan build and retention, T12 recording join, T16 end watchdog, T17 scoring. A few hundred jobs from about 50 volunteers add hours of delay, for example to a plan build needed before an interview.\n- README.md:82-83 ('Due work waits until the next poll') is then untrue.\n- Fix: in poll, call run_once until a claim returns no job, then sleep. Idle polls stay at one a minute. About 5 lines.\n- test_runner.py serves one job and fakes the clock, so it cannot catch this.\nCase: normal use - the runner runs continuously and handles jobs from T10 onward.",
         "file": "apps/agent/jobs/runner.py",
-        "gain": 3,
+        "follow_up": "Follow-up: new finding below P0 in a repair review",
+        "gain": 4,
         "harm": 3,
         "line": 56,
         "priority": "P1",
-        "title": "Runner polls every 2 s, which exceeds the Vercel Hobby invocation allowance and can get the whole web app paused",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 2, Harm 2\nRaise: Scale (growth with no bound).\n- `claim()` at `apps/web/src/server/jobs/service.ts:23` inserts a `heartbeat:<minute>` job on every poll. In production that means one new row and one extra completion request each minute for a job that does nothing.\n- Completed rows are never deleted. Nothing in this branch or the plan prunes job rows: T10's sweep removes personal data, not queue rows.\n- That is 1,440 rows a day and about 525k a year, each with four indexes, on a Neon free-tier database with limited storage.\n- The plan says the heartbeat is the job \"that the tests use\". T10 calls the retention sweep the \"first scheduled job\", so a permanent production heartbeat is not needed.\n\nCase: normal use - the worker runs continuously for months.\nAdds work: prune completed heartbeat rows, or schedule the heartbeat only once; F 3 x H 1 = 3; 2 x C = 4.",
-        "file": "apps/web/src/server/jobs/service.ts",
-        "gain": 2,
-        "harm": 2,
-        "line": 23,
-        "priority": "P1",
-        "title": "A no-op heartbeat row is added every minute, forever, and never removed",
-        "work": 2
-      },
-      {
-        "body": "Gain 1, Work 1, Harm 1\nRaise: Gate (Standard). The rule says: \"Every response uses one envelope ... `{ \"success\": false, \"data\": null, \"error\": { \"code\", \"message\", \"details\", \"errorId\" } }`\" and \"Error codes are UPPER_SNAKE_CASE\".\n`apps/web/src/app/api/internal/jobs/[action]/route.ts:10` returns `{ error: { message: 'Unknown job endpoint.' } }`, with no `success`, `data` or `code`. Every other response in this route uses the envelope.\nCase: rare - a misconfigured runner calls an action that does not exist.",
-        "file": "apps/web/src/app/api/internal/jobs/[action]/route.ts",
-        "follow_up": "Rare case outside normal use",
-        "gain": 1,
-        "harm": 1,
-        "line": 10,
-        "priority": "P1",
-        "title": "Standard: unknown job endpoint returns a 404 without the response envelope",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 1\nT9 adds only the job foundation that item 3 needs. It cannot meet consent, protected storage, retention or deletion: T10 adds the retention sweep, T12 recording cleanup and T19 deletion requests and role closure. `tests/jobs/worker.test.ts` is mapped to item 3 but proves only queue behaviour, as expected for this part. Those tasks' tests own proof of item 3.",
-        "file": "apps/web/src/server/jobs/service.ts",
-        "gain": 2,
-        "harm": 1,
-        "line": 21,
-        "priority": "P2",
-        "title": "Later: Done-when 3 (retention and deletion follow the approved plan) needs T6, T7, T10, T12 and T19",
-        "work": 1
-      },
-      {
-        "body": "Gain 2, Work 1, Harm 1\nT9 provides the job runner that scoring and the end watchdog will use, but no end status or scoring logic. T16 adds the end watchdog and no-show statuses, T17 scoring and T18 the scorecard. `tests/jobs/worker.test.ts` is mapped to item 5 but proves only queue behaviour. Those tasks' tests own proof of item 5.",
-        "file": "apps/web/src/server/jobs/service.ts",
-        "gain": 2,
-        "harm": 1,
-        "line": 40,
-        "priority": "P2",
-        "title": "Later: Done-when 5 (end status, content-only scores, recommendation rule) needs T16, T17 and T18",
+        "title": "60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
         "work": 1
       }
     ],
-    "id": "fa0ed33b-75db-4ed6-9a80-888bb92d4bee",
-    "last_finding_number": 5,
-    "status": "blocked"
+    "id": "e5881480-30a8-4069-a606-436476deeaca",
+    "last_finding_number": 6,
+    "status": "clean"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T13:51:25.031566+00:00",
@@ -165,6 +134,10 @@
       "at": "2026-12-19T14:03:51.169378+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:08:29.185351+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
