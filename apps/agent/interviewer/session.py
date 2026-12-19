@@ -28,6 +28,7 @@ class Session:
         self.end_status = self.ended_at = self.ended_reason = None
         self.paused = self.accepted = self.closed = False
         self.recording_allowed = True
+        self.turn_lock = asyncio.Lock()
         self.io_lock = asyncio.Lock()
         self.push_lock = asyncio.Lock()
         saved = self.backup.read()
