@@ -2,6 +2,9 @@
 Credible failures: lost raw exchanges, prefix churn, late writes resurrect deleted data,
 failed end pushes erase evidence or send tokens to redirects. Real disk and HTTP boundary;
 mock only the summary provider. The existing runner test does not reach session evidence.
+Extend the purge case through run_once: a handler signature mismatch previously
+left old files untouched. The fake supplies only the remote job claim and receipt
+acknowledgement; the real runner and filesystem own execution and deletion.
 """
 import asyncio
 import json
@@ -16,7 +19,7 @@ from interviewer import clock
 from interviewer.contracts import validate
 from interviewer.session import Session
 from interviewer.providers.mocks import Summariser
-from jobs.handlers.backup_purge import run
+from jobs.runner import run_once
 from test_controller import dispatch, ROOT
 
 
@@ -103,7 +106,8 @@ def test_end_push_matches_contract_and_deletes_only_after_acceptance(tmp_path, m
         assert not thread.is_alive()
 
 
-def test_runner_purges_only_expired_backups(tmp_path):
+def test_runner_purges_only_expired_backups(tmp_path, monkeypatch):
+    monkeypatch.setenv("BACKUP_DIR", str(tmp_path))
     old = tmp_path / 'old.json'
     old.write_text('{}')
     stale_temp = tmp_path / 'old.json.tmp'
@@ -113,7 +117,14 @@ def test_runner_purges_only_expired_backups(tmp_path):
     cutoff = (datetime.now(timezone.utc) - timedelta(days=2, seconds=1)).timestamp()
     for path in (old, stale_temp):
         os.utime(path, (cutoff, cutoff))
-    run(tmp_path)
+    requests = []
+    class Client:
+        def post(self, action, body):
+            requests.append((action, body))
+            if action == 'claim':
+                return {'id': 'cleanup', 'claimToken': 'lease', 'type': 'backup_purge'}
+    run_once(Client())
+    assert requests == [('claim', {}), ('backup_purge', {'id': 'cleanup', 'claimToken': 'lease'})]
     assert sorted(p.name for p in tmp_path.iterdir()) == ['recent.json']
 
 
