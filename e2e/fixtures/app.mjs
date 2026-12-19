@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, cp, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, cp, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +35,9 @@ export async function startApp(env) {
   await mkdir(directory, { recursive: true });
   await cp(resolve('apps/web'), directory, { recursive: true,
     filter: source => !['.next', 'node_modules'].includes(source.split(/[\\/]/).at(-1)) });
+  // Keep workspace-local dependencies available as well as hoisted root packages.
+  await mkdir(resolve('apps/web/node_modules'), { recursive: true });
+  await symlink(resolve('apps/web/node_modules'), resolve(directory, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   let output = '';
   const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', '--webpack', directory, '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: root, env: { ...env, AUTH_URL: baseURL }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],

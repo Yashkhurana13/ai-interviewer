@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/components/ui/form.tsx\tshadcn: Form \u2014 editor hand-builds the label, message and ARIA wiring that shadcn Form provides\tPROTO/T4",
+      "kind": "bug",
+      "path": "apps/web/src/components/ui/form.tsx",
+      "line": 4,
+      "text": "shadcn: Form \u2014 editor hand-builds the label, message and ARIA wiring that shadcn Form provides",
+      "from": "blocking",
+      "item": "PROTO/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\te2e/specs/plan-approval.spec.ts\tFollow-up: plan-approval.spec.ts never saves a changed weight",
+      "kind": "edge",
+      "path": "e2e/specs/plan-approval.spec.ts",
+      "line": 50,
+      "text": "Follow-up: plan-approval.spec.ts never saves a changed weight",
+      "from": "review",
+      "item": "PROTO/T4",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
