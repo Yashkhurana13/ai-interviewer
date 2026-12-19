@@ -1,13 +1,26 @@
 {
   "base": "0ea3f10b7ac19ffd995a011818695d6266072a5b",
   "branch": "task/PROTO-T5",
+  "round": 1,
   "stacked_on": "PROTO/T4",
-  "status": "started",
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-19T14:38:34.555119+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-19T14:38:45.813437+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "tool": "codex"
+  "stuck": {
+    "close": null,
+    "head": "7ff56e7e5df4f129e2c36602448ba66a2263f83c",
+    "keys": {},
+    "round": null
+  },
+  "tool": "codex",
+  "worker": "codex"
 }
