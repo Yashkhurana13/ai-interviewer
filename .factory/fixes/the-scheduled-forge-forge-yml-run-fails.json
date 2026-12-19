@@ -1,0 +1,68 @@
+{
+  "base": "07b721d08d5b5a9ced550545e49d0f7ebe577f3b",
+  "branch": "fix/the-scheduled-forge-forge-yml-run-fails",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a28e93-00f4-75f1-9ea2-6edf60e36203",
+    "head": null,
+    "start": "50444eae48a3c219fdf72dce3b4dd3866a17cb19"
+  },
+  "done_when": "Full test suite (1); full-suite-result of the scheduled forge (forge.yml) workflow pass again on the next scheduled run on main",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "68a39e780975f1875dc1cadd958e4877e6ff5b824906b213666960cde0cf3e80",
+    "changed": "20a834cde21dfeb6b7478a0156dbfd4929ba3911066a88501da6149d4d5d9a99",
+    "commit": "2234dc24f9153064d0273cca4479e47f1dc27e12",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThis Done-when item can only be proven by the next scheduled forge.yml run on main, after the merge. The branch makes the right repair for the known failure. `e2e/specs/roles.spec.ts:34` waits for the hydrated Create role button before pressing Enter. `e2e/specs/roles.spec.ts:93-95` waits two animation frames and then polls `document.getAnimations()` until no animation is running before Axe runs. `apps/web/src/app/globals.css:37` sets `.button { transition: ... background-color 160ms ... }`, so a theme switch briefly leaves buttons at their old background colour. That is the low-contrast result Axe captured. The repo's app source has no infinite animation, so the poll cannot hang. The worker's local run (`--repeat-each=6`) is not the scheduled run on main.\nCheck: read the Full test suite job and the full-suite-result of the first scheduled forge.yml run on main after this merges, and confirm both pass.\nOwner: coordinator",
+        "file": "e2e/specs/roles.spec.ts",
+        "follow_up": "Pending after merge",
+        "gain": 2,
+        "harm": 1,
+        "line": 94,
+        "priority": "P2",
+        "title": "After merge: Full test suite (1); full-suite-result of the scheduled forge (forge.yml) workflow pass again on the next scheduled run on main",
+        "work": 1
+      }
+    ],
+    "id": "e4d9105a-25d0-476f-a113-ae3873228913",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T13:52:02.396743+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T13:52:07.789375+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T13:58:43.122217+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": null,
+    "head": "7609b5548414ac596a06f02e5e19dcc20abee35d",
+    "keys": {},
+    "round": null
+  },
+  "why": "The scheduled forge (forge.yml) run fails on main",
+  "worker": "codex"
+}

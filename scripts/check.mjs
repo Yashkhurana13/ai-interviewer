@@ -33,6 +33,8 @@ try {
     OWNER_PASSWORD_HASH: await hash(randomUUID()),
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
     OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+  await run('uv', ['sync', '--frozen', '--directory', 'apps/agent'], env);
+  await run('uv', ['run', '--frozen', '--directory', 'apps/agent', 'pytest'], env);
   await run(npm, ['run', 'build'], env);
   await run(npm, ['run', 'typecheck'], env);
   // Nightly includes the actual Edge channel. PRs use desktop Chromium as the brief requires.
@@ -41,6 +43,7 @@ try {
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
+  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts'], env);
   await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });

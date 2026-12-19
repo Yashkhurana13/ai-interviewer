@@ -1,0 +1,66 @@
+import { database } from '../core/database';
+import { AccessError } from '../core/errors';
+import { enqueueInput, type Receipt } from './contracts';
+
+const maximumAttempts = 5;
+const leaseSeconds = 60;
+type Claim = { id: string; type: string; claimToken: string };
+
+export async function enqueue(input: unknown) {
+  const data = enqueueInput.parse(input);
+  // Empty-update Prisma upserts can perform a read then insert. Let Postgres
+  // arbitrate simultaneous submissions through its unique constraint instead.
+  return database().$transaction(async tx => {
+    await tx.job.createMany({ data: [data], skipDuplicates: true });
+    return tx.job.findUniqueOrThrow({ where: { idempotencyKey: data.idempotencyKey } });
+  });
+}
+
+// An epoch-aligned minute is a schedule period. Missed heartbeat periods need no replay.
+// The database clock and unique key also coordinate multiple runner processes.
+export async function claim() {
+  return database().$transaction(async tx => {
+    await tx.$executeRaw`INSERT INTO jobs."Job" (type, "idempotencyKey")
+      VALUES ('heartbeat', 'heartbeat:' || floor(extract(epoch FROM now()) / 60)::text)
+      ON CONFLICT ("idempotencyKey") DO NOTHING`;
+    await tx.$executeRaw`UPDATE jobs."Job" SET "jobStatus"='failed', "lastError"='attempt_limit'
+      WHERE attempts >= ${maximumAttempts} AND
+      ("jobStatus"='pending' OR ("jobStatus"='claimed' AND "claimExpiresAtUtc" <= now()))`;
+    const rows = await tx.$queryRaw<Claim[]>`UPDATE jobs."Job" SET
+      "jobStatus"='claimed', attempts=attempts+1, "claimToken"=uuidv7(),
+      "claimExpiresAtUtc"=now() + ${leaseSeconds} * interval '1 second'
+      WHERE id = (SELECT id FROM jobs."Job" WHERE attempts < ${maximumAttempts} AND
+        (("jobStatus"='pending' AND "dueAtUtc"<=now()) OR
+         ("jobStatus"='claimed' AND "claimExpiresAtUtc"<=now()))
+        ORDER BY "dueAtUtc", id FOR UPDATE SKIP LOCKED LIMIT 1)
+      RETURNING id, type, "claimToken"`;
+    return rows[0] ?? null;
+  });
+}
+
+export async function fail(receipt: Receipt) {
+  // Store only a fixed error code: provider exceptions may contain personal inputs.
+  const changed = await database().$executeRaw`UPDATE jobs."Job" SET
+    "jobStatus"=CASE WHEN attempts >= ${maximumAttempts} THEN 'failed' ELSE 'pending' END,
+    "dueAtUtc"=now() + LEAST(300, power(2, attempts)) * interval '1 second',
+    "lastError"='handler_failed', "claimToken"=NULL, "claimExpiresAtUtc"=NULL
+    WHERE id=${receipt.id}::uuid AND "claimToken"=${receipt.claimToken}::uuid
+    AND "jobStatus"='claimed' AND "claimExpiresAtUtc">now()`;
+  if (!changed) throw new AccessError('ACCESS_DENIED', 'This job claim has expired. Poll for work again.', 409);
+}
+
+export async function heartbeat(receipt: Receipt) {
+  // Completion and the handler's effect share one transaction. Later endpoints must do
+  // the same, or use their owning service's idempotency key for external effects.
+  await database().$transaction(async tx => {
+    const rows = await tx.$queryRaw<{ jobStatus: string; valid: boolean }[]>`
+      SELECT "jobStatus", "claimExpiresAtUtc">now() AS valid FROM jobs."Job"
+      WHERE id=${receipt.id}::uuid AND "claimToken"=${receipt.claimToken}::uuid
+      AND type='heartbeat' FOR UPDATE`;
+    const job = rows[0];
+    if (!job || (job.jobStatus !== 'completed' && (job.jobStatus !== 'claimed' || !job.valid)))
+      throw new AccessError('ACCESS_DENIED', 'This job claim has expired. Poll for work again.', 409);
+    if (job.jobStatus === 'completed') return;
+    await tx.job.update({ where: { id: receipt.id }, data: { jobStatus: 'completed', lastError: null } });
+  });
+}
