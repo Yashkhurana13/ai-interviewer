@@ -78,6 +78,62 @@ def test_short_call_skips_optional_and_rejoin_never_extends_clock(tmp_path, monk
     asyncio.run(call())
 
 
+def test_started_optional_topic_keeps_its_budget_after_turns_and_restore(tmp_path, monkeypatch):
+    """New; closest test_short_call_skips_optional_and_rejoin_never_extends_clock.
+    That test skips an unstarted topic; it cannot catch a gate skipping an answer
+    already in progress. Exercise real session turns and backup recovery, with
+    no new production seam, and preserve the topic's evidence and end event.
+    """
+    async def call():
+        data = dispatch()
+        now = datetime.fromisoformat(data['endAt']) - timedelta(seconds=425)
+        monkeypatch.setattr(clock, 'utcnow', lambda: now)
+        session = Session(data, tmp_path, Summariser())
+        try:
+            session.end_topic()
+            assert session.plan.current['id'] == 't2'
+            answer_start = now
+            now += timedelta(seconds=6)
+            session.record('candidate', 'I built a scheduling service.', answer_start, now)
+            assert session.gate() == 'topic'
+            assert session.plan.current['id'] == 't2'
+            await session.drain()
+            session = Session(data, tmp_path, Summariser())
+            assert session.gate() == 'topic'
+            assert session.plan.current['id'] == 't2'
+            now += timedelta(seconds=54)
+            assert session.gate() == 'nudge'
+            assert session.plan.current['id'] == 't2'
+            session.end_topic()
+            assert session.plan.current['id'] == 't3'
+            await session.drain()
+            topic = next(t for t in session.plan.results if t['id'] == 't2')
+            assert topic['status'] == 'done'
+            assert topic['summary']['covered'] == ['I built a scheduling service.']
+            assert session.memory.transcript[0]['topicId'] == 't2'
+            assert [e['type'] for e in session.events].count('topic_end') == 2
+        finally:
+            await session.drain()
+    asyncio.run(call())
+
+
+def test_short_call_skips_initial_optional_topics_before_recording(tmp_path, monkeypatch):
+    """New; closest test_short_call_skips_optional_and_rejoin_never_extends_clock.
+    That test starts with a required topic. Check that fresh admission skips
+    unaffordable optional topics before any answer can be assigned to them;
+    delaying selection until the first turn would mislabel that answer.
+    No production seam is needed.
+    """
+    data = dispatch()
+    data['plan']['topics'][0]['mustCover'] = False
+    now = datetime.fromisoformat(data['endAt']) - timedelta(seconds=419)
+    monkeypatch.setattr(clock, 'utcnow', lambda: now)
+    session = Session(data, tmp_path, Summariser())
+    assert session.plan.current['id'] == 't3'
+    assert [t['status'] for t in session.plan.results] == ['skipped', 'skipped']
+    assert session.gate() == 'topic'
+
+
 @pytest.mark.parametrize('mutation', [
     lambda d: d.update(agentToken='short'),
     lambda d: d.update(endAt='tomorrow'),

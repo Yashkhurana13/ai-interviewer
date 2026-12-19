@@ -41,6 +41,9 @@ class Session:
             self.plan.__dict__.update(saved['plan'])
             self.memory.__dict__.update(saved['memory'])
             self.recording_allowed = self.end_status is None
+        else:
+            # Skip only before starting a topic; restored answers are in progress.
+            self.plan.skip_optional(self.clock.before_closing())
 
     def _event(self, kind):
         self.events.append(dict(at=clock.utcnow().isoformat(), type=kind, data={}))
@@ -94,7 +97,6 @@ class Session:
             return 'paused'
         if self.clock.closing_due():
             return 'closing'
-        self.plan.skip_optional(self.clock.before_closing())
         topic = self.plan.current
         if topic:
             elapsed = (clock.utcnow() - timestamp(self.plan.started_at)).total_seconds()
