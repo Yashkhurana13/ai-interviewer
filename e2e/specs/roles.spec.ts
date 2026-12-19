@@ -12,6 +12,9 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 // A missing Radix trigger loses keyboard position; earlier coverage checked only dismissal.
 // Reuses this journey at its browser boundary, with no additional production seam.
 // No production seams. The shared fixture signs in through the real owner login.
+// Scheduled-check repair: wait for hydration before keyboard submission and for
+// theme paint/animations before Axe snapshots colours. A class change alone
+// does not mean that the button background has reached its final colour.
 test('The Build now Roles screens work with keyboard access, themes and clear error states', async ({ browser, app, ownerState }) => {
   const beforeHydration = await browser.newContext({ storageState: ownerState, javaScriptEnabled: false });
   try {
@@ -28,6 +31,7 @@ test('The Build now Roles screens work with keyboard access, themes and clear er
     await expect(page.getByText('No roles yet')).toBeVisible();
     await page.getByRole('link', { name: 'New role', exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: 'New role', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create role', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Create role', exact: true }).press('Enter');
     await expect(page.getByText('Enter a title.')).toBeVisible();
     await expect(page.getByLabel('Title', { exact: true })).toBeFocused();
@@ -86,6 +90,9 @@ test('The Build now Roles screens work with keyboard access, themes and clear er
       for (const theme of ['light', 'dark'] as const) {
         await page.getByLabel('Theme', { exact: true }).selectOption(theme);
         await expect(page.locator('html')).toHaveClass(theme === 'dark' ? /dark/ : /light/);
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        await expect.poll(() => page.evaluate(() => document.getAnimations().filter(animation => animation.playState === 'running').length),
+          { message: 'Theme animations finish before the accessibility scan' }).toBe(0);
         expect((await new AxeBuilder({ page }).analyze()).violations.filter(item => ['serious', 'critical'].includes(item.impact ?? ''))).toEqual([]);
         for (const width of [375, 390, 768, 1440]) {
           await page.setViewportSize({ width, height: 1000 });
