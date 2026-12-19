@@ -25,11 +25,16 @@ const test = base.extend({
 // Regression: invalid controls stay hidden, dialog focus is lost, or a save resets edits.
 // New; closest draft-plan.spec.ts only reads a generated draft. API approval.test.ts owns
 // version/permission rules; this owns form wiring, focus, themes and rendering. No production seam.
+// Extend this journey for saved-link refresh safety, long valid names and unavailable-plan
+// recovery: short names and latest-only navigation did not exercise these UI failures.
 test('The Build now plan editor corrects weights, budgets and rubrics and approves by keyboard', async ({ browser, app, ownerState }, testInfo) => {
   const context = await browser.newContext({ storageState: ownerState, viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   try {
+    await page.goto(`${app.baseURL}/roles/00000000-0000-4000-8000-000000000000/plan`);
+    await expect(page.getByRole('link', { name: 'Back to Roles', exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('plan-unavailable.png'), fullPage: true });
     const role = await context.request.post(app.baseURL + '/api/v1/roles', { headers: { Origin: app.baseURL }, data: { title: 'Backend Engineer', seniority: 'SDE 2', durationSeconds: 900, jobDescription: 'Build reliable Go services.' } });
     expect(role.ok()).toBe(true);
     const id = (await role.json()).data.id;
@@ -67,7 +72,20 @@ test('The Build now plan editor corrects weights, budgets and rubrics and approv
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden(); await expect(approve).toBeFocused();
     await approve.press('Enter');
+    // Delay only delivery of the real API response; the actual endpoint still approves.
+    let releaseApproval!: () => void;
+    const delivery = new Promise<void>(resolve => { releaseApproval = resolve; });
+    await page.route('**/plans/approve', async route => {
+      const response = await route.fetch(); await delivery; await route.fulfill({ response });
+    }, { times: 1 });
     await dialog.getByRole('button', { name: 'Approve version 2' }).press('Enter');
+    try {
+      await expect(dialog.getByRole('status')).toContainText('Approval in progress');
+      await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
+    } finally { releaseApproval(); }
     await expect(page.getByText('Approved · v2', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Interview plan' })).toBeFocused();
     await page.reload();
@@ -98,5 +116,22 @@ test('The Build now plan editor corrects weights, budgets and rubrics and approv
     await context.setOffline(true);
     await expect(page.getByText('You are offline.', { exact: false })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Approve plan', exact: true })).toBeDisabled();
+    await context.setOffline(false);
+    const name = page.getByRole('textbox', { name: / name$/ }).first();
+    for (const longName of ['Distributed systems reliability and scalability '.repeat(2).trim(), 'X'.repeat(120)]) {
+      await name.fill(longName);
+      for (const width of [375, 390]) {
+        await page.setViewportSize({ width, height: 1000 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath('plan-long-name.png'), fullPage: true });
+    await name.fill('Go systems');
+    await page.getByRole('link', { name: 'Version 3 · Draft' }).press('Enter');
+    await expect(page.getByLabel('Go systems name')).toBeDisabled();
+    await page.reload();
+    await expect(page.getByLabel('Go systems name')).toBeDisabled();
+    await page.getByRole('link', { name: 'Return to latest plan' }).press('Enter');
+    await expect(page.getByLabel('Go systems name')).toBeEnabled();
   } finally { await context.close(); }
 });

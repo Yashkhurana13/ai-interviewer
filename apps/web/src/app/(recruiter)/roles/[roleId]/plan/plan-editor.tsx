@@ -20,9 +20,9 @@ const sections = { intro: "Intro", technical: "Technical", projects: "Project de
 const scores = { "1": "Weak", "3": "Solid", "5": "Strong" } as const;
 const limits = ["Age or date of birth", "Marital status or family plans", "Health or disability", "Religion or caste", "Salary history", "Live coding (not part of round 1)"];
 
-export function PlanEditor({ role, initial, history }: {
+export function PlanEditor({ role, initial, history, requestedVersion }: {
   role: { id: string; title: string; seniority: string; durationSeconds: number };
-  initial: Plan; history: Awaited<ReturnType<typeof planHistory>>;
+  initial: Plan; history: Awaited<ReturnType<typeof planHistory>>; requestedVersion?: number;
 }) {
   const schema = validatedPlanSchema(role.durationSeconds);
   const form = useForm<DraftPlan>({ resolver: zodResolver(schema), defaultValues: {
@@ -36,7 +36,7 @@ export function PlanEditor({ role, initial, history }: {
   const [confirm, setConfirm] = useState(false);
   const element = useRef<HTMLFormElement>(null), approveButton = useRef<HTMLButtonElement>(null);
   const online = useOnline(), dirty = form.formState.isDirty;
-  const earlier = initial.version !== history[0].version;
+  const earlier = requestedVersion !== undefined;
   const plan = form.watch();
   useEffect(() => { setReady(true); }, []);
   useEffect(() => {
@@ -67,7 +67,7 @@ export function PlanEditor({ role, initial, history }: {
   function control(name: FieldPath<DraftPlan>, label: string, kind: "text" | "number" | "long" | "area" = "text") {
     const attributes = { id: name, "aria-invalid": Boolean(fieldError(name)), "aria-describedby": fieldError(name) ? `${name}-error` : undefined };
     const registration = form.register(name, kind === "number" ? { valueAsNumber: true } : {});
-    return <div className="min-w-0"><label htmlFor={name} className="mb-1 block text-xs font-medium">{label}</label>
+    return <div className="min-w-0"><label htmlFor={name} className="mb-1 block wrap-anywhere text-xs font-medium">{label}</label>
       {kind === "long" ? <Textarea {...attributes} {...registration} className="min-h-28" /> : kind === "area" ? <Select {...attributes} {...registration} className="w-full"><option value="technical">Technical</option><option value="projects">Projects</option><option value="communication">Communication</option></Select> : <Input {...attributes} {...registration} type={kind} step={kind === "number" ? 1 : undefined} className={kind === "number" ? "text-right tabular-nums" : ""} />}
       {error(name)}</div>;
   }
@@ -99,10 +99,10 @@ export function PlanEditor({ role, initial, history }: {
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div><h1 tabIndex={-1} className="flex flex-wrap items-center gap-2 focus-visible:outline-2 focus-visible:outline-ring">Interview plan <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-1 text-xs font-medium text-muted-foreground">{saved.approved && <Check size={12} aria-hidden="true" />}{saved.approved ? "Approved" : "Draft"} · v{saved.version}</span></h1><p className="mt-2 text-sm text-muted-foreground">{role.title} · {role.seniority} · {role.durationSeconds / 60} minutes. Edit the plan, then approve.</p></div>
       {!earlier && <div className="flex gap-2"><Button variant="secondary" size="sm" type="submit" disabled={!ready || !dirty || Boolean(pending) || !online}>{pending === "save" ? "Save in progress…" : "Save draft"}</Button>
-        <Dialog open={confirm} onOpenChange={setConfirm}><DialogTrigger asChild><Button ref={approveButton} type="button" size="sm" disabled={!ready || dirty || saved.approved || Boolean(pending) || !online}><Check aria-hidden="true" />Approve plan</Button></DialogTrigger><DialogContent onCloseAutoFocus={event => { event.preventDefault(); if (approveButton.current?.disabled) element.current?.querySelector<HTMLElement>("h1")?.focus(); else approveButton.current?.focus(); }}><DialogTitle>Approve this plan?</DialogTitle><DialogDescription>Approve version {saved.version} for future interviews. Later edits create a new draft. This version and earlier interview plans stay unchanged.</DialogDescription>{pending && <p role="status">Approval in progress. Please wait.</p>}<DialogFooter><DialogClose asChild><Button type="button" variant="secondary" size="sm">Cancel</Button></DialogClose><Button type="button" size="sm" disabled={Boolean(pending) || !online} onClick={() => write("approve")}>Approve version {saved.version}</Button></DialogFooter></DialogContent></Dialog>
+        <Dialog open={confirm} onOpenChange={open => { if (!pending) setConfirm(open); }}><DialogTrigger asChild><Button ref={approveButton} type="button" size="sm" disabled={!ready || dirty || saved.approved || Boolean(pending) || !online}><Check aria-hidden="true" />Approve plan</Button></DialogTrigger><DialogContent aria-busy={Boolean(pending)} onCloseAutoFocus={event => { event.preventDefault(); if (approveButton.current?.disabled) element.current?.querySelector<HTMLElement>("h1")?.focus(); else approveButton.current?.focus(); }}><DialogTitle>Approve this plan?</DialogTitle><DialogDescription>Approve version {saved.version} for future interviews. Later edits create a new draft. This version and earlier interview plans stay unchanged.</DialogDescription>{pending && <p role="status">Approval in progress. Please wait.</p>}<DialogFooter><DialogClose asChild><Button type="button" variant="secondary" size="sm" disabled={Boolean(pending)}>Cancel</Button></DialogClose><Button type="button" size="sm" disabled={Boolean(pending) || !online} onClick={() => write("approve")}>Approve version {saved.version}</Button></DialogFooter></DialogContent></Dialog>
       </div>}
     </div>
-    {earlier && <p className="mb-4 rounded-md border border-border bg-muted p-4">This is an earlier version. <Link className="underline" href={`/roles/${role.id}/plan`}>Return to latest plan</Link></p>}
+    {earlier && <p className="mb-4 rounded-md border border-border bg-muted p-4">This is a saved version. To edit, <Link className="underline" href={`/roles/${role.id}/plan`}>Return to latest plan</Link>.</p>}
     {dirty && <p className="mb-4 text-sm text-muted-foreground">Unsaved changes. Save a new draft before approval. Approved versions stay unchanged.</p>}
     {failure && <p role="alert" className="mb-4 text-destructive">{failure.message} {failure.status === 401 && <Link className="underline" href="/sign-in">Return to sign-in</Link>}{failure.status === 409 && <a className="underline" href={`/roles/${role.id}/plan`}>Reload latest plan</a>}</p>}
     <p role="status" className={message ? "mb-4 text-sm" : "sr-only"}>{pending === "save" ? "Save in progress. Please wait." : message}</p>
@@ -113,11 +113,11 @@ export function PlanEditor({ role, initial, history }: {
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border p-5"><div><h2 id="draft-rubric-heading" tabIndex={-1}>Competencies and rubric</h2><p className="mt-1 text-xs text-muted-foreground">Score each answer from 1 to 5, from what the candidate said only.</p></div><Button type="button" variant="secondary" size="sm" disabled={fields.length >= 12} onClick={() => append({ name: "New competency", description: "", area: "technical", weight: 1, anchors: { "1": "", "3": "", "5": "" } })}><Plus aria-hidden="true" />Add competency</Button></div>
           {fields.map((field, index) => <details key={field.id} open={index === 0 || field.name === "New competency"} className="border-b border-border p-5">
             {/* Not shadcn: native details gives this rubric keyboard disclosure without a new dependency. */}
-            <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-ring">{plan.competencies[index]?.name || "Unnamed competency"}<span className="ml-3 text-xs font-normal text-muted-foreground">Weight {plan.competencies[index]?.weight || 0}%</span></summary>
+            <summary className="cursor-pointer rounded-sm wrap-anywhere font-medium focus-visible:outline-2 focus-visible:outline-ring">{plan.competencies[index]?.name || "Unnamed competency"}<span className="ml-3 text-xs font-normal text-muted-foreground">Weight {plan.competencies[index]?.weight || 0}%</span></summary>
             <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_8rem]">{control(`competencies.${index}.name`, `${plan.competencies[index]?.name || "Competency"} name`)}{control(`competencies.${index}.weight`, `${plan.competencies[index]?.name || "Competency"} weight (%)`, "number")}</div>
             <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]">{control(`competencies.${index}.description`, `${plan.competencies[index]?.name || "Competency"} description`)}{control(`competencies.${index}.area`, `${plan.competencies[index]?.name || "Competency"} area`, "area")}</div>
             <div className="mt-4 grid gap-4 xl:grid-cols-3">{(Object.keys(scores) as (keyof typeof scores)[]).map(score => <div key={score}>{control(`competencies.${index}.anchors.${score}`, `${plan.competencies[index]?.name || "Competency"} score ${score} · ${scores[score]}`, "long")}</div>)}</div>
-            <Button type="button" variant="ghost" size="sm" className="mt-2" disabled={fields.length <= 3} onClick={() => remove(index)}><Trash2 aria-hidden="true" />Remove {plan.competencies[index]?.name || "competency"}</Button>
+            <Button type="button" variant="ghost" size="sm" className="mt-2" aria-label={`Remove ${plan.competencies[index]?.name || "competency"}`} disabled={fields.length <= 3} onClick={() => remove(index)}><Trash2 aria-hidden="true" />Remove competency</Button>
           </details>)}
           <div className="rounded-b-lg bg-muted p-4 text-sm"><p className="flex justify-between font-medium"><span>Total weight</span><span className="tabular-nums">{plan.competencies.reduce((total, item) => total + (Number(item.weight) || 0), 0)}%</span></p>{error("competencies")}</div>
         </section>
