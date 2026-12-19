@@ -8,9 +8,50 @@
     "head": null,
     "start": "ab4503207ebe5815e988ca229354dea1c416953f"
   },
+  "known": [
+    {
+      "area": "apps/web/src/server/plans/interview-plan.service.ts",
+      "file": "apps/web/src/server/plans/interview-plan.service.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 51,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Done-when 4 \u2014 real 15-minute LiveKit interview following the generated plan",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "64bde96f8e4408b4a69fb2d0042ffed507cedae5889ddbfe2be518c8202c4b75",
+    "changed": "c2e2ead287e4b5b5c44ecee06505b2d60f21c9664b7944e1636c483bbd163183",
+    "commit": "1f1a5cde7a96e4c9ec15cbcaccc1734894b235e4",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThis branch delivers the per-candidate plan that item 4's interview will follow. It builds the plan, validates it against the interview length and required topics, stores it with model and prompt versions, and exposes `readInterviewPlan` for dispatch. The stored blob also validates against T13's `contracts/dispatch.schema.json` plan section in `tests/plans/interview-plan.test.ts`.\n\nThe rest of item 4 depends on code from other parts that this branch cannot supply:\n- the live LiveKit call with the judge, talker and cross-question flow (T14, T15, T16);\n- interruptions, repeats and rejoin (T16);\n- saving the transcript once at the end (T16);\n- the real 15-minute call (T21).\n\nCheck: the T16/T21 end-to-end call evidence. Owner: Anusha-1103 (agent parts) and the owner (T21).",
+        "file": "apps/web/src/server/plans/interview-plan.service.ts",
+        "gain": 2,
+        "harm": 1,
+        "line": 51,
+        "priority": "P2",
+        "title": "Later: Done-when 4 \u2014 real 15-minute LiveKit interview following the generated plan",
+        "work": 1
+      }
+    ],
+    "id": "291db4d9-fd43-496c-9e61-8f1f7efae3a3",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
   "round": 1,
   "stacked_on": "PROTO/T7",
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T16:48:46.773125+00:00",
@@ -20,6 +61,10 @@
       "at": "2026-12-19T16:48:58.574175+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-19T17:07:17.340633+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
