@@ -32,10 +32,11 @@ export async function planningFixture(initialPlan: unknown) {
     const address = provider.address(); if (!address || typeof address === 'string') throw new Error('No provider address');
     const owner = (await fixture.database.query('SELECT id FROM core."Account" WHERE email=$1', [fixture.env.OWNER_EMAIL])).rows[0].id;
     // One base seed: the approved upstream rubric exists before this task's public flow.
+    // Keep the real approval contract: approval time and approving owner are a pair.
     const role = (await fixture.database.query(`INSERT INTO roles."Role" ("organisationId",title,"jobDescription",seniority,"durationSeconds","createdByAccountId","modifiedByAccountId")
       VALUES ($1,'Backend engineer','Build Go services','SDE 2',900,$2,$2) RETURNING id`, [fixture.env.ORGANISATION_ID, owner])).rows[0].id;
-    await fixture.database.query(`INSERT INTO roles."RoleRubricVersion" ("organisationId","roleId",plan,"providerProfile","plannerModel","promptHash","approvedAtUtc","createdByAccountId","modifiedByAccountId")
-      VALUES ($1,$2,$3,'dev','test-model','test-prompt',now(),$4,$4)`, [fixture.env.ORGANISATION_ID, role, rubric, owner]);
+    await fixture.database.query(`INSERT INTO roles."RoleRubricVersion" ("organisationId","roleId",plan,"providerProfile","plannerModel","promptHash","approvedAtUtc","approvedByAccountId","createdByAccountId","modifiedByAccountId")
+      VALUES ($1,$2,$3,'dev','test-model','test-prompt',now(),$4,$4,$4)`, [fixture.env.ORGANISATION_ID, role, rubric, owner]);
     const env = { ...fixture.env, ...storage.env, JOB_WORKER_SECRET: secret, PROVIDER_PROFILE: 'dev',
       GEMINI_API_KEY: 'test-key', TEST_PLANNER_ORIGIN: `http://127.0.0.1:${address.port}`, RETENTION_DAYS: '90' };
     app = await startApp(env);
