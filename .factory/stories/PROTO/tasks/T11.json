@@ -8,7 +8,7 @@
       "gain": 5,
       "harm": 4,
       "line": 216,
-      "outcome": "open",
+      "outcome": "fixed in round 4",
       "reason": "",
       "round": 1,
       "security": true,
@@ -165,33 +165,20 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "0e2310bcb21bbf5cd2b4301ba558450fa7932f4cccb694a27bfbff8e61e4073a",
-    "changed": "c63d69c11000f8ad789cf78af01acc2c923b0fdcfe3f5a8f6cf9b95b6b0b37fe",
-    "commit": "938a7e2add1ed97063539cbbecdc7e1e3b58822e",
+    "branch_diff": "236a6ad54cf63118586fe11e41a020eb9cc0564e1f0e0c88786ad3c7e17a62ce",
+    "changed": "3536dd096db3671843aa6dac467cc3d752c6c710a58ea2c521454959e848aded",
+    "commit": "90f667dcac7ff38f4fbc3aadb94105d77c7e390b",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Security. The browser now stops its own capture after a refusal or two failed consent checks, but room closure still depends on a successful LiveKit management call. At apps/web/src/server/interviews/interview.service.ts:111, a failed deletion at or after the deadline stops the job from scheduling another close attempt. LiveKit's token expiry does not disconnect existing participants, and refreshed tokens can outlive the interview deadline. Keep room closure pending until LiveKit confirms deletion or the room is already gone. Case: normal use - a candidate withdraws near the end of an interview while LiveKit's management API is unreachable and the media connection is still up. [LiveKit token lifecycle](https://docs.livekit.io/frontends/reference/tokens-grants/#token-lifecycle)",
-        "file": "apps/web/src/components/live-room.tsx",
-        "gain": 4,
-        "harm": 4,
-        "line": 273,
-        "priority": "P1",
-        "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
-        "work": 2
-      }
-    ],
-    "id": "1f465245-c193-4c41-8543-92b4a2fb318e",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b13959ef-7181-47a5-80e0-2545580af96c",
     "last_finding_number": 12,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 4,
   "stacked_on": "PROTO/T10",
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-19T17:41:50.979389+00:00",
@@ -252,6 +239,10 @@
       "at": "2026-12-23T21:31:20.699048+00:00",
       "round": 4,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T21:59:33.864136+00:00",
+      "step": "review"
     }
   ],
   "stop": {
