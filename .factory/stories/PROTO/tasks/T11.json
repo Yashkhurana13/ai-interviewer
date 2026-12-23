@@ -226,7 +226,7 @@
   },
   "round": 2,
   "stacked_on": "PROTO/T10",
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T17:41:50.979389+00:00",
@@ -254,12 +254,23 @@
       "at": "2026-12-23T20:37:29.384142+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-23T20:48:34.379467+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-23T20:37:29.384142+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/components/live-room.tsx",
-    "wait_id": "cbbe19fe-fe3d-4778-ba39-90019ca975de"
+    "reason": "The owner chose one more round: fix the four remaining findings, the consent one first",
+    "wait_id": "cbbe19fe-fe3d-4778-ba39-90019ca975de",
+    "worker_round": 2
   },
   "stuck": {
     "close": "9af5aca5-25dd-4204-bc68-1a9b9057c5d0",
@@ -272,5 +283,9 @@
     "round": 1
   },
   "tool": "claude",
+  "touch_ids": [
+    "d9b7bfe8e3534eaa1fc06c30"
+  ],
+  "touches": 1,
   "worker": "claude"
 }
