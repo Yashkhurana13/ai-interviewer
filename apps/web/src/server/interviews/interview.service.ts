@@ -1,5 +1,4 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import type { z } from "zod";
 import type { Prisma } from "@/generated/prisma/client";
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
@@ -87,18 +86,15 @@ export async function withdrawConsent(token: string, browserSecret: string | und
     const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
     if (!interview) return;
     roomName = interview.roomName;
-    await enqueueRoomClose({ organisationId, sessionId }, new Date(), tx);
+    await enqueue({ type: "close_room", idempotencyKey: `close_room:${randomUUID()}`, payload: { organisationId, sessionId } }, tx);
   });
   // Close at once when possible. A failure is logged by the provider and left to the job.
   if (roomName) await closeInterviewRoom(roomName).catch(() => {});
   return result;
 }
 
-async function enqueueRoomClose(payload: z.infer<typeof closeRoomJob>, dueAtUtc: Date, tx: Prisma.TransactionClient) {
-  await enqueue({ type: "close_room", idempotencyKey: `close_room:${randomUUID()}`, payload, dueAtUtc }, tx);
-}
-
-// The close_room job. It tries again each minute until the interview's end, when every pass has expired.
+// The close_room job. A failure is retried until LiveKit confirms the room is gone, with no
+// deadline or attempt limit: a participant already connected stays after their pass expires.
 export async function closeWithdrawnRoom(tx: Prisma.TransactionClient, payload: unknown) {
   const { organisationId, sessionId } = closeRoomJob.parse(payload);
   const current = await lockInterviewSession(organisationId, sessionId, tx);
@@ -106,9 +102,5 @@ export async function closeWithdrawnRoom(tx: Prisma.TransactionClient, payload: 
   if (hasCurrentConsent(current?.consent ?? null)) return;
   const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
   if (!interview) return;
-  try { await closeInterviewRoom(interview.roomName); }
-  catch (error) {
-    if (interview.endAtUtc <= new Date()) throw error;
-    await enqueueRoomClose({ organisationId, sessionId }, new Date(Date.now() + 60_000), tx);
-  }
+  await closeInterviewRoom(interview.roomName);
 }

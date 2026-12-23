@@ -160,13 +160,32 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     // server keeps closing the room itself. Nothing depends on the candidate choosing again.
     assert.equal((await withdraw()).status, 200);
     assert.deepEqual(await closeJobs(), [{ jobStatus: 'pending', later: false }]);
-    await closeRoom();
+    // Past the deadline and far past the usual five attempts, a failed close still leaves a retry.
+    // A participant already connected would otherwise stay in the room.
+    const receipt = await fixture.claim('close_room');
+    const [{ endAtUtc }] = await interviews(first.sessionId);
+    await query(`UPDATE interviews."Interview" SET "endAtUtc"=now()-interval '1 minute' WHERE "sessionId"=$1`, [first.sessionId]);
+    await query(`UPDATE jobs."Job" SET attempts=10 WHERE id=$1`, [receipt.id]);
+    assert.equal((await fixture.job('close_room', receipt)).status, 502);
+    assert.equal((await fixture.job('fail', receipt)).status, 200);
     assert.deepEqual(await closeJobs(), [{ jobStatus: 'pending', later: true }], 'still out of reach: tried again later');
+    const [{ seconds }] = await query(`SELECT extract(epoch FROM "dueAtUtc"-now())::float AS seconds FROM jobs."Job" WHERE id=$1`, [receipt.id]);
+    assert.ok(seconds > 0 && seconds <= 300, `retry in ${seconds} seconds`);
+    // An outage of days still gets a retry time.
+    await query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE id=$1`, [receipt.id]);
+    const late = await fixture.claim('close_room');
+    await query(`UPDATE jobs."Job" SET attempts=2000 WHERE id=$1`, [receipt.id]);
+    assert.equal((await fixture.job('fail', late)).status, 200);
+    // A runner that stops mid-job leaves a lease that runs out. That is picked up again too.
+    await query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE id=$1`, [receipt.id]);
+    await fixture.claim('close_room');
+    await query(`UPDATE jobs."Job" SET "claimExpiresAtUtc"=now() WHERE id=$1`, [receipt.id]);
     await fixture.restart(livekit.env);
     assert.equal(await rooms(first.sessionId), 1);
     await closeRoom();
     assert.equal(await rooms(first.sessionId), 0);
     assert.deepEqual(await closeJobs(), []);
+    await query(`UPDATE interviews."Interview" SET "endAtUtc"=$1 WHERE "sessionId"=$2`, [endAtUtc, first.sessionId]);
     await accept();
     assert.equal((await join(first)).status, 200);
     token = JSON.parse((await dispatches(first.sessionId))[0].metadata).agentToken;
