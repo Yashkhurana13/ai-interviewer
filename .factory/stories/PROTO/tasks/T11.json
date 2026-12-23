@@ -189,7 +189,7 @@
     "last_finding_number": 12,
     "status": "blocked"
   },
-  "round": 3,
+  "round": 4,
   "stacked_on": "PROTO/T10",
   "status": "fixing",
   "steps": [
@@ -247,6 +247,11 @@
       "choice": "more",
       "round": 3,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-23T21:31:20.699048+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -259,12 +264,12 @@
     "worker_round": 3
   },
   "stuck": {
-    "close": "9ff5619a-4f24-4b03-8bb4-4f4894c12b49",
-    "head": "4e65515e0fddd3d1e20494a603e1cede8f76679a",
+    "close": "7850d11b-8f2f-4619-9b18-ae46add85038",
+    "head": "dea1b32ccf233700032cbde2d1b03939bc14ca93",
     "keys": {
-      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/components/live-room.tsx": 2
+      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/components/live-room.tsx": 3
     },
-    "round": 2
+    "round": 3
   },
   "tool": "claude",
   "touch_ids": [
