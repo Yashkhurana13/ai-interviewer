@@ -67,6 +67,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tT16 must queue the recording join after the agent's end push and the watchdog, through queueRecordingStitch.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 78,
+      "text": "T16 must queue the recording join after the agent's end push and the watchdog, through queueRecordingStitch.",
+      "from": "worker",
+      "item": "PROTO/T12",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tWithdrawn consent closes the room but queues no join and deletes no segment; deletion of recordings on request belongs to T19.",
       "kind": "edge",
       "path": "apps/web/src/server/interviews/interview.service.ts",
