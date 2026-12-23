@@ -14,3 +14,5 @@ e2e/.auth/
 .impeccable/
 
 e2e/.work/
+.forge/screens/
+.forge/wait/
