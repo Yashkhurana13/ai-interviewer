@@ -2,17 +2,18 @@ import { randomBytes } from "node:crypto";
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
 import { requireCandidateAccess } from "@/server/candidates/candidate-access.service";
-import { hasCurrentConsent, requireCapturePermission } from "@/server/candidates/consent.service";
+import { hasCurrentConsent, refuseConsent, requireCapturePermission } from "@/server/candidates/consent.service";
 import { lockInterviewSession, markInterviewLeft, markInterviewStarted } from "@/server/candidates/interview-session.service";
 import { readApprovedRubric, readInterviewPlan } from "@/server/plans/interview-plan.service";
-import { closeInterviewRoom, interviewRoomPass, openInterviewRoom } from "@/server/providers/livekit.provider";
+import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, openInterviewRoom } from "@/server/providers/livekit.provider";
 import { readPlanningRole } from "@/server/roles/service";
 import { interviewDispatch, sha256 } from "./dispatch";
 
 const refused = (message: string, status: number) => new AccessError("ACCESS_DENIED", message, status);
 const ended = () => refused("This interview has ended. Ask the person who invited you for a new link.", 410);
 
-// Starts the session once, then hands this browser a pass for its room. Repeating it rejoins.
+// Starts the session once, then hands this browser a pass for its room. Repeating it rejoins,
+// and a room that LiveKit lost is opened again with a new call for the interviewer.
 export async function joinInterview(token: string, browserSecret: string | undefined) {
   const { invite, role, session } = await requireCapturePermission(token, browserSecret);
   const { organisationId, candidateId, id: sessionId } = session;
@@ -31,23 +32,26 @@ export async function joinInterview(token: string, browserSecret: string | undef
     const existing = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
     if (existing) {
       if (existing.endAtUtc <= new Date()) throw ended();
-      return { ...room, roomName: existing.roomName, endAtUtc: existing.endAtUtc };
+      if (await interviewRoomReady(existing.roomName)) return { ...room, roomName: existing.roomName, endAtUtc: existing.endAtUtc };
     }
     if (!current.resumeText) throw refused("Upload your resume before you join the interview.", 409);
     const plan = await readInterviewPlan(organisationId, sessionId, durationSeconds, rubric, tx);
     if (!plan) throw refused("Your interview is still being prepared. This page tries again by itself.", 503);
 
-    const startedAt = new Date(), endAt = new Date(startedAt.getTime() + durationSeconds * 1000);
+    const startedAt = new Date(), endAt = existing?.endAtUtc ?? new Date(startedAt.getTime() + durationSeconds * 1000);
     const roomName = `int-${sessionId}`, agentToken = randomBytes(32).toString("base64url");
     const { versions, dispatch } = await interviewDispatch({ sessionId, roomName, candidateName, resumeText: current.resumeText,
       role: { title: role.title, jobDescription }, endAt, agentToken, rubric, plan,
       consent: current.consent as Parameters<typeof interviewDispatch>[0]["consent"] });
-    await tx.interview.create({ data: { organisationId, sessionId, roomName, endAtUtc: endAt, agentTokenHash: sha256(agentToken), versions } });
-    await markInterviewStarted(organisationId, sessionId, startedAt, endAt, tx);
+    if (existing) await tx.interview.update({ where: { id: existing.id, organisationId }, data: { agentTokenHash: sha256(agentToken), versions } });
+    else {
+      await tx.interview.create({ data: { organisationId, sessionId, roomName, endAtUtc: endAt, agentTokenHash: sha256(agentToken), versions } });
+      await markInterviewStarted(organisationId, sessionId, startedAt, endAt, tx);
+    }
     // Last, so a LiveKit failure saves nothing and the next try starts clean.
-    await openInterviewRoom(roomName, durationSeconds, JSON.stringify(dispatch));
+    await openInterviewRoom(roomName, Math.ceil((endAt.getTime() - startedAt.getTime()) / 1000), JSON.stringify(dispatch));
     return { ...room, roomName, endAtUtc: endAt };
-  }, { timeout: 20_000 });
+  }, { timeout: 30_000 });
 
   const { roomName, endAtUtc, ...room } = joined, now = new Date();
   const accessUntil = invite.expiresAtUtc > endAtUtc ? invite.expiresAtUtc : endAtUtc;
@@ -59,12 +63,25 @@ export async function joinInterview(token: string, browserSecret: string | undef
 export async function leaveInterview(token: string, browserSecret: string | undefined, id: string) {
   const { session } = await requireCandidateAccess(token, browserSecret, id);
   const { organisationId, id: sessionId } = session;
-  const interview = await database().$transaction(async tx => {
+  await database().$transaction(async tx => {
     await lockInterviewSession(organisationId, sessionId, tx);
+    const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
+    // Before Left is saved: if the room cannot close, the interview stays open and the candidate tries again.
+    // The interviewer sees the room close and saves what it has.
+    if (interview) await closeInterviewRoom(interview.roomName);
     await markInterviewLeft(organisationId, sessionId, tx);
-    return tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
-  });
-  // The session is already ended. The interviewer sees the room close and saves what it has.
-  if (interview) await closeInterviewRoom(interview.roomName);
+  }, { timeout: 20_000 });
   return { left: true };
+}
+
+// Withdrawn consent closes the room itself: LiveKit cannot revoke a pass, but no pass opens a
+// deleted room. A join in progress holds the row lock, so the refusal waits and then sees its room.
+export async function withdrawConsent(token: string, browserSecret: string | undefined, id: string) {
+  const result = await refuseConsent(token, browserSecret, id);
+  const { session: { organisationId, id: sessionId } } = await requireCandidateAccess(token, browserSecret, id);
+  const interview = await database().interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
+  if (interview) await closeInterviewRoom(interview.roomName).catch(() => {
+    throw refused("Your choice is saved, but we could not close the interview room. Choose “I do not agree” again.", 502);
+  });
+  return result;
 }

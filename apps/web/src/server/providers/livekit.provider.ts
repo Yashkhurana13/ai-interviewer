@@ -1,17 +1,11 @@
 import { AccessToken, AgentDispatchClient, RoomServiceClient, ServerError, TrackSource } from "livekit-server-sdk";
-import { z } from "zod";
+import { configuration } from "@/server/core/config";
 import { AccessError } from "@/server/core/errors";
 
 // The name the Python worker registers under (contracts/dispatch.schema.json is its input).
 const agentName = "interviewer";
-const environment = z.object({ LIVEKIT_URL: z.url({ protocol: /^wss?$/ }), LIVEKIT_API_KEY: z.string().min(1), LIVEKIT_API_SECRET: z.string().min(1) });
-
 function settings() {
-  const config = environment.parse(process.env), url = new URL(config.LIVEKIT_URL);
-  // Browsers send their room pass and media here: TLS everywhere except local development.
-  if (url.protocol !== "wss:" && !(process.env.APP_ENV !== "production" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) {
-    throw new Error("LiveKit requires WSS outside local development.");
-  }
+  const config = configuration();
   return { url: config.LIVEKIT_URL, key: config.LIVEKIT_API_KEY, secret: config.LIVEKIT_API_SECRET };
 }
 
@@ -21,7 +15,7 @@ async function call<T>(action: (rooms: RoomServiceClient, dispatches: AgentDispa
     return await action(new RoomServiceClient(url, key, secret, options), new AgentDispatchClient(url, key, secret, options));
   } catch (error) {
     // The code only: a request carries the dispatch data and keys, which must not reach the logs.
-    console.error(JSON.stringify({ event: "livekit_failed", code: error instanceof ServerError ? error.code : error instanceof z.ZodError ? "settings" : "unreachable" }));
+    console.error(JSON.stringify({ event: "livekit_failed", code: error instanceof ServerError ? error.code : "unreachable" }));
     throw new AccessError("ACCESS_DENIED", "We could not reach the interview room. Try again in a moment.", 502);
   }
 }
@@ -33,6 +27,13 @@ async function removeRoom(rooms: RoomServiceClient, name: string) {
 
 export async function closeInterviewRoom(name: string) {
   await call(rooms => removeRoom(rooms, name));
+}
+
+// False when the room, or its call for the interviewer, is gone: a server restart loses both.
+// Throws when LiveKit cannot be reached, so an outage is never taken for a lost room.
+export async function interviewRoomReady(name: string) {
+  return call(async (rooms, dispatches) => (await rooms.listRooms([name])).length > 0
+    && (await dispatches.listDispatch(name)).some(dispatch => dispatch.agentName === agentName));
 }
 
 export async function openInterviewRoom(name: string, keepSeconds: number, dispatch: string) {

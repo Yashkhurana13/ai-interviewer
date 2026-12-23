@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ConnectionQuality, DisconnectReason, Room, RoomEvent, Track } from "livekit-client";
+import { ConnectionQuality, DisconnectReason, type LocalVideoTrack, Room, RoomEvent, Track } from "livekit-client";
 import { AlertCircle, AudioLines, Check, Info, Mic, MicOff, Pause, PhoneOff, Repeat2, Volume2, Wifi, WifiOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -22,6 +22,9 @@ const clockText = (seconds: number) => `${String(Math.floor(seconds / 60)).padSt
 const pause = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
 // The interviewer closes the room at the end. This only stops a room that nobody closed.
 const overrunMilliseconds = 30_000;
+// A weak connection first gets a smaller picture. If it stays weak this long, the video stops.
+const weakVideoMilliseconds = 10_000;
+const smallVideo = { width: { ideal: 320 }, height: { ideal: 180 }, frameRate: { max: 15 } };
 
 class RequestError extends Error {
   constructor(message: string, public status: number) { super(message); }
@@ -60,12 +63,15 @@ function deviceError(name: string) {
 export function LiveRoom({ token, candidateName, contact }: { token: string; candidateName: string; contact: string }) {
   const room = useRef<Room | null>(null), media = useRef<MediaStream | null>(null);
   const attempt = useRef(0), sessionId = useRef("");
+  const weakTimer = useRef<ReturnType<typeof setTimeout>>(undefined), fullVideo = useRef<MediaTrackConstraints | null>(null);
+  // A stop that did not reach the server survives a reload, so the devices stay off.
+  const leaving = `leaving:${token}`;
   const video = useRef<HTMLVideoElement>(null), speakers = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("joining"), [message, setMessage] = useState(""), [consentNeeded, setConsentNeeded] = useState(false);
   const [clock, setClock] = useState<{ endAt: number; offset: number; duration: number; minutes: Pass["sectionMinutes"] } | null>(null);
   const [elapsed, setElapsed] = useState(0), [connection, setConnection] = useState<Connection>("connected");
   const [agent, setAgent] = useState<{ state: string } | null>(null), [caption, setCaption] = useState("");
-  const [muted, setMuted] = useState(false), [camera, setCamera] = useState(true), [soundBlocked, setSoundBlocked] = useState(false);
+  const [muted, setMuted] = useState(false), [camera, setCamera] = useState<"on" | "missing" | "dropped">("on"), [soundBlocked, setSoundBlocked] = useState(false);
   const [notice, setNotice] = useState(""), [online, setOnline] = useState(true), [confirm, setConfirm] = useState(false);
   const [header, setHeader] = useState<HTMLElement | null>(null);
   const initials = candidateName.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("");
@@ -79,6 +85,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     attempt.current++;
     const current = room.current;
     room.current = null;
+    clearTimeout(weakTimer.current); weakTimer.current = undefined; fullVideo.current = null;
     stopDevices();
     speakers.current?.replaceChildren();
     void current?.disconnect(false);
@@ -91,6 +98,36 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     setConsentNeeded(withdrawn(error));
     setMessage(error instanceof RequestError ? error.message : "We could not connect to the interview room. Check your connection and try again.");
     setPhase("failed");
+  }
+
+  // Constitution: reduce video quality, then continue with audio only.
+  function adaptVideo(current: Room, weak: boolean) {
+    const track = current.localParticipant.getTrackPublication(Track.Source.Camera)?.track as LocalVideoTrack | undefined;
+    if (!weak) {
+      clearTimeout(weakTimer.current); weakTimer.current = undefined;
+      if (track && fullVideo.current) void track.mediaStreamTrack.applyConstraints(fullVideo.current).catch(() => {});
+      fullVideo.current = null;
+      return;
+    }
+    if (!track || weakTimer.current) return;
+    const { width, height, frameRate } = track.mediaStreamTrack.getSettings();
+    fullVideo.current = { width, height, frameRate };
+    void track.mediaStreamTrack.applyConstraints(smallVideo).catch(() => {});
+    weakTimer.current = setTimeout(() => {
+      media.current?.removeTrack(track.mediaStreamTrack);
+      setCamera("dropped");
+      // Stopping the track turns the camera off even if the server is slow to hear of it.
+      void current.localParticipant.unpublishTrack(track, true).catch(() => track.stop());
+    }, weakVideoMilliseconds);
+  }
+
+  // The room was closed for us. Say why if it was because consent was withdrawn.
+  async function closed() {
+    const run = attempt.current;
+    setPhase("leaving"); setClock(null);
+    try { await checkConsent(token); }
+    catch (error) { if (run === attempt.current && withdrawn(error)) { fail(error); return; } }
+    if (run === attempt.current) setPhase("over");
   }
 
   async function join() {
@@ -111,7 +148,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     }
     if (stale()) { stream.getTracks().forEach(track => track.stop()); return; }
     media.current = stream;
-    setCamera(stream.getVideoTracks().length > 0);
+    setCamera(stream.getVideoTracks().length > 0 ? "on" : "missing");
     try {
       let pass: Pass;
       for (let tries = 0; ; tries++) {
@@ -126,6 +163,8 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
         if (stale()) return;
       }
       if (stale()) return;
+      // Measured on arrival: the time it takes to connect must not slow the clock.
+      const offset = Date.parse(pass.serverNowUtc) - Date.now();
       sessionId.current = pass.sessionId;
       let joined = false;
       const next = new Room({ dynacast: true, stopLocalTrackOnUnpublish: false });
@@ -142,15 +181,17 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
         .on(RoomEvent.Reconnecting, () => setConnection("reconnecting"))
         .on(RoomEvent.Reconnected, () => { setConnection("connected"); interviewer(); })
         .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
-          if (participant.isLocal) setConnection(quality === ConnectionQuality.Poor ? "weak" : quality === ConnectionQuality.Lost ? "lost"
+          if (!participant.isLocal) return;
+          setConnection(quality === ConnectionQuality.Poor ? "weak" : quality === ConnectionQuality.Lost ? "lost"
             : quality === ConnectionQuality.Unknown ? "connected" : "good");
+          if (quality !== ConnectionQuality.Unknown) adaptVideo(next, quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost);
         })
         .on(RoomEvent.Disconnected, reason => {
           // A first connection that fails is not a drop: connect() below reports it with its error.
           if (stale() || !joined) return;
           release(); setConfirm(false);
-          setPhase(reason === DisconnectReason.DUPLICATE_IDENTITY ? "elsewhere"
-            : reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.PARTICIPANT_REMOVED ? "over" : "dropped");
+          if (reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.PARTICIPANT_REMOVED) void closed();
+          else setPhase(reason === DisconnectReason.DUPLICATE_IDENTITY ? "elsewhere" : "dropped");
         });
       // Captions are the interviewer's own words only.
       next.registerTextStreamHandler("lk.transcription", async (reader, { identity }) => {
@@ -167,7 +208,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
       }
       interviewer();
       setSoundBlocked(!next.canPlaybackAudio);
-      setClock({ endAt: Date.parse(pass.endAtUtc), offset: Date.parse(pass.serverNowUtc) - Date.now(), duration: pass.durationSeconds, minutes: pass.sectionMinutes });
+      setClock({ endAt: Date.parse(pass.endAtUtc), offset, duration: pass.durationSeconds, minutes: pass.sectionMinutes });
       setPhase("live");
     } catch (error) {
       if (!stale()) fail(error);
@@ -180,8 +221,10 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     stopDevices();
     attempt.current++;
     setPhase("leaving"); setClock(null);
+    sessionStorage.setItem(leaving, sessionId.current);
     try {
       await request({ action: "leave", token, sessionId: sessionId.current });
+      sessionStorage.removeItem(leaving);
       release(); setPhase("left");
     } catch (error) {
       release();
@@ -194,12 +237,15 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     const microphone = room.current?.localParticipant.getTrackPublication(Track.Source.Microphone);
     if (!microphone) return;
     await (muted ? microphone.unmute() : microphone.mute());
-    setMuted(!muted);
+    setMuted(!muted); setNotice("");
   }
   // The interviewer listens for these on the "interview.control" topic.
-  function signal(type: "repeat" | "moment") {
-    void room.current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type })), { reliable: true, topic: "interview.control" });
-    setNotice(type === "repeat" ? "You asked for the question again." : "You asked for a moment. Take your time.");
+  async function signal(type: "repeat" | "moment") {
+    setNotice("");
+    try {
+      await room.current?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({ type })), { reliable: true, topic: "interview.control" });
+      setNotice(type === "repeat" ? "You asked for the question again." : "You asked for a moment. Take your time.");
+    } catch { setNotice("The interviewer did not get your request. Try again."); }
   }
 
   useEffect(() => {
@@ -219,7 +265,9 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     window.addEventListener("offline", offline); window.addEventListener("online", reconnect);
     window.addEventListener("pagehide", hide); window.addEventListener("pageshow", show);
     window.addEventListener("focus", recheck);
-    void join();
+    const unfinished = sessionStorage.getItem(leaving);
+    if (unfinished) { sessionId.current = unfinished; void end(); }
+    else void join();
     return () => {
       window.removeEventListener("offline", offline); window.removeEventListener("online", reconnect);
       window.removeEventListener("pagehide", hide); window.removeEventListener("pageshow", show);
@@ -250,7 +298,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
   const offlineAlert = !online && <p role="alert" className="mb-4 flex items-center gap-2 text-destructive"><WifiOff className="size-4 shrink-0" aria-hidden="true" />You are offline. Reconnect to the internet. The interview clock keeps running.</p>;
   const deletion = <p className="mt-3 text-muted-foreground">To delete your data, write to <a className="text-accent underline underline-offset-4" href={`mailto:${contact}?subject=Interview%20data%20deletion`}>{contact}</a>.</p>;
 
-  if (phase !== "live") return <main className="mx-auto max-w-[760px] px-6 py-12">
+  const waiting = phase !== "live" && <main className="mx-auto max-w-[760px] px-6 py-12">
     {offlineAlert}
     {(phase === "joining" || phase === "preparing" || phase === "leaving") && <>
       <h1>{phase === "leaving" ? "Ending your interview" : "Joining your interview"}</h1>
@@ -270,9 +318,10 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     {phase === "over" && <><h1>This interview has ended</h1><p className="text-muted-foreground">Thank you. Your camera and microphone are off.</p>{deletion}</>}
   </main>;
 
+  const reachable = !!agent && connection !== "reconnecting" && connection !== "lost";
   const duration = clock?.duration ?? 0;
   let sectionStart = 0;
-  return <>
+  const live = phase === "live" && <>
     <h1 className="sr-only">Live interview</h1>
     {header && createPortal(<>
       <p role="timer" aria-label="Interview time" className="font-mono text-sm"><span>{clockText(elapsed)}</span><span className="text-muted-foreground"> / {clockText(duration)}</span></p>
@@ -296,7 +345,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     </nav>
     <main className="mx-auto flex w-full max-w-[900px] flex-col items-center px-4 pt-8 pb-4 text-center">
       {offlineAlert}
-      {!camera && <p className="mb-4 text-sm text-warning">Your camera is not available. The interview continues with audio only.</p>}
+      {camera !== "on" && <p role={camera === "dropped" ? "alert" : undefined} className="mb-4 text-sm text-warning">{camera === "missing" ? "Your camera is not available." : "Your connection is weak, so your video is off."} The interview continues with audio only.</p>}
       {soundBlocked && <Button className="mb-4" onClick={() => void room.current?.startAudio()}><Volume2 aria-hidden="true" />Turn on sound</Button>}
       <div className={`grid size-44 place-items-center rounded-full border sm:size-52 ${agent?.state === "speaking" ? "border-accent" : "border-border"}`} aria-hidden="true">
         <div className={`grid size-32 place-items-center rounded-full border sm:size-40 ${agent ? "border-accent" : "border-border"}`}>
@@ -313,15 +362,15 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
       {/* Not shadcn: shadcn has no camera preview. This shows local media only. */}
       <div className="relative mt-6 grid aspect-video w-48 place-items-center self-end overflow-hidden rounded-lg border border-border bg-muted">
         <span className="grid size-12 place-items-center rounded-full bg-background font-medium" aria-label="Your initials">{initials}</span>
-        {camera && <video ref={video} muted playsInline autoPlay aria-label="Your camera" className="absolute inset-0 size-full object-cover" />}
+        {camera === "on" && <video ref={video} muted playsInline autoPlay aria-label="Your camera" className="absolute inset-0 size-full object-cover" />}
         <span className="absolute bottom-2 left-2 rounded-md bg-background px-2 py-0.5 text-xs">You</span>
       </div>
       <div role="group" aria-label="Interview controls" className="sticky bottom-3 mt-5 grid w-full grid-cols-2 gap-2 rounded-lg border border-border bg-card p-2 shadow-lg sm:flex sm:w-auto sm:flex-wrap sm:justify-center">
         {/* Inside the toolbar so that it cannot be hidden behind it on a short screen. */}
-        <p role="status" className="col-span-2 text-sm text-muted-foreground empty:-mb-2 sm:basis-full">{muted ? "Your microphone is muted." : notice}</p>
+        <p role="status" className="col-span-2 text-sm text-muted-foreground empty:-mb-2 sm:basis-full">{notice || (muted ? "Your microphone is muted." : "")}</p>
         <Button variant="secondary" className={control} onClick={() => void toggleMute()}>{muted ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}{muted ? "Unmute" : "Mute"}</Button>
-        <Button variant="secondary" className={control} disabled={!agent} onClick={() => signal("repeat")}><Repeat2 aria-hidden="true" />Repeat the question</Button>
-        <Button variant="secondary" className={control} disabled={!agent} onClick={() => signal("moment")}><Pause aria-hidden="true" />I need a moment</Button>
+        <Button variant="secondary" className={control} disabled={!reachable} onClick={() => void signal("repeat")}><Repeat2 aria-hidden="true" />Repeat the question</Button>
+        <Button variant="secondary" className={control} disabled={!reachable} onClick={() => void signal("moment")}><Pause aria-hidden="true" />I need a moment</Button>
         <Dialog open={confirm} onOpenChange={setConfirm}>
           <DialogTrigger asChild><Button variant="secondary" className={`${control} text-destructive`}><PhoneOff aria-hidden="true" />End interview</Button></DialogTrigger>
           <DialogContent>
@@ -335,6 +384,7 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
         </Dialog>
       </div>
     </main>
-    <div ref={speakers} />
   </>;
+  // The speakers stay mounted: the interviewer's audio can arrive while this browser is still joining.
+  return <>{waiting}{live}<div ref={speakers} /></>;
 }

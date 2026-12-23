@@ -71,7 +71,9 @@ export async function createEnvironment() {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: resolve(home, '.config'),
     DATABASE_URL: url.href, AUTH_URL: "http://127.0.0.1:3000",
     AUTH_SECRET: randomUUID() + randomUUID(), OWNER_PASSWORD_HASH: await hash(ownerPassword),
-    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test',
+    // Checked at start-up. Tests that open rooms point these at their own LiveKit server.
+    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
   try {

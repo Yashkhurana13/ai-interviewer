@@ -32,7 +32,8 @@ try {
     AUTH_URL: 'http://localhost:3000', AUTH_SECRET: randomUUID() + randomUUID(),
     OWNER_PASSWORD_HASH: await hash(randomUUID()),
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
-    OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+    OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test',
+    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'build-check', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
   await run('uv', ['sync', '--frozen', '--directory', 'apps/agent'], env);
   await run('uv', ['run', '--frozen', '--directory', 'apps/agent', 'pytest'], env);
   await run(npm, ['run', 'build'], env);

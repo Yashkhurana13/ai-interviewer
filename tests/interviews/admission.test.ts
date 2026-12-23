@@ -122,6 +122,48 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     assert.ok(exp - nbf <= 600);
     assert.equal(one.url, livekit.env.LIVEKIT_URL);
 
+    // A room that LiveKit lost (a restart), or one with no call for the interviewer, is opened again
+    // for the same interview and deadline, with a new agent token.
+    const room = `int-${first.sessionId}`;
+    let token = dispatch.agentToken as string;
+    for (const lose of [() => livekit.rooms.deleteRoom(room), async () => livekit.dispatches.deleteDispatch((await dispatches(first.sessionId))[0].id, room)]) {
+      await lose();
+      const back = await join(first);
+      assert.equal(back.status, 200, await back.clone().text());
+      assert.equal((await back.json()).data.endAtUtc, one.endAtUtc);
+      assert.equal(await rooms(first.sessionId), 1);
+      const [fresh, extra] = await dispatches(first.sessionId);
+      assert.equal(extra, undefined);
+      const sentAgain = JSON.parse(fresh.metadata);
+      assert.notEqual(sentAgain.agentToken, token);
+      token = sentAgain.agentToken;
+      assert.equal(sentAgain.endAt, one.endAtUtc);
+      assert.equal((await interviews(first.sessionId))[0].agentTokenHash, createHash('sha256').update(token).digest('hex'));
+    }
+
+    // LiveKit out of reach is not a lost room, and nothing may look finished while the room is open.
+    await fixture.restart({ ...livekit.env, LIVEKIT_URL: 'ws://127.0.0.1:9' });
+    const unreachable = await join(first);
+    assert.equal(unreachable.status, 502);
+    assert.equal((await call({ action: 'leave', token: first.token, sessionId: first.sessionId }, first.cookie)).status, 502);
+    assert.equal((await session(first.sessionId)).status, 'In progress');
+    const withdraw = () => consent(first, { action: 'refuse', sessionId: first.sessionId });
+    const unclosed = await withdraw();
+    assert.equal(unclosed.status, 502);
+    assert.match((await unclosed.json()).error.message, /choice is saved.*again/);
+    await fixture.restart(livekit.env);
+    assert.equal((await interviews(first.sessionId))[0].agentTokenHash, createHash('sha256').update(token).digest('hex'));
+
+    // Withdrawn consent closes the room at once, so the pass already issued opens nothing.
+    assert.equal(await rooms(first.sessionId), 1);
+    assert.equal((await withdraw()).status, 200);
+    assert.equal(await rooms(first.sessionId), 0);
+    assert.equal((await join(first)).status, 403);
+    assert.equal(await rooms(first.sessionId), 0);
+    assert.equal((await consent(first, { action: 'accept', sessionId: first.sessionId, version: disclosure.version, recording: true, processing: true })).status, 200);
+    assert.equal((await join(first)).status, 200);
+    assert.equal(await rooms(first.sessionId), 1);
+
     // Stopping ends the session for good and closes the empty room.
     const stranger = await fixture.upload();
     assert.equal((await call({ action: 'leave', token: first.token, sessionId: first.sessionId }, stranger.cookie)).status, 403);
