@@ -191,7 +191,7 @@
   },
   "round": 3,
   "stacked_on": "PROTO/T10",
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T17:41:50.979389+00:00",
@@ -240,12 +240,23 @@
       "at": "2026-12-23T21:30:50.511398+00:00",
       "round": 3,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-23T21:31:11.065337+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-23T21:30:50.511398+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/components/live-room.tsx",
-    "wait_id": "2ee08da0-f44b-4216-9f5f-1c865158e3b1"
+    "reason": "The owner told the coordinator to decide and finish the project; one more round to keep room closure pending until LiveKit confirms deletion",
+    "wait_id": "2ee08da0-f44b-4216-9f5f-1c865158e3b1",
+    "worker_round": 3
   },
   "stuck": {
     "close": "9ff5619a-4f24-4b03-8bb4-4f4894c12b49",
@@ -257,8 +268,9 @@
   },
   "tool": "claude",
   "touch_ids": [
+    "6fb860f42c0ab363538bbfde",
     "d9b7bfe8e3534eaa1fc06c30"
   ],
-  "touches": 1,
+  "touches": 2,
   "worker": "claude"
 }
