@@ -13,6 +13,7 @@ import { stitchJob, type StitchResult } from "./recording.contract";
 type Tx = Prisma.TransactionClient;
 type Room = { organisationId: string; sessionId: string; roomName: string };
 const candidatePrefix = "cand-";
+const connectionId = /^[A-Za-z0-9_]{1,64}$/;
 // Egress closes a file a few seconds after the candidate leaves.
 const stitchDelaySeconds = 30;
 // Long enough to download, join and upload one interview on the runner.
@@ -46,11 +47,13 @@ export async function handleRoomEvent(event: RoomEvent) {
     const session = await lockInterviewSession(room.organisationId, room.sessionId, tx);
     // Recording needs the same consent as joining. A withdrawal closes the room anyway.
     if (!session || !hasCurrentConsent(session.consent)) return;
-    // If an earlier try started an egress and then failed to save it, use that one: never two files of one connection.
-    const known = await listRoomRecordings(room.roomName);
-    const number = Math.max(known.length, await tx.recordingSegment.count({ where: { sessionId: room.sessionId } })) + 1;
-    await saveSegment(tx, room, known.find(item => item.state === "recording")
-      ?? await startCandidateRecording(room.roomName, event.identity, `${folder(room.sessionId)}seg-${number}.mp4`));
+    // LiveKit gives every connection its own id, and the file is named after it. A rejoin is a new
+    // connection and gets a new file, even while the file of the one before is still being closed.
+    if (!event.connectionId || !connectionId.test(event.connectionId)) return;
+    const objectKey = `${folder(room.sessionId)}seg-${event.connectionId}.mp4`;
+    // If an earlier try started this connection's egress and then failed to save it, use that one.
+    const started = (await listRoomRecordings(room.roomName)).find(item => item.objectKey === objectKey && item.state !== "failed");
+    await saveSegment(tx, room, started ?? await startCandidateRecording(room.roomName, event.identity, objectKey));
   }, { timeout: 20_000 });
 }
 
@@ -101,8 +104,11 @@ export async function saveStitchResult(tx: Tx, payload: unknown, result: StitchR
 
 // The daily sweep. A storage failure keeps the row, so the next sweep still knows the file.
 export async function expireRecordings(cutoff: Date, tx: Tx) {
-  for (const segment of await tx.recordingSegment.findMany({ where: { createdAtUtc: { lte: cutoff } }, select: { id: true, objectKey: true } })) {
+  for (const segment of await tx.recordingSegment.findMany({ where: { createdAtUtc: { lte: cutoff } }, select: { id: true, objectKey: true, sessionId: true } })) {
     await deletePrivateObject(segment.objectKey);
+    // The worker may have uploaded the joined file without its result reaching us, so no row names it.
+    // Its key is fixed per interview: delete it with the segments.
+    await deletePrivateObject(joinedKey(segment.sessionId));
     await tx.recordingSegment.delete({ where: { id: segment.id } });
   }
   for (const recording of await tx.recording.findMany({ where: { createdAtUtc: { lte: cutoff } }, select: { id: true, objectKey: true } })) {

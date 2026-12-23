@@ -59,7 +59,7 @@ export async function interviewRoomPass(room: string, identity: string, secondsL
 // One recording file of one candidate connection, as LiveKit Egress reports it.
 export type RoomRecording = { egressId: string; state: "recording" | "ended" | "failed"; objectKey: string;
   startedAt?: Date; endedAt?: Date; sizeBytes?: bigint };
-export type RoomEvent = { id: string; name: string; room?: string; identity?: string; recording?: RoomRecording };
+export type RoomEvent = { id: string; name: string; room?: string; identity?: string; connectionId?: string; recording?: RoomRecording };
 
 const nanosecondsPerMillisecond = BigInt(1_000_000);
 const time = (nanoseconds: bigint) => nanoseconds > 0 ? new Date(Number(nanoseconds / nanosecondsPerMillisecond)) : undefined;
@@ -78,7 +78,8 @@ function recordingFacts(info: EgressInfo): RoomRecording | undefined {
 // so no storage key travels in a request or reaches the web logs.
 export async function startCandidateRecording(room: string, identity: string, objectKey: string): Promise<RoomRecording> {
   const info = await call((_rooms, _dispatches, egress) =>
-    egress.startParticipantEgress(room, identity, { file: new EncodedFileOutput({ filepath: objectKey }) }));
+    // No manifest: it would be a second file per connection that nothing else knows to delete.
+    egress.startParticipantEgress(room, identity, { file: new EncodedFileOutput({ filepath: objectKey, disableManifest: true }) }));
   return { egressId: info.egressId, state: "recording", objectKey };
 }
 
@@ -93,6 +94,6 @@ export async function readRoomEvent(body: string, authorization: string | undefi
   try {
     const event = await new WebhookReceiver(key, secret).receive(body, authorization);
     return { id: event.id, name: event.event, room: event.room?.name || event.egressInfo?.roomName,
-      identity: event.participant?.identity, recording: event.egressInfo && recordingFacts(event.egressInfo) };
+      identity: event.participant?.identity, connectionId: event.participant?.sid, recording: event.egressInfo && recordingFacts(event.egressInfo) };
   } catch { return undefined; }
 }

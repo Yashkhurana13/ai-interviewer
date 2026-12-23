@@ -138,7 +138,7 @@ Postgres. Wider checks run in pull request CI.
 ## Recordings
 
 Each candidate connection is recorded to its own file in the private bucket, at
-`rec/<session id>/seg-<n>.mp4`. LiveKit Egress writes the files; the web app only names the path.
+`rec/<session id>/seg-<connection id>.mp4`. LiveKit Egress writes the files; the web app only names the path.
 Start the local services with `docker compose up -d redis livekit egress`. Egress needs Linux host
 networking to reach LiveKit's local media ports. Its storage keys are in `ops/egress.yaml`.
 

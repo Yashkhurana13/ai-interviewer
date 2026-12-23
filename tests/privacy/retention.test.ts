@@ -66,5 +66,21 @@ test('daily retention removes old resumes and plan text while keeping younger da
     for (const Key of oldRecording) await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key })));
     for (const Key of youngRecording) await f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key }));
     assert.equal((await f.job('retention_sweep', recovered)).status, 200);
+
+    // A later sweep finds no resume to delete, so the storage failure is in the recording delete itself:
+    // the rows must stay as the only pointers to the files, and the retry must delete files and rows.
+    for (const table of ['RecordingSegment', 'Recording'])
+      await f.database.query(`UPDATE recordings."${table}" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [young.sessionId]);
+    await f.database.query(`UPDATE jobs."Job" SET "idempotencyKey"='previous:'||id WHERE type='retention_sweep' AND "idempotencyKey" NOT LIKE 'previous:%'`);
+    const later = await f.claim('retention_sweep');
+    await f.restart({ S3_SECRET_ACCESS_KEY: 'wrong-secret' });
+    assert.equal((await f.job('retention_sweep', later)).status, 503);
+    assert.equal(await recordingRows(young.sessionId), 2);
+    assert.equal((await f.job('fail', later)).status, 200);
+    await f.database.query('UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE id=$1', [later.id]);
+    await f.restart();
+    assert.equal((await f.job('retention_sweep', await f.claim('retention_sweep'))).status, 200);
+    assert.equal(await recordingRows(young.sessionId), 0);
+    for (const Key of youngRecording) await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key })));
   } finally { await f.stop(); }
 });
