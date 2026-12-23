@@ -1,6 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import type { z } from "zod";
+import type { Prisma } from "@/generated/prisma/client";
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
+import { enqueue } from "@/server/jobs/service";
 import { requireCandidateAccess } from "@/server/candidates/candidate-access.service";
 import { hasCurrentConsent, refuseConsent, requireCapturePermission } from "@/server/candidates/consent.service";
 import { lockInterviewSession, markInterviewLeft, markInterviewStarted } from "@/server/candidates/interview-session.service";
@@ -8,6 +11,7 @@ import { readApprovedRubric, readInterviewPlan } from "@/server/plans/interview-
 import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, openInterviewRoom } from "@/server/providers/livekit.provider";
 import { readPlanningRole } from "@/server/roles/service";
 import { interviewDispatch, sha256 } from "./dispatch";
+import { closeRoomJob } from "./interview.contract";
 
 const refused = (message: string, status: number) => new AccessError("ACCESS_DENIED", message, status);
 const ended = () => refused("This interview has ended. Ask the person who invited you for a new link.", 410);
@@ -74,14 +78,37 @@ export async function leaveInterview(token: string, browserSecret: string | unde
   return { left: true };
 }
 
-// Withdrawn consent closes the room itself: LiveKit cannot revoke a pass, but no pass opens a
-// deleted room. A join in progress holds the row lock, so the refusal waits and then sees its room.
+// LiveKit cannot revoke a pass, but no pass opens a deleted room. The job that closes it commits
+// with the refusal, so it is retried even if LiveKit is out of reach or this process stops.
 export async function withdrawConsent(token: string, browserSecret: string | undefined, id: string) {
-  const result = await refuseConsent(token, browserSecret, id);
-  const { session: { organisationId, id: sessionId } } = await requireCandidateAccess(token, browserSecret, id);
-  const interview = await database().interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
-  if (interview) await closeInterviewRoom(interview.roomName).catch(() => {
-    throw refused("Your choice is saved, but we could not close the interview room. Choose “I do not agree” again.", 502);
+  let roomName: string | undefined;
+  const result = await refuseConsent(token, browserSecret, id, async (tx, { organisationId, id: sessionId }) => {
+    // The refusal waited for any join in progress, so this sees the room that join made.
+    const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
+    if (!interview) return;
+    roomName = interview.roomName;
+    await enqueueRoomClose({ organisationId, sessionId }, new Date(), tx);
   });
+  // Close at once when possible. A failure is logged by the provider and left to the job.
+  if (roomName) await closeInterviewRoom(roomName).catch(() => {});
   return result;
+}
+
+async function enqueueRoomClose(payload: z.infer<typeof closeRoomJob>, dueAtUtc: Date, tx: Prisma.TransactionClient) {
+  await enqueue({ type: "close_room", idempotencyKey: `close_room:${randomUUID()}`, payload, dueAtUtc }, tx);
+}
+
+// The close_room job. It tries again each minute until the interview's end, when every pass has expired.
+export async function closeWithdrawnRoom(tx: Prisma.TransactionClient, payload: unknown) {
+  const { organisationId, sessionId } = closeRoomJob.parse(payload);
+  const current = await lockInterviewSession(organisationId, sessionId, tx);
+  // Consent given again since: the room is wanted.
+  if (hasCurrentConsent(current?.consent ?? null)) return;
+  const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
+  if (!interview) return;
+  try { await closeInterviewRoom(interview.roomName); }
+  catch (error) {
+    if (interview.endAtUtc <= new Date()) throw error;
+    await enqueueRoomClose({ organisationId, sessionId }, new Date(Date.now() + 60_000), tx);
+  }
 }

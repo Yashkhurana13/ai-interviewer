@@ -159,7 +159,8 @@ test('Build now interview room joins once, dispatches the interviewer and stops 
 
     await end.press('Enter');
     const before = (await stoppedTracks(page)).length;
-    await dialog.getByRole('button', { name: 'End interview', exact: true }).press('Enter');
+    await tabTo(page, dialog.getByRole('button', { name: 'End interview', exact: true }));
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'You ended the interview', exact: true })).toBeVisible();
     await expect.poll(async () => (await stoppedTracks(page)).slice(before).sort()).toEqual(['audio:ended', 'video:ended']);
     await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
@@ -237,7 +238,7 @@ test('Build now interview room keeps working on a slow or weak connection and af
     const page = await candidate.newPage();
     // The signal connection is real. The test only makes it slow or broken, and says what
     // LiveKit would say about the candidate's connection.
-    const signal = { delay: 6000, down: false, socket: undefined as WebSocketRoute | undefined };
+    const signal = { delay: 6000, down: false, poorFromStart: false, socket: undefined as WebSocketRoute | undefined };
     await page.routeWebSocket(/\/rtc/, async socket => {
       if (signal.down) return void socket.close();
       // A slow network, not a wait for a condition.
@@ -245,15 +246,17 @@ test('Build now interview room keeps working on a slow or weak connection and af
       signal.socket = socket;
       const server = socket.connectToServer();
       server.onMessage(message => {
-        if (typeof message !== 'string' && SignalResponse.fromBinary(message).message.case === 'connectionQuality') return;
+        const said = typeof message === 'string' ? undefined : SignalResponse.fromBinary(message).message;
+        if (said?.case === 'connectionQuality') return;
         socket.send(message);
+        // A weak line, reported as soon as the room is joined: before any camera is published.
+        if (said?.case === 'join' && signal.poorFromStart) socket.send(report(said.value.participant!.sid, ConnectionQuality.POOR));
       });
     });
-    const quality = async (value: ConnectionQuality) => {
-      const participantSid = (await livekit.rooms.listParticipants(room)).find(item => item.identity === `cand-${candidateId}`)!.sid;
-      signal.socket!.send(Buffer.from(new SignalResponse({ message: { case: 'connectionQuality',
-        value: { updates: [{ participantSid, quality: value, score: 1 }] } } }).toBinary()));
-    };
+    const report = (participantSid: string, value: ConnectionQuality) => Buffer.from(new SignalResponse({ message: { case: 'connectionQuality',
+      value: { updates: [{ participantSid, quality: value, score: 1 }] } } }).toBinary());
+    const quality = async (value: ConnectionQuality) => signal.socket!.send(
+      report((await livekit.rooms.listParticipants(room)).find(item => item.identity === `cand-${candidateId}`)!.sid, value));
     await page.goto(url + '/room');
     const waiting = page.getByRole('status').filter({ hasText: 'Waiting for the interviewer to join' });
     await expect(waiting).toBeVisible({ timeout: 60_000 });
@@ -317,13 +320,56 @@ test('Build now interview room keeps working on a slow or weak connection and af
     signal.down = false;
     await expect(repeat).toBeEnabled({ timeout: 60_000 });
 
+    // A dropped signal alone, with the media still up, is a reconnect too.
+    signal.down = true;
+    await signal.socket!.close();
+    await expect(page.getByText('Reconnecting…', { exact: true })).toBeVisible();
+    await expect(repeat).toBeDisabled();
+    await expect(moment).toBeDisabled();
+    signal.down = false;
+    await expect(repeat).toBeEnabled({ timeout: 60_000 });
+
+    // Poor quality that arrives before the camera is published still ends in audio only.
+    signal.poorFromStart = true;
+    await page.reload();
+    await expect(page.getByRole('alert').filter({ hasText: 'your video is off' })).toBeVisible({ timeout: 40_000 });
+    await expect(page.getByText('Connection weak', { exact: true })).toBeVisible();
+    signal.poorFromStart = false;
+    await page.reload();
+    await expect(camera).toBeVisible();
+
+    // One failed permission check does not end the call. A check that keeps failing stops capture.
+    let failures = 1, checks = 0;
+    await page.route('**/api/v1/candidate/consent?**', route => {
+      checks++;
+      return failures-- > 0 ? route.fulfill({ status: 503 }) : route.continue();
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect.poll(() => checks).toBe(2);
+    await expect(repeat).toBeEnabled();
+    failures = Infinity;
+    const stops = (await stoppedTracks(page)).length;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    const unconfirmed = page.getByRole('alert').filter({ hasText: 'We could not check your permission' });
+    await expect(unconfirmed).toBeVisible();
+    await expect.poll(async () => (await stoppedTracks(page)).slice(stops).sort()).toEqual(['audio:ended', 'video:ended']);
+    await expect.poll(async () => (await livekit.rooms.listParticipants(room)).map(item => item.identity)).toEqual(['agent-stand-in']);
+    const capturedUnconfirmed = media.length;
+    await page.getByRole('button', { name: 'Try again', exact: true }).press('Enter');
+    await expect(unconfirmed).toBeVisible();
+    expect(media.length).toBe(capturedUnconfirmed);
+    failures = 0;
+    await page.getByRole('button', { name: 'Try again', exact: true }).press('Enter');
+    await expect(repeat).toBeEnabled();
+
     // A stop that fails can still be finished after a reload, with the devices off.
     let fail = true;
     await page.route('**/api/v1/candidate/session', route => fail && route.request().postDataJSON().action === 'leave'
       ? route.fulfill({ status: 502, json: { success: false, data: null, error: { message: 'We could not reach the interview room. Try again in a moment.' } } })
       : route.continue());
     await page.getByRole('button', { name: 'End interview', exact: true }).press('Enter');
-    await page.getByRole('dialog').getByRole('button', { name: 'End interview', exact: true }).press('Enter');
+    await tabTo(page, page.getByRole('dialog').getByRole('button', { name: 'End interview', exact: true }));
+    await page.keyboard.press('Enter');
     const unfinished = page.getByRole('heading', { name: 'We could not end your interview', exact: true });
     await expect(unfinished).toBeVisible();
     const captured = media.length;

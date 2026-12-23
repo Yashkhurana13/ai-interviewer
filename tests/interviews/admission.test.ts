@@ -148,10 +148,28 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     assert.equal((await call({ action: 'leave', token: first.token, sessionId: first.sessionId }, first.cookie)).status, 502);
     assert.equal((await session(first.sessionId)).status, 'In progress');
     const withdraw = () => consent(first, { action: 'refuse', sessionId: first.sessionId });
-    const unclosed = await withdraw();
-    assert.equal(unclosed.status, 502);
-    assert.match((await unclosed.json()).error.message, /choice is saved.*again/);
+    const accept = async () => assert.equal((await consent(first, { action: 'accept', sessionId: first.sessionId, version: disclosure.version, recording: true, processing: true })).status, 200);
+    const closeJobs = () => query(`SELECT "jobStatus", "dueAtUtc" > now() AS later FROM jobs."Job" WHERE type='close_room' AND "jobStatus"<>'completed'`);
+    const closeRoom = async () => {
+      await query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type='close_room' AND "jobStatus"='pending'`);
+      const response = await fixture!.job('close_room', await fixture!.claim('close_room'));
+      assert.equal(response.status, 200, await response.clone().text());
+    };
+
+    // Contract change: a withdrawal LiveKit cannot take is accepted, not refused with 502, and the
+    // server keeps closing the room itself. Nothing depends on the candidate choosing again.
+    assert.equal((await withdraw()).status, 200);
+    assert.deepEqual(await closeJobs(), [{ jobStatus: 'pending', later: false }]);
+    await closeRoom();
+    assert.deepEqual(await closeJobs(), [{ jobStatus: 'pending', later: true }], 'still out of reach: tried again later');
     await fixture.restart(livekit.env);
+    assert.equal(await rooms(first.sessionId), 1);
+    await closeRoom();
+    assert.equal(await rooms(first.sessionId), 0);
+    assert.deepEqual(await closeJobs(), []);
+    await accept();
+    assert.equal((await join(first)).status, 200);
+    token = JSON.parse((await dispatches(first.sessionId))[0].metadata).agentToken;
     assert.equal((await interviews(first.sessionId))[0].agentTokenHash, createHash('sha256').update(token).digest('hex'));
 
     // Withdrawn consent closes the room at once, so the pass already issued opens nothing.
@@ -160,8 +178,10 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     assert.equal(await rooms(first.sessionId), 0);
     assert.equal((await join(first)).status, 403);
     assert.equal(await rooms(first.sessionId), 0);
-    assert.equal((await consent(first, { action: 'accept', sessionId: first.sessionId, version: disclosure.version, recording: true, processing: true })).status, 200);
+    await accept();
     assert.equal((await join(first)).status, 200);
+    // The job left by that withdrawal must not close the room the candidate is back in.
+    await closeRoom();
     assert.equal(await rooms(first.sessionId), 1);
 
     // Stopping ends the session for good and closes the empty room.

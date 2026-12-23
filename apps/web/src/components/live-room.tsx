@@ -130,6 +130,13 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     if (run === attempt.current) setPhase("over");
   }
 
+  function connectionQuality(current: Room, quality: ConnectionQuality) {
+    if (quality === ConnectionQuality.Unknown) return setConnection("connected");
+    const weak = quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost;
+    setConnection(quality === ConnectionQuality.Poor ? "weak" : weak ? "lost" : "good");
+    adaptVideo(current, weak);
+  }
+
   async function join() {
     release();
     const run = attempt.current, stale = () => run !== attempt.current;
@@ -178,13 +185,12 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
         .on(RoomEvent.TrackSubscribed, track => { if (track.kind === Track.Kind.Audio) speakers.current?.append(track.attach()); })
         .on(RoomEvent.TrackUnsubscribed, track => { track.detach().forEach(element => element.remove()); })
         .on(RoomEvent.AudioPlaybackStatusChanged, () => setSoundBlocked(!next.canPlaybackAudio))
+        // A dropped signal alone has its own event; neither kind can send the candidate's requests.
+        .on(RoomEvent.SignalReconnecting, () => setConnection("reconnecting"))
         .on(RoomEvent.Reconnecting, () => setConnection("reconnecting"))
         .on(RoomEvent.Reconnected, () => { setConnection("connected"); interviewer(); })
         .on(RoomEvent.ConnectionQualityChanged, (quality, participant) => {
-          if (!participant.isLocal) return;
-          setConnection(quality === ConnectionQuality.Poor ? "weak" : quality === ConnectionQuality.Lost ? "lost"
-            : quality === ConnectionQuality.Unknown ? "connected" : "good");
-          if (quality !== ConnectionQuality.Unknown) adaptVideo(next, quality === ConnectionQuality.Poor || quality === ConnectionQuality.Lost);
+          if (participant.isLocal) connectionQuality(next, quality);
         })
         .on(RoomEvent.Disconnected, reason => {
           // A first connection that fails is not a drop: connect() below reports it with its error.
@@ -206,6 +212,8 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
         await next.localParticipant.publishTrack(track, { source: track.kind === "audio" ? Track.Source.Microphone : Track.Source.Camera });
         if (stale()) return;
       }
+      // Quality is reported only when it changes: a report from before the camera was published counts now.
+      if (next.localParticipant.connectionQuality !== ConnectionQuality.Unknown) connectionQuality(next, next.localParticipant.connectionQuality);
       interviewer();
       setSoundBlocked(!next.canPlaybackAudio);
       setClock({ endAt: Date.parse(pass.endAtUtc), offset, duration: pass.durationSeconds, minutes: pass.sectionMinutes });
@@ -254,12 +262,18 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     const offline = () => setOnline(false), reconnect = () => setOnline(true);
     const hide = () => release();
     const show = (event: PageTransitionEvent) => { if (event.persisted) setPhase("dropped"); };
-    // Checked while in the room. Only a clear refusal ends the call; a network fault does not.
+    // Checked while in the room. Capture stops on a refusal, and also when permission cannot be
+    // confirmed twice in a row: one blip does not end a call, silence about consent does.
     const recheck = async () => {
       const current = room.current;
-      if (!current) return;
-      try { await checkConsent(token); }
-      catch (error) { if (current === room.current && withdrawn(error)) fail(error); }
+      for (let tries = 0; current && current === room.current; tries++) {
+        try { return await checkConsent(token); }
+        catch (error) {
+          if (current !== room.current) return;
+          if (withdrawn(error) || tries > 0) return fail(error);
+          await pause(3000);
+        }
+      }
     };
     const consent = setInterval(() => void recheck(), 15_000);
     window.addEventListener("offline", offline); window.addEventListener("online", reconnect);
