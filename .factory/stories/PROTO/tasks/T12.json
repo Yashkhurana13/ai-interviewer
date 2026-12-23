@@ -9,7 +9,7 @@
       "gain": 5,
       "harm": 4,
       "line": 105,
-      "outcome": "open",
+      "outcome": "fixed in round 4",
       "reason": "",
       "round": 1,
       "security": true,
@@ -101,33 +101,19 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "3e0391fbd4fe45f0c9d6fbed2cbf4c5783280eea13535f6f8e12ccd0a46cf212",
-    "changed": "6e7d2aa8b1fce3dfcca27f4e90f12a02bc1711f96167eedff723b3b63284687d",
-    "commit": "9dce343e60ef8e601ecab1449636b418efdb0eb6",
+    "branch_diff": "9cae53e295a7b064264b94edf880783ec7cf0086d413a2401d5b37c7421e5ffd",
+    "changed": "06c2875cd677f75521be680579f8a8de5aeeea37fd850564c784b653ea881aff",
+    "commit": "c45a28fd33e596bf3b65ca63cd6d4b96367de740",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 1, Harm 4\nRaise: Not done\nCase: rare - the worker uploads a joined MP4, loses its result callback, and a retry saves a segments-only fallback.\nThe new guard treats any Recording row for the session as a reference to the joined MP4. A fallback row that points only to the segments can therefore prevent cleanup of the unreferenced MP4. Once the segment rows are gone, the recording sweep uses the fallback row's own object key and has no pointer to the orphan. Match the joined object key in the guard. The new test covers an orphan with no Recording row, so it misses this case.",
-        "file": "apps/web/src/server/recordings/recording.service.ts",
-        "gain": 3,
-        "harm": 4,
-        "line": 111,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
-        "work": 1
-      }
-    ],
-    "id": "78aa057a-1116-47b1-9241-f38032cff0bc",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "9d8633d5-74e0-41b3-afe5-9c0d32feb25a",
     "last_finding_number": 7,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 4,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -188,6 +174,10 @@
       "at": "2026-12-23T22:59:57.106891+00:00",
       "round": 4,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T23:03:49.850217+00:00",
+      "step": "review"
     }
   ],
   "stop": {
