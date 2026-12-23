@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-23T22:24:00.558897+00:00",
   "branch": "task/PROTO-T12",
-  "human_touches": 2,
+  "human_touches": 3,
   "known": [
     {
       "area": "apps/web/src/server/recordings/recording.service.ts",
@@ -100,8 +100,8 @@
       "gain": 5,
       "harm": 4,
       "line": 78,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
       "round": 5,
       "security": false,
       "title": "Preserve uploaded segments when LiveKit cannot confirm completion",
@@ -113,8 +113,8 @@
       "gain": 4,
       "harm": 4,
       "line": 56,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
       "round": 5,
       "security": false,
       "title": "A retried join webhook can record the replacement connection twice",
@@ -126,8 +126,8 @@
       "gain": 3,
       "harm": 4,
       "line": 108,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
       "round": 5,
       "security": false,
       "title": "Keep fallback segments through the interview's retention deadline",
@@ -162,6 +162,7 @@
       {
         "body": "Gain 5, Work 3, Harm 4\nRaise: Data loss\nCase: normal use - a recording upload succeeds during an interruption, and the stitch worker later reconciles the room.\nLiveKit Egress 1.14.1 can upload playable media and still report `EGRESS_FAILED` when its room connection cannot recover. `livekit.provider.ts:71` classifies that file as failed, and the stitch query excludes it. The same exclusion happens at `recording.service.ts:73` if the end webhook was lost and LiveKit's 24-hour history expired before the worker resumed. In both cases the stored segment can be missing from the joined recording, or the job can complete with no recording row if it was the only segment. Check the known private object before discarding the segment and preserve uploaded media in the fallback when a complete stitch is impossible. The reconciliation test only supplies `EGRESS_COMPLETE` results. [LiveKit Egress release notes](https://github.com/livekit/egress/releases/tag/v1.14.0) \u00b7 [LiveKit server egress history cleanup](https://github.com/livekit/livekit/blob/v1.14.1/pkg/service/redisstore.go#L451-L474)",
         "file": "apps/web/src/server/recordings/recording.service.ts",
+        "follow_up": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
         "gain": 5,
         "harm": 4,
         "line": 78,
@@ -172,6 +173,7 @@
       {
         "body": "Gain 4, Work 2, Harm 4\nRaise: Data loss\nCase: normal use - the web endpoint temporarily fails to accept the first join webhook, and the candidate reconnects before LiveKit retries it.\nThe handler names the file with the old webhook's SID but starts Egress using the candidate identity, which LiveKit resolves to the replacement connection. The replacement's own webhook uses a different key, so deduplication allows a second Egress for the same connection. The stitch plan can then include overlapping copies of the resumed media. Verify that the room's current participant SID matches the webhook SID before starting Egress. The existing rejoin test delivers the first join before the reconnect and misses this case. [LiveKit participant identity and SID](https://docs.livekit.io/intro/basics/rooms-participants-tracks/participants/) \u00b7 [LiveKit Participant Egress](https://docs.livekit.io/transport/media/ingress-egress/egress/participant/)",
         "file": "apps/web/src/server/recordings/recording.service.ts",
+        "follow_up": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
         "gain": 4,
         "harm": 4,
         "line": 56,
@@ -182,6 +184,7 @@
       {
         "body": "Gain 3, Work 2, Harm 4\nRaise: Data loss\nCase: normal use - the daily cutoff falls between the start and end of an interview whose stitch failed.\nThe sweep deletes each segment by its own creation time. For a `segments_only` recording, those segments are the only playable copy, so the sweep can permanently erase the opening portion while the fallback row remains and still describes the full recording. The existing cutoff test protects a younger joined MP4. Its `segments_only` fixture has no segment object to preserve and therefore misses this separate loss. Expire the fallback and its segment objects together using the interview's retention deadline.",
         "file": "apps/web/src/server/recordings/recording.service.ts",
+        "follow_up": "Split into follow-up fix review-findings-split-from-proto-t12-pre",
         "gain": 3,
         "harm": 4,
         "line": 108,
@@ -192,10 +195,10 @@
     ],
     "id": "7fe44f47-1265-4994-8992-ee20cb078fe7",
     "last_finding_number": 10,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 5,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -274,12 +277,26 @@
       "at": "2026-12-23T23:35:11.879594+00:00",
       "round": 5,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-23T23:35:45.999165+00:00",
+      "by": "owner",
+      "choice": "split",
+      "round": 5,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-23T23:35:11.879594+00:00",
+    "by": "owner",
+    "choice": "split",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "wait_id": "8a5db06f-176b-45a6-9b97-5abbc302fe2c"
+    "fixes": [
+      "review-findings-split-from-proto-t12-pre"
+    ],
+    "reason": "Owner delegated this call: split. The part passed review and CI before this round; these three are rarer recording edge cases that get their own fix and review, so the part does not grow past its size limit",
+    "wait_id": "8a5db06f-176b-45a6-9b97-5abbc302fe2c",
+    "worker_round": 5
   },
   "stuck": {
     "close": "818f019f-6e1a-44e1-b675-e955eb93de44",
@@ -288,10 +305,11 @@
     "round": 4
   },
   "touch_ids": [
+    "0b78b08a4247ab5e59247375",
     "278222e3654bdcf066951557",
     "69d49f1ddf4ee0d37d3c04e6"
   ],
   "touch_tracking": true,
-  "touches": 2,
+  "touches": 3,
   "worker": "claude"
 }
