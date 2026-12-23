@@ -101,9 +101,9 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d2c37489148fec891fc991a7343fe6b01efafe3f36374d79dfa6ab96eed77e4d",
-    "changed": "6c52e7d13057e74f0fb49afde3b3589f1261fb56bf6314b059ebe4c867a4db4f",
-    "commit": "9284b355b5d6fedf65640a168c6ecd32ecd9162e",
+    "branch_diff": "3e0391fbd4fe45f0c9d6fbed2cbf4c5783280eea13535f6f8e12ccd0a46cf212",
+    "changed": "6e7d2aa8b1fce3dfcca27f4e90f12a02bc1711f96167eedff723b3b63284687d",
+    "commit": "9dce343e60ef8e601ecab1449636b418efdb0eb6",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
@@ -111,22 +111,23 @@
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 4\nRaise: Not done\nCase: normal use - the daily cutoff falls between creation of the first segment and completion of the stitched recording.\nThe sweep deletes the joined MP4 as soon as any segment expires, even when the Recording row is still within its retention period. The following loop leaves that younger row in place, so it points to a permanently deleted file. The retention test ages both rows together and misses this case. Delete the derived key during segment cleanup only when no Recording row points to it, and let the recording sweep expire files with saved pointers.",
+        "body": "Gain 3, Work 1, Harm 4\nRaise: Not done\nCase: rare - the worker uploads a joined MP4, loses its result callback, and a retry saves a segments-only fallback.\nThe new guard treats any Recording row for the session as a reference to the joined MP4. A fallback row that points only to the segments can therefore prevent cleanup of the unreferenced MP4. Once the segment rows are gone, the recording sweep uses the fallback row's own object key and has no pointer to the orphan. Match the joined object key in the guard. The new test covers an orphan with no Recording row, so it misses this case.",
         "file": "apps/web/src/server/recordings/recording.service.ts",
         "gain": 3,
         "harm": 4,
         "line": 111,
         "priority": "P1",
+        "required_done_when": true,
         "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
-        "work": 2
+        "work": 1
       }
     ],
-    "id": "149a262f-0fb2-4bc6-b673-038477034ce9",
+    "id": "78aa057a-1116-47b1-9241-f38032cff0bc",
     "last_finding_number": 7,
     "status": "blocked"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -166,16 +167,21 @@
       "at": "2026-12-23T22:58:36.221893+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T22:59:24.618231+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-23T22:59:24.621072+00:00",
+      "round": 3,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-23T22:56:24.999442+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2026-12-23T22:59:24.621072+00:00",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "reason": "Owner delegated this call: one more round, because a recording deleted before its retention date is a real fault and the fix is small",
-    "wait_id": "11f69926-9669-4c9e-ad48-300256460a51",
-    "worker_round": 2
+    "wait_id": "f36c4b22-c1f2-450d-8111-e1d0b4074a57"
   },
   "stuck": {
     "close": "ab4a70a6-4cc3-4e4c-a2d9-058bf492c335",
