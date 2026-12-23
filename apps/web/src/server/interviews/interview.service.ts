@@ -8,6 +8,7 @@ import { hasCurrentConsent, refuseConsent, requireCapturePermission } from "@/se
 import { lockInterviewSession, markInterviewLeft, markInterviewStarted } from "@/server/candidates/interview-session.service";
 import { readApprovedRubric, readInterviewPlan } from "@/server/plans/interview-plan.service";
 import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, openInterviewRoom } from "@/server/providers/livekit.provider";
+import { queueRecordingStitch } from "@/server/recordings/recording.service";
 import { readPlanningRole } from "@/server/roles/service";
 import { interviewDispatch, sha256 } from "./dispatch";
 import { closeRoomJob } from "./interview.contract";
@@ -73,6 +74,8 @@ export async function leaveInterview(token: string, browserSecret: string | unde
     // The interviewer sees the room close and saves what it has.
     if (interview) await closeInterviewRoom(interview.roomName);
     await markInterviewLeft(organisationId, sessionId, tx);
+    // The room is closed, so its recording files are complete and can be joined.
+    if (interview) await queueRecordingStitch(tx, organisationId, sessionId);
   }, { timeout: 20_000 });
   return { left: true };
 }

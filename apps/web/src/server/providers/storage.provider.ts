@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, NotFound } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { z } from "zod";
 
@@ -25,3 +25,21 @@ export async function privateResumeUrl(key: string) {
   try { return await getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key, ResponseContentDisposition: 'attachment; filename="resume.pdf"' }), { expiresIn: 60 }); }
   finally { client.destroy(); }
 }
+
+// Recording files. The job runner has no storage keys: it gets links that last one stitch.
+const recordingLinkSeconds = 900;
+export async function privateRecordingUrl(key: string, direction: "download" | "upload") {
+  const { client, bucket } = storage();
+  const command = direction === "upload" ? new PutObjectCommand({ Bucket: bucket, Key: key, ContentType: "video/mp4" })
+    : new GetObjectCommand({ Bucket: bucket, Key: key });
+  try { return await getSignedUrl(client, command, { expiresIn: recordingLinkSeconds }); }
+  finally { client.destroy(); }
+}
+export async function privateObjectExists(key: string) {
+  const { client, bucket } = storage();
+  try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; }
+  catch (error) { if (error instanceof NotFound) return false; throw error; }
+  finally { client.destroy(); }
+}
+// Deleting a missing object succeeds, so a repeated cleanup is safe.
+export const deletePrivateObject = deletePrivateResume;

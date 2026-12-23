@@ -134,3 +134,25 @@ The secret permits only job endpoints and is never sent by a browser.
 The full `npm test` entry also installs locked Python test packages, runs pytest,
 and checks a real Python runner against the running web API and disposable
 Postgres. Wider checks run in pull request CI.
+
+## Recordings
+
+Each candidate connection is recorded to its own file in the private bucket, at
+`rec/<session id>/seg-<n>.mp4`. LiveKit Egress writes the files; the web app only names the path.
+Start the local services with `docker compose up -d redis livekit egress`. Egress needs Linux host
+networking to reach LiveKit's local media ports. Its storage keys are in `ops/egress.yaml`.
+
+LiveKit reports to `POST /api/internal/livekit/webhook`. The web app accepts a report only when the
+LiveKit API secret signed it, and acts on each report id once. A candidate joining starts a file
+only while their consent is current. `ops/livekit.yaml` holds the report address; set
+`LIVEKIT_WEBHOOK_API_KEY` to the name of the API key wherever that file is used.
+
+When an interview ends, a `stitch_recording` job is queued. The worker asks the web app what to
+join; the web app first compares its rows with LiveKit's own list, so a lost report loses no file.
+The worker downloads the segments through signed links that last 15 minutes, joins them with
+`ffmpeg`, uploads one file and reports its length and the gaps between connections. If the join
+fails, the segments stay the recording. The worker needs `ffmpeg` installed; its image has it. It
+still has no database or storage keys.
+
+The daily sweep deletes segment files, joined files and their rows `RETENTION_DAYS` after they were
+made (90 by default).

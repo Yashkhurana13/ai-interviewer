@@ -9,3 +9,9 @@ rtc:
 room:
   # Only the web app creates rooms, so a room pass alone cannot open one.
   auto_create: false
+# Recording: the server tells the web app when a candidate connects and when a recording file is
+# finished. The reports are signed with the API key named in LIVEKIT_WEBHOOK_API_KEY.
+# Local address. On the public server set the web app's own HTTPS address.
+webhook:
+  urls:
+    - http://host.docker.internal:3000/api/internal/livekit/webhook

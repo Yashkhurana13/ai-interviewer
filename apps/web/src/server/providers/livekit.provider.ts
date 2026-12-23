@@ -1,4 +1,4 @@
-import { AccessToken, AgentDispatchClient, RoomServiceClient, ServerError, TrackSource } from "livekit-server-sdk";
+import { AccessToken, AgentDispatchClient, EgressClient, EgressStatus, EncodedFileOutput, RoomServiceClient, ServerError, TrackSource, WebhookReceiver, type EgressInfo } from "livekit-server-sdk";
 import { configuration } from "@/server/core/config";
 import { AccessError } from "@/server/core/errors";
 
@@ -9,10 +9,11 @@ function settings() {
   return { url: config.LIVEKIT_URL, key: config.LIVEKIT_API_KEY, secret: config.LIVEKIT_API_SECRET };
 }
 
-async function call<T>(action: (rooms: RoomServiceClient, dispatches: AgentDispatchClient) => Promise<T>) {
+async function call<T>(action: (rooms: RoomServiceClient, dispatches: AgentDispatchClient, egress: EgressClient) => Promise<T>) {
   try {
     const { url, key, secret } = settings(), options = { requestTimeout: 5 };
-    return await action(new RoomServiceClient(url, key, secret, options), new AgentDispatchClient(url, key, secret, options));
+    return await action(new RoomServiceClient(url, key, secret, options), new AgentDispatchClient(url, key, secret, options),
+      new EgressClient(url, key, secret, options));
   } catch (error) {
     // The code only: a request carries the dispatch data and keys, which must not reach the logs.
     console.error(JSON.stringify({ event: "livekit_failed", code: error instanceof ServerError ? error.code : "unreachable" }));
@@ -53,4 +54,45 @@ export async function interviewRoomPass(room: string, identity: string, secondsL
   pass.addGrant({ roomJoin: true, room, canPublish: true, canPublishSources: [TrackSource.CAMERA, TrackSource.MICROPHONE],
     canSubscribe: true, canPublishData: true, canUpdateOwnMetadata: false });
   return { url, roomToken: await pass.toJwt() };
+}
+
+// One recording file of one candidate connection, as LiveKit Egress reports it.
+export type RoomRecording = { egressId: string; state: "recording" | "ended" | "failed"; objectKey: string;
+  startedAt?: Date; endedAt?: Date; sizeBytes?: bigint };
+export type RoomEvent = { id: string; name: string; room?: string; identity?: string; recording?: RoomRecording };
+
+const nanosecondsPerMillisecond = BigInt(1_000_000);
+const time = (nanoseconds: bigint) => nanoseconds > 0 ? new Date(Number(nanoseconds / nanosecondsPerMillisecond)) : undefined;
+function recordingFacts(info: EgressInfo): RoomRecording | undefined {
+  const file = info.fileResults[0];
+  const requested = info.request.case === "participant" ? info.request.value.fileOutputs[0]?.filepath : undefined;
+  const objectKey = file?.filename || requested;
+  if (!objectKey) return undefined;
+  const finished = [EgressStatus.EGRESS_COMPLETE, EgressStatus.EGRESS_LIMIT_REACHED].includes(info.status);
+  const running = [EgressStatus.EGRESS_STARTING, EgressStatus.EGRESS_ACTIVE, EgressStatus.EGRESS_ENDING].includes(info.status);
+  return { egressId: info.egressId, state: running ? "recording" : finished && file ? "ended" : "failed", objectKey,
+    startedAt: time(file?.startedAt ?? info.startedAt), endedAt: time(file?.endedAt ?? info.endedAt), sizeBytes: file?.size };
+}
+
+// Egress uploads to the private storage named in its own settings (ops/egress.yaml),
+// so no storage key travels in a request or reaches the web logs.
+export async function startCandidateRecording(room: string, identity: string, objectKey: string): Promise<RoomRecording> {
+  const info = await call((_rooms, _dispatches, egress) =>
+    egress.startParticipantEgress(room, identity, { file: new EncodedFileOutput({ filepath: objectKey }) }));
+  return { egressId: info.egressId, state: "recording", objectKey };
+}
+
+export async function listRoomRecordings(room: string) {
+  const list = await call((_rooms, _dispatches, egress) => egress.listEgress({ roomName: room }));
+  return list.map(recordingFacts).filter(item => item !== undefined);
+}
+
+// Undefined for a body that LiveKit did not sign with this server's key.
+export async function readRoomEvent(body: string, authorization: string | undefined): Promise<RoomEvent | undefined> {
+  const { key, secret } = settings();
+  try {
+    const event = await new WebhookReceiver(key, secret).receive(body, authorization);
+    return { id: event.id, name: event.event, room: event.room?.name || event.egressInfo?.roomName,
+      identity: event.participant?.identity, recording: event.egressInfo && recordingFacts(event.egressInfo) };
+  } catch { return undefined; }
 }

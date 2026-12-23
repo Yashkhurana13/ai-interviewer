@@ -5,12 +5,39 @@ services:
     command: ['--config', '/etc/livekit.yaml', '--node-ip', '127.0.0.1']
     environment:
       LIVEKIT_KEYS: 'local-livekit: local-only-change-me-use-32-characters'
+      # Recording: signs the reports to the web app, and reaches Egress through Redis.
+      LIVEKIT_WEBHOOK_API_KEY: local-livekit
+      REDIS_HOST: redis:6379
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    depends_on:
+      - redis
     ports:
       - '127.0.0.1:7880:7880'
       - '127.0.0.1:7881:7881'
       - '127.0.0.1:7882:7882/udp'
     volumes:
       - ./ops/livekit.yaml:/etc/livekit.yaml:ro
+  # Records each candidate connection to private storage. It joins the room like a participant,
+  # so it uses the host network to reach LiveKit's loopback media ports (Linux).
+  egress:
+    image: livekit/egress:v1.14.1
+    network_mode: host
+    environment:
+      EGRESS_CONFIG_FILE: /etc/egress.yaml
+    cap_add:
+      - SYS_ADMIN
+    depends_on:
+      - livekit
+      - minio
+    volumes:
+      - ./ops/egress.yaml:/etc/egress.yaml:ro
+  # Only LiveKit and Egress use it, to find each other. It keeps nothing on disk.
+  redis:
+    image: redis:8.4.10-alpine
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    ports:
+      - '127.0.0.1:6379:6379'
   minio:
     image: proto-minio:2025-10-15
     build:
