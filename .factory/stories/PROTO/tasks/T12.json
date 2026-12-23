@@ -2,8 +2,193 @@
   "accounting_since": "2026-12-23T22:24:00.558897+00:00",
   "branch": "task/PROTO-T12",
   "human_touches": 0,
+  "known": [
+    {
+      "area": "apps/web/src/server/recordings/recording.service.ts",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "gain": 5,
+      "harm": 4,
+      "line": 105,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/recordings/recording.service.ts",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "gain": 5,
+      "harm": 4,
+      "line": 52,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Start a separate recording when a candidate rejoins during the previous upload",
+      "work": 2
+    },
+    {
+      "area": "tests/recordings/segments.test.ts",
+      "file": "tests/recordings/segments.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 101,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: rejoining while the previous recording is still finalizing",
+      "work": 2
+    },
+    {
+      "area": "tests/privacy/retention.test.ts",
+      "file": "tests/privacy/retention.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 51,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: retry retention after a recording-object deletion fails",
+      "work": 2
+    },
+    {
+      "area": "tests/recordings/segments.test.ts",
+      "file": "tests/recordings/segments.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 134,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: persist the ordered segment fallback through the stitch job endpoint",
+      "work": 2
+    },
+    {
+      "area": "docker-compose.yml",
+      "file": "docker-compose.yml",
+      "gain": 3,
+      "harm": 3,
+      "line": 36,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Moving part: Redis is a required recording service missing from the plan inventory",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/interviews/interview.service.ts",
+      "file": "apps/web/src/server/interviews/interview.service.ts",
+      "gain": 2,
+      "harm": 3,
+      "line": 78,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: T16 must queue recording stitching for agent-driven endings",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "0ed9da2a75e03947c53d533dc2ee031912ed2140cc471e675537235f8fa30530",
+    "changed": "5b6f0c37d66ff7cb641a7d7888096f3eec92ea060fee714bffee9d47fcd05548",
+    "commit": "e519f11031aa3abb42f50f08e261c6d18e64dbce",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Not done\nCase: normal use - the retention sweep runs after an interview recorded by LiveKit Egress.\nThe sweep deletes only keys stored on segment and recording rows. The request in livekit.provider.ts:81 leaves LiveKit\u2019s default JSON manifest upload enabled, so the sweep leaves behind a manifest linked to the interview room. The same cleanup gap can retain the joined MP4 if the worker uploads it and the result callback never succeeds. The upload URL is issued before the database stores the key. Disable unused manifests and make the joined object discoverable by cleanup before issuing its upload URL. [LiveKit file output options](https://docs.livekit.io/reference/other/egress/api/#encodedfileoutput)\nRaise: Security",
+        "file": "apps/web/src/server/recordings/recording.service.ts",
+        "gain": 5,
+        "harm": 4,
+        "line": 105,
+        "priority": "P1",
+        "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 4\nRaise: Data loss\nCase: normal use - the candidate reconnects while Egress is closing and uploading the previous segment.\nThe join handler reuses the first room recording whose state is `recording`. livekit.provider.ts:72 maps `EGRESS_ENDING` to that state, so the handler acknowledges the new join without starting a new recording. The old job is already shutting down, and its eventual `egress_ended` only updates the old row. The resumed portion is never captured. Deduplicate starts by LiveKit participant connection SID so a retry reuses its own egress and a new connection gets its own segment. [LiveKit egress lifecycle](https://docs.livekit.io/reference/other/egress/api/#egressstatus)",
+        "file": "apps/web/src/server/recordings/recording.service.ts",
+        "gain": 5,
+        "harm": 4,
+        "line": 52,
+        "priority": "P1",
+        "title": "Start a separate recording when a candidate rejoins during the previous upload",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a candidate reconnects before their first file finishes uploading.\nThe fake marks the first recording `EGRESS_COMPLETE` and sends `egress_ended` before the test sends the second join. The test passes with the current behavior that drops the second recording if the first is still `EGRESS_ENDING`. Send the second join while the first egress is ending and verify that it starts a distinct segment and that both segments reach the stitch plan in order.",
+        "file": "tests/recordings/segments.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 101,
+        "priority": "P1",
+        "title": "Test: rejoining while the previous recording is still finalizing",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - storage becomes unavailable during deletion of an expired recording.\nThe failed sweep leaves the expired resume in place, and retention.service.ts calls recording cleanup only after resume cleanup. The new assertion that two recording rows remain therefore does not exercise a failure deleting a segment or the joined file. It would pass if recording cleanup discarded a pointer on its own storage error. Make a recording delete fail after resume cleanup succeeds, then verify that the retry deletes the object and its row.",
+        "file": "tests/privacy/retention.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 51,
+        "priority": "P1",
+        "title": "Test: retry retention after a recording-object deletion fails",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - ffmpeg cannot join the downloaded segments.\nThe Python test confirms that the worker reports `segments_only` without uploading, but it posts to a fake API. The web test submits only `stitched` to the real endpoint. Both tests would pass if the web service rejected `segments_only` or failed to store the fallback. Submit that result to the real endpoint and verify job completion, the fallback status, and that the original segment files remain available in order.",
+        "file": "tests/recordings/segments.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 134,
+        "priority": "P1",
+        "title": "Test: persist the ordered segment fallback through the stitch job endpoint",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Moving part\nCase: normal use - provisioning the self-hosted recording stack from the approved service list.\nCompose introduces Redis and requires LiveKit to use it. The plan names LiveKit Egress but omits Redis, which Egress needs to receive recording requests from LiveKit. Add Redis to the moving-parts inventory as a dependency of self-hosted Egress. [LiveKit self-hosted Egress requirements](https://docs.livekit.io/transport/self-hosting/egress/)",
+        "file": "docker-compose.yml",
+        "gain": 3,
+        "harm": 3,
+        "line": 36,
+        "priority": "P1",
+        "title": "Moving part: Redis is a required recording service missing from the plan inventory",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 3\nThe stitch is queued from the manual leave path. A candidate who stays through the timed close does not take that path. T16 owns the accepted agent end push and watchdog, so its terminal paths need to enqueue the same idempotent job. The real interview and transcript proof also depends on the controller, judge flow and provider work in T13\u2013T15.",
+        "file": "apps/web/src/server/interviews/interview.service.ts",
+        "gain": 2,
+        "harm": 3,
+        "line": 78,
+        "priority": "P2",
+        "title": "Later: T16 must queue recording stitching for agent-driven endings",
+        "work": 2
+      }
+    ],
+    "id": "67240e89-f4a3-4322-9002-bafeb8f87b40",
+    "last_finding_number": 7,
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -13,6 +198,10 @@
       "at": "2026-12-23T22:24:06.157190+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T22:48:18.066760+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
