@@ -68,15 +68,19 @@ test('daily retention removes old resumes and plan text while keeping younger da
     assert.equal((await f.job('retention_sweep', recovered)).status, 200);
 
     // The cutoff falls between a segment and its joined file: the segment goes, the joined file stays
-    // until its own date. With no row naming a joined file, it goes with the segments.
+    // until its own date. A joined file that no row names goes with the segments.
     await f.database.query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [young.sessionId]);
     const orphan = `rec/${old.sessionId}/recording.mp4`;
     await f.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key: orphan, Body: 'video' }));
     await f.database.query(`INSERT INTO recordings."RecordingSegment" ("organisationId","sessionId","egressId","objectKey","segmentStatus","createdAtUtc")
       VALUES ($1,$2,'EG_orphan',$3,'ended',now()-interval '91 days')`, [f.env.ORGANISATION_ID, old.sessionId, `rec/${old.sessionId}/seg-2.mp4`]);
+    // A retry that stored "segments only" after an earlier upload: its younger row names no joined file,
+    // so it must not keep the uploaded one alive.
+    await f.database.query(`INSERT INTO recordings."Recording" ("organisationId","sessionId","durationSeconds",gaps,"recordingStatus","createdAtUtc")
+      VALUES ($1,$2,60,'[]','segments_only',now()-interval '89 days')`, [f.env.ORGANISATION_ID, old.sessionId]);
     await f.database.query(`UPDATE jobs."Job" SET "idempotencyKey"='previous:'||id WHERE type='retention_sweep' AND "idempotencyKey" NOT LIKE 'previous:%'`);
     assert.equal((await f.job('retention_sweep', await f.claim('retention_sweep'))).status, 200);
-    assert.deepEqual([await recordingRows(young.sessionId), await recordingRows(old.sessionId)], [1, 0]);
+    assert.deepEqual([await recordingRows(young.sessionId), await recordingRows(old.sessionId)], [1, 1]);
     await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: youngRecording[0] })));
     await f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: youngRecording[1] }));
     await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: orphan })));
