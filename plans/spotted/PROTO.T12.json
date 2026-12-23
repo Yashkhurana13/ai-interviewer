@@ -1,11 +1,44 @@
 {
   "items": [
     {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tA retried join webhook can record the replacement connection twice\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 56,
+      "text": "A retried join webhook can record the replacement connection twice",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tKeep fallback segments through the interview's retention deadline\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 108,
+      "text": "Keep fallback segments through the interview's retention deadline",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tNot done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.\tPROTO/T12",
       "kind": "bug",
       "path": "apps/web/src/server/recordings/recording.service.ts",
       "line": 105,
       "text": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tPreserve uploaded segments when LiveKit cannot confirm completion\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 78,
+      "text": "Preserve uploaded segments when LiveKit cannot confirm completion",
       "from": "blocking",
       "item": "PROTO/T12",
       "status": "open",
