@@ -1,0 +1,16 @@
+{
+  "base": "e02cb90cb13d2056cc55fb5389d5da698ff3a768",
+  "branch": "fix/the-scheduled-forge-forge-yml-run-fails-2",
+  "done_when": "Full test suite (1); full-suite-result of the scheduled forge (forge.yml) workflow pass again on the next scheduled run on main",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-23T17:34:27.657441+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The scheduled forge (forge.yml) run fails on main"
+}
