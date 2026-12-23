@@ -126,7 +126,7 @@
     "last_finding_number": 7,
     "status": "blocked"
   },
-  "round": 3,
+  "round": 4,
   "status": "fixing",
   "steps": [
     {
@@ -183,6 +183,11 @@
       "choice": "more",
       "round": 3,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-23T22:59:57.106891+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -195,12 +200,10 @@
     "worker_round": 3
   },
   "stuck": {
-    "close": "ab4a70a6-4cc3-4e4c-a2d9-058bf492c335",
-    "head": "353ba32e2497b588d07cff15243f09b590280b71",
-    "keys": {
-      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/server/recordings/recording.service.ts": 2
-    },
-    "round": 2
+    "close": "b82bac23-8eb2-40f2-bc30-ca5d94cdbf8a",
+    "head": "26cc06eb26bd73f73acc889ce451ec6a081771de",
+    "keys": {},
+    "round": 3
   },
   "touch_ids": [
     "278222e3654bdcf066951557",
