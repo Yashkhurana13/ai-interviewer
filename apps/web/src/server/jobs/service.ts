@@ -19,6 +19,8 @@ export async function enqueue(input: unknown, store?: import('@/generated/prisma
 
 // An epoch-aligned minute is a schedule period. Missed heartbeat periods need no replay.
 // The database clock and unique key also coordinate multiple runner processes.
+// dueAtUtc is stored rounded to the millisecond, so round now() the same way:
+// otherwise a job inserted here can look due later than now() and be skipped.
 export async function claim() {
   return database().$transaction(async tx => {
     await tx.$executeRaw`INSERT INTO jobs."Job" (type, "idempotencyKey")
@@ -34,7 +36,7 @@ export async function claim() {
       "jobStatus"='claimed', attempts=attempts+1, "claimToken"=uuidv7(),
       "claimExpiresAtUtc"=now() + ${leaseSeconds} * interval '1 second'
       WHERE id = (SELECT id FROM jobs."Job" WHERE attempts < ${maximumAttempts} AND
-        (("jobStatus"='pending' AND "dueAtUtc"<=now()) OR
+        (("jobStatus"='pending' AND "dueAtUtc"<=now()::timestamptz(3)) OR
          ("jobStatus"='claimed' AND "claimExpiresAtUtc"<=now()))
         ORDER BY "dueAtUtc", id FOR UPDATE SKIP LOCKED LIMIT 1)
       RETURNING id, type, "claimToken"`;

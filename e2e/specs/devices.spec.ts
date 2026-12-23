@@ -67,6 +67,8 @@ async function consentAndResume(page: Page, path: string) {
   await page.getByRole('checkbox', { name: /I am a volunteer/ }).press('Space');
   await page.getByRole('button', { name: 'Agree and continue', exact: true }).press('Enter');
   await page.getByRole('link', { name: 'Continue to resume', exact: true }).click();
+  // Let the full page load finish first, or the reload below can reopen the consent page.
+  await expect(page.getByRole('heading', { name: 'Upload your resume', exact: true })).toBeVisible();
   // Resume's own browser spec owns its controls. Prepare T8 through the real upload API.
   const token = new URL(path).pathname.split('/').at(-1)!;
   expect((await page.request.post(new URL('/api/v1/candidate/resume', path).href + '?' + new URLSearchParams({ token }), {
