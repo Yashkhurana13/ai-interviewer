@@ -133,6 +133,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tdocs/team/developer-guide.md\tGate: Unrelated documentation is outside the Recording segments scope",
+      "kind": "edge",
+      "path": "docs/team/developer-guide.md",
+      "line": 1,
+      "text": "Gate: Unrelated documentation is outside the Recording segments scope",
+      "from": "review",
+      "item": "PROTO/T12",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "improve\tapps/agent/jobs/handlers/stitch.py\tA failed download or upload retries the whole job; after the attempt limit there is no Recording row and the segments remain the only pointers.",
       "kind": "improve",
       "path": "apps/agent/jobs/handlers/stitch.py",
