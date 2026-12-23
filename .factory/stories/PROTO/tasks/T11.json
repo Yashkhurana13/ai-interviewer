@@ -1,9 +1,316 @@
 {
   "base": "6db9a66a801dd84c0b853dc4c5fa959e977e0ade",
   "branch": "task/PROTO-T11",
+  "known": [
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 5,
+      "harm": 4,
+      "line": 216,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "work": 3
+    },
+    {
+      "area": "apps/web/src/server/interviews/interview.service.ts",
+      "file": "apps/web/src/server/interviews/interview.service.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 68,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "A failed room deletion leaves an interview open after it is marked Left",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 5,
+      "harm": 3,
+      "line": 139,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: A real 15-minute LiveKit interview \u2026 supports interruptions, repeats and rejoin \u2026",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/interviews/interview.service.ts",
+      "file": "apps/web/src/server/interviews/interview.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 34,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Retry keeps issuing passes for a room lost on LiveKit restart",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 4,
+      "harm": 3,
+      "line": 144,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Constitution: Reduce video quality, then continue with audio only on weak broadband.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 170,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "The interview clock falls behind the server deadline on a slow join",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 201,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 102,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Build now interview room joins once, dispatches the interviewer and stops by keyboard",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 199,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/providers/livekit.provider.ts",
+      "file": "apps/web/src/server/providers/livekit.provider.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 11,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Validate environment variables at startup",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 2,
+      "harm": 2,
+      "line": 274,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: T12 recording storage and retention, and T19 deletion",
+      "work": 3
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 15,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: T14\u2013T16 prove the live agent flow and transcript end push",
+      "work": 3
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "6cb5852f4cc0283a21da4d38eace645d7766bc7f420b85a1581d38dbe3666dcc",
+    "changed": "f6a35f138c81e164862af2782f0e3b8883421423c90f89d0d596565bf3216718",
+    "commit": "1bfa2aacab19c98d41e2966939910eee02d94241",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "10": 10,
+      "11": 11,
+      "12": 12,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7,
+      "8": 8,
+      "9": 9
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 4\nRaise: Security. The browser stops capture only when its consent poll receives a 400 or 403. If the candidate withdraws consent elsewhere while the interview tab can still reach LiveKit but cannot reach the web API, the tab keeps sending media. The room also continues to accept already-issued passes because self-hosted LiveKit does not revoke them when application consent changes. The 15-second poll can remain as UI feedback, but the service that accepts withdrawal needs to enforce it at the room boundary. Case: normal use - withdrawing consent from a second tab or device while the original call remains connected. [LiveKit token lifecycle](https://docs.livekit.io/frontends/reference/tokens-grants/#token-revocation)",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 5,
+        "harm": 4,
+        "line": 216,
+        "priority": "P1",
+        "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Security. The stop request commits Left before attempting to delete the room. If LiveKit is temporarily unreachable, the browser stops its local devices and offers a retry, but reloading shows the ended page and removes the retry. The room can remain open with previously issued passes still valid, even though the database says the candidate ended the interview. Case: normal use - a candidate stops during a temporary LiveKit service failure and reloads the page.",
+        "file": "apps/web/src/server/interviews/interview.service.ts",
+        "gain": 4,
+        "harm": 4,
+        "line": 68,
+        "priority": "P1",
+        "title": "A failed room deletion leaves an interview open after it is marked Left",
+        "work": 2
+      },
+      {
+        "body": "Gain 5, Work 2, Harm 3\nRaise: Not done. A candidate can rejoin the room and see the interviewer while hearing nothing. The TrackSubscribed handler discards the attachment when the audio container is absent. That container mounts only at line 338, after the client connects and finishes publishing its own tracks. A subscription to an already-present interviewer's audio can arrive during that setup, and the live render never attaches tracks it missed. This breaks the rejoin clause of item 4, \u201cA real 15-minute LiveKit interview follows the generated per-candidate plan with the judge, talker and cross-question flow, supports interruptions, repeats and rejoin, and saves the full timestamped transcript once at the end.\u201d Case: normal use - reloading or rejoining while the interviewer is already in the room. [LiveKit browser media playback](https://docs.livekit.io/transport/media/subscribe/#media-playback)",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 5,
+        "harm": 3,
+        "line": 139,
+        "priority": "P1",
+        "title": "Not done: A real 15-minute LiveKit interview \u2026 supports interruptions, repeats and rejoin \u2026",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The existing-session branch returns a pass using the database room name without checking whether LiveKit still has the room. The checked-in server disables automatic creation, so a restart can leave every Retry pointing to a room that no longer exists. The functional check observed this. The failure path needs to distinguish an unavailable provider from a lost room so it can offer a recovery that works or tell the candidate how to get another attempt. Case: normal use - reconnecting after a restart of the supplied LiveKit service.",
+        "file": "apps/web/src/server/interviews/interview.service.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 34,
+        "priority": "P1",
+        "title": "Retry keeps issuing passes for a room lost on LiveKit restart",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3 (floor: constitution)\nRaise: Functional. The connection-quality handler changes the badge while leaving the camera published. The audio-only fallback runs only when the initial camera request fails. Consequently a candidate who starts with a working camera has no way to drop video and preserve speech when their connection degrades. The browser test simulates a camera missing before joining, so it leaves this case untested. Case: normal use - home broadband deteriorates during a video interview. [LiveKit simulcast and Dynacast behavior](https://docs.livekit.io/transport/media/advanced/)",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 4,
+        "harm": 3,
+        "line": 144,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Constitution: Reduce video quality, then continue with audio only on weak broadband.",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. The server timestamp comes from the admission response, but the client compares it with Date.now() only after the LiveKit connection and track publications finish. That subtracts the entire setup time from the displayed elapsed time and delays the client cutoff by the same amount. The server still ends the interview on its original schedule, so a candidate can see time left when the call ends. Case: normal use - connecting or rejoining over slow broadband.",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 3,
+        "harm": 3,
+        "line": 170,
+        "priority": "P1",
+        "title": "The interview clock falls behind the server deadline on a slow join",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Not done. Repeat the question and I need a moment stay enabled while a known interviewer is reconnecting. Both controls immediately tell the candidate the request was made, while the promise that sends it is discarded. If sending fails, the interviewer receives nothing and the candidate gets no instruction to retry. Case: normal use - asking for a repeat or a moment as a weak connection drops.",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 3,
+        "harm": 3,
+        "line": 201,
+        "priority": "P1",
+        "required_done_when": true,
+        "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test. The spec focuses Mute and End interview directly, so removing either control from the Tab order would leave the keyboard assertions green. After reload, line 113 only counts the dispatches that currently exist. Deleting and replacing the original dispatch would still pass the claimed one-dispatch proof. Use Tab to reach the controls and compare the pre-reload and post-reload dispatch IDs. Case: normal use - navigating the room by keyboard or reloading an active interview.",
+        "file": "e2e/specs/room-entry.spec.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 102,
+        "priority": "P1",
+        "title": "Test: Build now interview room joins once, dispatches the interviewer and stops by keyboard",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Test. The first tab has already released an audio track during the deliberately failed connection. The second-tab assertion then checks for any audio stop in the same tab's accumulated history. It would pass if the first tab showed the duplicate-identity message but kept its current microphone active. Check the stops recorded since the second tab began joining. Case: normal use - switching to the same interview in a second tab.",
+        "file": "e2e/specs/room-entry.spec.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 199,
+        "priority": "P1",
+        "title": "Test: Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate. \u201cRead environment variables in one config module that validates them at start-up, so a missing value fails at boot instead of at 3 a.m.\u201d LiveKit configuration is parsed inside the provider on demand. A deployment missing a LiveKit key or using an invalid URL can start successfully, then fail at the first candidate's room entry after the browser has opened its devices. Case: normal use - starting a deployment with incomplete room settings.",
+        "file": "apps/web/src/server/providers/livekit.provider.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 11,
+        "priority": "P1",
+        "title": "Standard: Validate environment variables at startup",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 3, Harm 2\nT11 supplies admission and a room. The protected recording files and their retention checks belong to T12, and deletion across stored copies belongs to T19. The current ended state gives the owner contact for deletion.",
+        "file": "apps/web/src/components/live-room.tsx",
+        "gain": 2,
+        "harm": 2,
+        "line": 274,
+        "priority": "P2",
+        "title": "Later: T12 recording storage and retention, and T19 deletion",
+        "work": 3
+      },
+      {
+        "body": "Gain 2, Work 3, Harm 2\nThe real LiveKit room and named dispatch are exercised here. The judge and cross-question flow, interruption and repeat by voice, agent captions, and a single saved timestamped transcript require the controller, speaking agent and end endpoint scheduled for T14\u2013T16. The stand-in run does not establish those behaviors.",
+        "file": "e2e/specs/room-entry.spec.ts",
+        "gain": 2,
+        "harm": 2,
+        "line": 15,
+        "priority": "P2",
+        "title": "Later: T14\u2013T16 prove the live agent flow and transcript end push",
+        "work": 3
+      }
+    ],
+    "id": "417e1813-e546-4f49-959f-c25109958f9e",
+    "last_finding_number": 12,
+    "status": "blocked"
+  },
   "round": 1,
   "stacked_on": "PROTO/T10",
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T17:41:50.979389+00:00",
@@ -13,6 +320,10 @@
       "at": "2026-12-23T17:35:24.776474+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T19:44:32.544787+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
