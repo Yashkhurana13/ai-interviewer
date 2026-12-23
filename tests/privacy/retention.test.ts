@@ -67,20 +67,33 @@ test('daily retention removes old resumes and plan text while keeping younger da
     for (const Key of youngRecording) await f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key }));
     assert.equal((await f.job('retention_sweep', recovered)).status, 200);
 
+    // The cutoff falls between a segment and its joined file: the segment goes, the joined file stays
+    // until its own date. With no row naming a joined file, it goes with the segments.
+    await f.database.query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [young.sessionId]);
+    const orphan = `rec/${old.sessionId}/recording.mp4`;
+    await f.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key: orphan, Body: 'video' }));
+    await f.database.query(`INSERT INTO recordings."RecordingSegment" ("organisationId","sessionId","egressId","objectKey","segmentStatus","createdAtUtc")
+      VALUES ($1,$2,'EG_orphan',$3,'ended',now()-interval '91 days')`, [f.env.ORGANISATION_ID, old.sessionId, `rec/${old.sessionId}/seg-2.mp4`]);
+    await f.database.query(`UPDATE jobs."Job" SET "idempotencyKey"='previous:'||id WHERE type='retention_sweep' AND "idempotencyKey" NOT LIKE 'previous:%'`);
+    assert.equal((await f.job('retention_sweep', await f.claim('retention_sweep'))).status, 200);
+    assert.deepEqual([await recordingRows(young.sessionId), await recordingRows(old.sessionId)], [1, 0]);
+    await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: youngRecording[0] })));
+    await f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: youngRecording[1] }));
+    await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: orphan })));
+
     // A later sweep finds no resume to delete, so the storage failure is in the recording delete itself:
     // the rows must stay as the only pointers to the files, and the retry must delete files and rows.
-    for (const table of ['RecordingSegment', 'Recording'])
-      await f.database.query(`UPDATE recordings."${table}" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [young.sessionId]);
+    await f.database.query(`UPDATE recordings."Recording" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [young.sessionId]);
     await f.database.query(`UPDATE jobs."Job" SET "idempotencyKey"='previous:'||id WHERE type='retention_sweep' AND "idempotencyKey" NOT LIKE 'previous:%'`);
     const later = await f.claim('retention_sweep');
     await f.restart({ S3_SECRET_ACCESS_KEY: 'wrong-secret' });
     assert.equal((await f.job('retention_sweep', later)).status, 503);
-    assert.equal(await recordingRows(young.sessionId), 2);
+    assert.equal(await recordingRows(young.sessionId), 1);
     assert.equal((await f.job('fail', later)).status, 200);
     await f.database.query('UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE id=$1', [later.id]);
     await f.restart();
     assert.equal((await f.job('retention_sweep', await f.claim('retention_sweep'))).status, 200);
     assert.equal(await recordingRows(young.sessionId), 0);
-    for (const Key of youngRecording) await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key })));
+    await assert.rejects(f.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: youngRecording[1] })));
   } finally { await f.stop(); }
 });

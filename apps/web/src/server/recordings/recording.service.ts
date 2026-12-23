@@ -107,8 +107,8 @@ export async function expireRecordings(cutoff: Date, tx: Tx) {
   for (const segment of await tx.recordingSegment.findMany({ where: { createdAtUtc: { lte: cutoff } }, select: { id: true, objectKey: true, sessionId: true } })) {
     await deletePrivateObject(segment.objectKey);
     // The worker may have uploaded the joined file without its result reaching us, so no row names it.
-    // Its key is fixed per interview: delete it with the segments.
-    await deletePrivateObject(joinedKey(segment.sessionId));
+    // Its key is fixed per interview. A joined file that a row does name waits for that row's own date.
+    if (!(await tx.recording.count({ where: { sessionId: segment.sessionId } }))) await deletePrivateObject(joinedKey(segment.sessionId));
     await tx.recordingSegment.delete({ where: { id: segment.id } });
   }
   for (const recording of await tx.recording.findMany({ where: { createdAtUtc: { lte: cutoff } }, select: { id: true, objectKey: true } })) {
