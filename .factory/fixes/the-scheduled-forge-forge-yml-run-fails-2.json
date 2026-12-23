@@ -9,7 +9,7 @@
     "rounds": 0,
     "stop": null
   },
-  "round": 1,
+  "round": 2,
   "status": "working",
   "steps": [
     {
@@ -20,13 +20,18 @@
       "at": "2026-12-23T17:34:42.194924+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-23T19:12:18.363926+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "70dd14ce9c933f9ea0ed15c76c1e209d3ece3966",
+    "close": "bc72deb6-b327-4c4a-b8b5-c55317d6efa4",
+    "head": "464b5e9ae88d0235c3017a6affaad4e08afe0468",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "why": "The scheduled forge (forge.yml) run fails on main",
   "worker": "claude"
