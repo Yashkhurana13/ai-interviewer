@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "improve\tapps/web/src/components/recruiter-shell.tsx\tThe shared account footer shows the organisation and email instead of the approved Owner label.",
+      "kind": "improve",
+      "path": "apps/web/src/components/recruiter-shell.tsx",
+      "line": 42,
+      "text": "The shared account footer shows the organisation and email instead of the approved Owner label.",
+      "from": "worker",
+      "item": "PROTO/T5",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

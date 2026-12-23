@@ -10,6 +10,12 @@ model Organisation {
   createdBy           Account? @relation("OrganisationCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
   modifiedBy          Account? @relation("OrganisationModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
   deletedBy           Account? @relation("OrganisationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  interviewPlans InterviewPlan[]
+  interviewRecords Interview[]
+  candidateRecords Candidate[]
+  invitationRecords Invitation[]
+  interviewSessionRecords InterviewSession[]
+  candidateHistoryRecords CandidateHistory[]
   memberships         AccountOrganisation[]
   roles Role[]
   roleAssignments RoleAssignment[]
@@ -56,6 +62,18 @@ model Account {
   rubricModifier RoleRubricVersion[] @relation("RubricModifier")
   rubricDeleter RoleRubricVersion[] @relation("RubricDeleter")
   rubricApprover RoleRubricVersion[] @relation("RubricApprover")
+  candidateCreator Candidate[] @relation("CandidateCreator")
+  candidateModifier Candidate[] @relation("CandidateModifier")
+  candidateDeleter Candidate[] @relation("CandidateDeleter")
+  invitationCreator Invitation[] @relation("InvitationCreator")
+  invitationModifier Invitation[] @relation("InvitationModifier")
+  invitationDeleter Invitation[] @relation("InvitationDeleter")
+  interviewSessionCreator InterviewSession[] @relation("InterviewSessionCreator")
+  interviewSessionModifier InterviewSession[] @relation("InterviewSessionModifier")
+  interviewSessionDeleter InterviewSession[] @relation("InterviewSessionDeleter")
+  candidateHistoryCreator CandidateHistory[] @relation("CandidateHistoryCreator")
+  candidateHistoryModifier CandidateHistory[] @relation("CandidateHistoryModifier")
+  candidateHistoryDeleter CandidateHistory[] @relation("CandidateHistoryDeleter")
   memberships         AccountOrganisation[] @relation("Member")
   @@index([createdByAccountId], map: "idx_Account_createdByAccountId_fk")
   @@index([modifiedByAccountId], map: "idx_Account_modifiedByAccountId_fk")

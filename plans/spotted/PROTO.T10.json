@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "improve\tREADME.md\tThe runner request limit is now 50 seconds and the shared instructions still say 20 seconds.",
+      "kind": "improve",
+      "path": "README.md",
+      "line": 107,
+      "text": "The runner request limit is now 50 seconds and the shared instructions still say 20 seconds.",
+      "from": "worker",
+      "item": "PROTO/T10",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

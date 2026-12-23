@@ -8,3 +8,10 @@ export const rubric = {
   sectionMinutes: { intro: 2, technical: 6, projects: 5, close: 2 },
   topicAreas: ["Go", "Reliability"],
 };
+// The candidate plan the planner builds from this rubric.
+export const interviewPlan = {
+  topics: rubric.topicAreas.map(id => ({ id, reason: 'Required role skill', budgetSeconds: 200,
+    openingQuestion: 'Explain a project decision.', probes: ['What did you measure?'], mustCover: true })),
+  reserveBank: Array.from({ length: 8 }, (_, index) => ({ id: `reserve-${index}`,
+    kind: index % 2 ? 'behavioural' : 'technical', question: 'Explain a trade-off.', easierVariant: 'Give one example.' })),
+};

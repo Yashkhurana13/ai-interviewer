@@ -62,3 +62,75 @@ The shared browser fixture signs in through the real owner login, with a hash an
 For migration drift checks, create a separate empty shadow database and set `SHADOW_DATABASE_URL` to it. Never point it at the app database. Compare the migration history to `prisma/schema` with Prisma's migrate diff command. Raw named checks and the shared update trigger are kept in the initial migration because Prisma does not express them.
 
 Database timestamps use UTC. This part has no date fields on screen. Local Postgres data remains in the Docker volume when you stop the service with `docker compose down`.
+
+## Private resumes
+
+Set the `S3_*` values in `.env` to a private S3-compatible bucket. Keep public access off.
+The app accepts PDF files up to 10 MB after consent. It checks the file bytes and
+extracts selectable text on the server. Encrypted, malformed and image-only PDFs
+are refused with a correction message. The file stays in private storage; extracted
+text stays in Postgres. Downloads require candidate or role access and expire after
+60 seconds. Each interview attempt keeps one accepted resume.
+
+For local use, load `.env` as shown above, then run `docker compose up -d --build minio`.
+This builds the pinned MinIO source. Create the private bucket once with the installed SDK:
+
+```sh
+node --input-type=module <<'JS'
+import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
+const client = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION,
+  forcePathStyle: true, credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY } });
+try { await client.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET })); }
+finally { client.destroy(); }
+JS
+```
+
+The resume checks start disposable MinIO storage and test actual private file access.
+Device checks and retention/deletion jobs are built in later parts.
+
+## Background jobs
+
+Set `JOB_WORKER_SECRET` to at least 32 random characters in both the web and worker
+environments. It must differ from the owner session secret. Set `JOB_WEB_URL` in
+the worker to the web address (HTTPS, or HTTP on localhost for local work).
+After applying migrations, start the worker on the same VM:
+
+```sh
+uv sync --frozen --directory apps/agent
+uv run --frozen --directory apps/agent python -m jobs.runner
+```
+
+The worker image in `apps/agent/Dockerfile` needs only Python 3.11 and the two job
+settings. It has no database credentials. It polls every 60 seconds, handles one
+job at a time, and finishes the current request when stopped. Request waits are
+limited to 20 seconds. `--once` polls and handles at most one job for checks.
+The longer interval limits requests to the web host. Due work waits until the
+next poll.
+
+The web service owns the queue. Server modules call `enqueue` from
+`apps/web/src/server/jobs/service.ts` with a type, a stable idempotency key and an
+object payload. A repeated key returns the first job unchanged, including after
+completion. Use opaque identifiers in keys; never put personal text or secrets
+there. Payloads are private database data and must be erased by their owning
+privacy workflow when that work is added.
+
+The first handler is a no-op heartbeat. Each poll inserts the current minute's
+heartbeat once, using the database clock and a unique period key. Missed heartbeat
+periods are skipped. This part adds no retention or scoring work. Later parts add
+one file per job type under `apps/agent/jobs/handlers/` and a fixed-purpose web
+endpoint. Handlers never write the database directly. Each endpoint must validate
+the claim and make its effect and completion atomic through the owning service;
+external effects must also use an idempotency key.
+
+Claims use `FOR UPDATE SKIP LOCKED` and expire after 60 seconds. Failed requests
+become due after 2, 4, 8 and 16 seconds, then stop after five attempts. The worker
+picks up due retries on its next poll. A stopped worker's
+expired claim can be claimed again; an old token cannot complete or fail it.
+Longer handlers must be split into bounded work before they are added. Job rows
+keep attempt counts and fixed error codes, with no provider error text in logs.
+The secret permits only job endpoints and is never sent by a browser.
+
+The full `npm test` entry also installs locked Python test packages, runs pytest,
+and checks a real Python runner against the running web API and disposable
+Postgres. Wider checks run in pull request CI.

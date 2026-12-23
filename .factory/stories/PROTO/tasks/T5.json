@@ -1,0 +1,142 @@
+{
+  "base": "0ea3f10b7ac19ffd995a011818695d6266072a5b",
+  "branch": "task/PROTO-T5",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28ebd-b26e-71a0-8c1a-d32f02f75ddb",
+    "head": null,
+    "start": "1f80bcaa42de3dab7ca520fc7b55d51ad1ff70a9"
+  },
+  "known": [
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/candidates/invite.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/candidates/invite.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 27,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "New link panel disappears and the one-time link is lost when the candidate leaves the current list view",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 30,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Standard: validation failures return ACCESS_DENIED with no details.fieldErrors",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 31,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Standard: candidate and new-link creates accept no Idempotency-Key",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "fa0547dc18dec17ac3455a03d58022e0055358e54cbad64842483db354914775",
+    "changed": "7d8c98b8e28e6812f6ffeb586674290b27fe009c5cf24580fbbb1a31ce5840c2",
+    "commit": "2e5b172dce38eda4a0c4f0dd6d7a89b3cfa43d15",
+    "dismissals": [
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 2
+      }
+    ],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 2,
+      "2": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 2\nRaise: Gate (Standard). Not fixed; this was accepted earlier as a follow-up below the bar. `POST /candidates` still throws `new AccessError(\"ACCESS_DENIED\", \"Enter a name and a valid email address, then try again.\", 400)` with no `details.fieldErrors` (route.ts:29). The `/invitations` route does the same for a bad body. The 409 for an unapproved plan or a closed role in invitations.service.ts still uses ACCESS_DENIED. The rule this breaks: \"A validation failure is a 400 with the field errors in `details`... `details.fieldErrors: [{field, reason}]`\". There is no new evidence of harm.\nCase: rare - the server rejects input that passed the shared client schema.",
+        "file": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 2,
+        "line": 29,
+        "priority": "P1",
+        "title": "Standard: validation failures return ACCESS_DENIED with no details.fieldErrors",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 2\nRaise: Gate (Standard). Not fixed; this was accepted earlier as a follow-up below the bar. Neither `POST /api/v1/roles/{roleId}/candidates` (route.ts:30) nor `POST .../{candidateId}/invitations` reads an `Idempotency-Key`. If a response is lost after the commit and the owner retries, a second Candidate row is created with its own valid link. There is no new evidence of harm.\nAdds work: accept and store an Idempotency-Key per create; F 1 x H 2 = 2; 2 x C = 4.\nCase: rare - the response is lost after the server commits and the owner resubmits.",
+        "file": "apps/web/src/app/api/v1/roles/[roleId]/candidates/route.ts",
+        "follow_up": "Rare case outside normal use",
+        "gain": 2,
+        "harm": 2,
+        "line": 30,
+        "priority": "P1",
+        "title": "Standard: candidate and new-link creates accept no Idempotency-Key",
+        "work": 2
+      }
+    ],
+    "id": "ed1cc773-c97b-45df-873b-deef0c42b9bd",
+    "last_finding_number": 3,
+    "status": "clean"
+  },
+  "round": 3,
+  "stacked_on": "PROTO/T4",
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T14:38:34.555119+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T14:38:45.813437+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:54:29.697595+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T15:31:57.194399+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-19T15:32:13.045932+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T15:45:28.379971+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "e7164819-3484-4e83-88f7-a67607c33aa3",
+    "head": "906eb7447a73a8456f5fb7b275f6e737694158fd",
+    "keys": {},
+    "round": 2
+  },
+  "tool": "codex",
+  "worker": "codex"
+}

@@ -1,0 +1,151 @@
+{
+  "branch": "task/PROTO-T9",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28e92-8ec0-74e3-a99e-0b4fafde91de",
+    "head": null,
+    "start": "12d6b7fef5de6880d56ebd28d9052db17ef26150"
+  },
+  "known": [
+    {
+      "area": "poll() in apps/agent/jobs/runner.py",
+      "file": "apps/agent/jobs/runner.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 56,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Runner polls every 2 s, which exceeds the Vercel Hobby invocation allowance and can get the whole web app paused",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/jobs/service.ts",
+      "file": "apps/web/src/server/jobs/service.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 23,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "A no-op heartbeat row is added every minute, forever, and never removed",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/api/internal/jobs/[action]/route.ts",
+      "file": "apps/web/src/app/api/internal/jobs/[action]/route.ts",
+      "gain": 1,
+      "harm": 1,
+      "line": 10,
+      "outcome": "follow-up",
+      "reason": "Rare case outside normal use",
+      "round": 1,
+      "security": false,
+      "title": "Standard: unknown job endpoint returns a 404 without the response envelope",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/jobs/service.ts",
+      "file": "apps/web/src/server/jobs/service.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 21,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Done-when 3 (retention and deletion follow the approved plan) needs T6, T7, T10, T12 and T19",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/jobs/service.ts",
+      "file": "apps/web/src/server/jobs/service.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 40,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Done-when 5 (end status, content-only scores, recommendation rule) needs T16, T17 and T18",
+      "work": 1
+    },
+    {
+      "area": "poll() in apps/agent/jobs/runner.py",
+      "file": "apps/agent/jobs/runner.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 56,
+      "outcome": "follow-up",
+      "reason": "Follow-up: new finding below P0 in a repair review",
+      "round": 2,
+      "security": false,
+      "title": "60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "e1ad78827cf31218e44834f08c469b747e8e37459e7dae5164749a291753daa2",
+    "changed": "232084589ffee5cd2645bdadbdf34c8e5ebb527e28a4c45ea88d26b99685ee9b",
+    "commit": "53182465315cac10f4ceb4b33d1ee80cb5b3cc01",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 6
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 1, Harm 3\nRaise: Functional (this round's fix breaks the runner's main path of draining due work).\n- runner.py:56-63: each poll claims at most one job (run_once), then waits 60 s, so polls are more than 60 s apart.\n- service.ts:23-25: every claim first inserts heartbeat:<epoch minute>. No two polls share a minute, so each poll inserts one heartbeat and claims one row.\n- service.ts:35 claims the oldest due row first (dueAtUtc, id). A real job J is older than the heartbeat H that the next poll inserts, so J is claimed and H stays pending. On every later poll the pending heartbeat is still the oldest row, so the pending count never falls. Each real job leaves one more heartbeat pending, permanently.\n- After N real jobs, each new job waits about N extra minutes. Under the old 2 s interval, about 30 polls a minute kept up with one heartbeat a minute.\n- Later parts add handlers without editing runner.py: T10 plan build and retention, T12 recording join, T16 end watchdog, T17 scoring. A few hundred jobs from about 50 volunteers add hours of delay, for example to a plan build needed before an interview.\n- README.md:82-83 ('Due work waits until the next poll') is then untrue.\n- Fix: in poll, call run_once until a claim returns no job, then sleep. Idle polls stay at one a minute. About 5 lines.\n- test_runner.py serves one job and fakes the clock, so it cannot catch this.\nCase: normal use - the runner runs continuously and handles jobs from T10 onward.",
+        "file": "apps/agent/jobs/runner.py",
+        "follow_up": "Follow-up: new finding below P0 in a repair review",
+        "gain": 4,
+        "harm": 3,
+        "line": 56,
+        "priority": "P1",
+        "title": "60 s poll with one claim per poll: each real job leaves a heartbeat pending forever, so job delays grow without limit",
+        "work": 1
+      }
+    ],
+    "id": "e5881480-30a8-4069-a606-436476deeaca",
+    "last_finding_number": 6,
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T13:51:25.031566+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T13:51:37.778720+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:03:37.533903+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-19T14:03:51.169378+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T14:08:29.185351+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "60fab62d-cb34-4d80-92f1-960a090486c8",
+    "head": "5c880d2df72783ebefade12b03229372e3518fdb",
+    "keys": {},
+    "round": 1
+  },
+  "tool": "codex",
+  "worker": "codex"
+}

@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, cp, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, cp, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -35,6 +35,9 @@ export async function startApp(env) {
   await mkdir(directory, { recursive: true });
   await cp(resolve('apps/web'), directory, { recursive: true,
     filter: source => !['.next', 'node_modules'].includes(source.split(/[\\/]/).at(-1)) });
+  // Keep workspace-local dependencies available as well as hoisted root packages.
+  await mkdir(resolve('apps/web/node_modules'), { recursive: true });
+  await symlink(resolve('apps/web/node_modules'), resolve(directory, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   let output = '';
   const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', '--webpack', directory, '--hostname', '127.0.0.1', '--port', String(port)], {
     cwd: root, env: { ...env, AUTH_URL: baseURL }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
@@ -68,7 +71,9 @@ export async function createEnvironment() {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: resolve(home, '.config'),
     DATABASE_URL: url.href, AUTH_URL: "http://127.0.0.1:3000",
     AUTH_SECRET: randomUUID() + randomUUID(), OWNER_PASSWORD_HASH: await hash(ownerPassword),
-    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+    ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test',
+    // Checked at start-up. Tests that open rooms point these at their own LiveKit server.
+    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
   try {
