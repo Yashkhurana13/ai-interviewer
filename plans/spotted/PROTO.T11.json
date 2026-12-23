@@ -144,11 +144,33 @@
       "closed_by": null
     },
     {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tA reopened room gets a new interviewer call, so T13 and T16 must restore the transcript from the crash backup.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 36,
+      "text": "A reopened room gets a new interviewer call, so T13 and T16 must restore the transcript from the crash backup.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tAfter a room server restart the room is gone and rejoin cannot succeed until something creates it and dispatches again.",
       "kind": "edge",
       "path": "apps/web/src/server/interviews/interview.service.ts",
       "line": 32,
       "text": "After a room server restart the room is gone and rejoin cannot succeed until something creates it and dispatches again.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tOnce the agent can close its room, a join before its end push arrives would open the room again, so T16 must record the end first.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 36,
+      "text": "Once the agent can close its room, a join before its end push arrives would open the room again, so T16 must record the end first.",
       "from": "worker",
       "item": "PROTO/T11",
       "status": "open",
