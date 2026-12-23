@@ -43,10 +43,13 @@ export async function planningFixture(initialPlan: unknown) {
     const headers = () => ({ Cookie: sessionCookie(fixture.env.AUTH_SECRET, owner), Origin: app!.baseURL, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() });
     const job = async (action: string, body = {}, token = secret) => fetch(app!.baseURL + '/api/internal/jobs/' + action, {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    const upload = async (text?: string) => {
-      const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: 'Meera', email: `meera-${crypto.randomUUID()}@example.test` }) });
+    // Pass a candidate to issue that person a new link instead of adding someone.
+    const upload = async (text?: string, existing?: string) => {
+      const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates` + (existing ? `/${existing}/invitations` : ''), { method: 'POST', headers: headers(),
+        body: JSON.stringify(existing ? {} : { name: 'Meera Pillai', email: `meera-${crypto.randomUUID()}@example.test` }) });
       assert.equal(issued.status, 201, await issued.clone().text());
-      const token = new URL((await issued.json()).data.url).pathname.split('/').at(-1)!;
+      const link = (await issued.json()).data;
+      const token = new URL(link.url).pathname.split('/').at(-1)!;
       const open = await fetch(app!.baseURL + '/api/v1/candidate/consent', { method: 'POST', headers: headers(), body: JSON.stringify({ action: 'open', token }) });
       assert.equal(open.status, 200);
       const cookie = open.headers.get('set-cookie')!.split(';')[0], data = (await open.json()).data;
@@ -55,7 +58,7 @@ export async function planningFixture(initialPlan: unknown) {
       const again = () => fetch(app!.baseURL + '/api/v1/candidate/resume?' + new URLSearchParams({ token }), {
         method: 'POST', headers: { Origin: app!.baseURL, Cookie: cookie, 'Content-Type': 'application/pdf', 'X-File-Name': 'resume.pdf' }, body: new Uint8Array(resumePdf(text)) });
       const uploaded = await again(); assert.equal(uploaded.status, 200, await uploaded.clone().text());
-      return { sessionId: data.sessionId as string, again };
+      return { sessionId: data.sessionId as string, candidateId: link.candidateId as string, token, cookie, again };
     };
     const claim = async (kind: string) => {
       for (let i = 0; i < 10; i++) {
@@ -68,7 +71,8 @@ export async function planningFixture(initialPlan: unknown) {
       }
       throw new Error('Too many unrelated jobs');
     };
-    return { ...fixture, storage, model, upload, job, claim, stop,
+    return { ...fixture, storage, model, role: role as string, owner: headers, upload, job, claim, stop,
+      get baseURL() { return app!.baseURL; },
       async restart(overrides: Record<string, string> = {}) { await app!.stop(); app = await startApp({ ...env, ...overrides }); } };
   } catch (error) { await stop(); throw error; }
 }

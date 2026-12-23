@@ -2,51 +2,15 @@ import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/resume';
 import { resumePdf } from '../fixtures/resume-data';
+import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
 // Contract: a volunteer checks real browser media, hears output and practises before entry.
 // Regression: capture before consent, a dead keyboard control or leaked tracks on navigation.
 // New; closest resume.spec.ts ends before devices. consent.test.ts owns consent data rules.
-// Hardware is the only fake: Chromium video and a Web Audio microphone signal.
-// The signal avoids a macOS fake-audio driver hang; the app's analyser and output are real.
+// Hardware is the only fake (fixtures/media.ts); the app's analyser and output are real.
 // No production seam or app API stub.
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] } });
-
-async function observeMedia(context: BrowserContext) {
-  const events: string[] = [];
-  await context.exposeBinding('reportMedia', (_, event: string) => { events.push(event); });
-  await context.addInitScript(() => {
-    const native = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    Object.assign(window, { mediaFailure: '', deviceStream: null });
-    navigator.mediaDevices.getUserMedia = async constraints => {
-      const state = window as typeof window & { mediaFailure: string; deviceStream: MediaStream; reportMedia: (event: string) => Promise<void> };
-      await state.reportMedia('capture');
-      if (state.mediaFailure) throw new DOMException('Hardware unavailable', state.mediaFailure);
-      const stream = await native({ ...constraints, audio: false });
-      const input = new AudioContext(), tone = input.createOscillator(), output = input.createMediaStreamDestination();
-      tone.connect(output); tone.start(); await input.resume();
-      stream.addTrack(output.stream.getAudioTracks()[0]);
-      state.deviceStream = stream;
-      for (const track of stream.getTracks()) {
-        const stop = track.stop.bind(track);
-        track.stop = () => {
-          stop();
-          if (track.kind === 'audio') { tone.stop(); void input.close(); }
-          // A binding can lose its message during reload. Persist only hardware states synchronously.
-          const stopped = JSON.parse(sessionStorage.getItem('deviceStops') ?? '[]');
-          stopped.push(track.kind + ':' + track.readyState);
-          sessionStorage.setItem('deviceStops', JSON.stringify(stopped));
-        };
-      }
-      return stream;
-    };
-  });
-  return events;
-}
-
-async function stoppedTracks(page: Page): Promise<string[]> {
-  return page.evaluate(() => JSON.parse(sessionStorage.getItem('deviceStops') ?? '[]'));
-}
 
 async function invitation(owner: BrowserContext, baseURL: string) {
   const api = baseURL + '/api/v1/roles', headers = { Origin: baseURL };
@@ -129,19 +93,24 @@ test('Build now devices and local practice work by keyboard in both themes witho
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
     await page.getByRole('button', { name: 'Start interview', exact: true }).press('Enter');
-    await expect(page).toHaveURL(path + '/room'); // The room itself belongs to the next task.
+    await expect(page).toHaveURL(path + '/room'); // room-entry.spec.ts owns the room.
     await expect.poll(() => stoppedTracks(page).then(tracks => tracks.length)).toBe(2);
+    // The room opens the devices again for itself, so count only what each later step releases.
+    let before = 0;
+    const released = () => stoppedTracks(page).then(tracks => tracks.slice(before).sort());
     await page.goto(path + '/check');
+    before = (await stoppedTracks(page)).length;
     await page.getByRole('button', { name: 'Allow camera and microphone', exact: true }).click();
     await expect(page.getByText('Microphone is picking up sound', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Back', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Upload your resume', exact: true })).toBeVisible();
-    await expect.poll(() => stoppedTracks(page).then(tracks => tracks.sort())).toEqual(['audio:ended', 'audio:ended', 'video:ended', 'video:ended']);
+    await expect.poll(released).toEqual(['audio:ended', 'video:ended']);
     await page.goto(path + '/check');
+    before = (await stoppedTracks(page)).length;
     await page.getByRole('button', { name: 'Allow camera and microphone', exact: true }).click();
     await expect(page.getByText('Microphone is picking up sound', { exact: true })).toBeVisible();
     await page.reload();
-    await expect.poll(() => stoppedTracks(page).then(tracks => tracks.length)).toBe(6);
+    await expect.poll(released).toEqual(['audio:ended', 'video:ended']);
     await expect(page.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
   } finally { await candidate.close(); await owner.close(); }
 });

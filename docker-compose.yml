@@ -1,4 +1,16 @@
 services:
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    # Local use only: loopback ports and a throwaway key. A server needs its own key and TLS.
+    command: ['--config', '/etc/livekit.yaml', '--node-ip', '127.0.0.1']
+    environment:
+      LIVEKIT_KEYS: 'local-livekit: local-only-change-me-use-32-characters'
+    ports:
+      - '127.0.0.1:7880:7880'
+      - '127.0.0.1:7881:7881'
+      - '127.0.0.1:7882:7882/udp'
+    volumes:
+      - ./ops/livekit.yaml:/etc/livekit.yaml:ro
   minio:
     image: proto-minio:2025-10-15
     build:
