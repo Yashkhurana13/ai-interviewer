@@ -159,6 +159,10 @@
       "work": 3
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "6cb5852f4cc0283a21da4d38eace645d7766bc7f420b85a1581d38dbe3666dcc",
@@ -308,7 +312,7 @@
     "last_finding_number": 12,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "stacked_on": "PROTO/T10",
   "status": "fixing",
   "steps": [
@@ -324,13 +328,22 @@
     {
       "at": "2026-12-23T19:44:32.544787+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-23T19:44:36.911813+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "1fc91f6e65d53bfad5689e2299ae10a3299e99ce",
-    "keys": {},
-    "round": null
+    "close": "9af5aca5-25dd-4204-bc68-1a9b9057c5d0",
+    "head": "c5fa788549fbf36681267dd3e08a4b8f6b9b62d5",
+    "keys": {
+      "the open P0 a failed room deletion leaves an interview open after it is marked left in apps/web/src/server/interviews/interview.service.ts": 1,
+      "the open P0 not done: a real 15-minute livekit interview \u2026 supports interruptions, repeats and rejoin \u2026 in apps/web/src/components/live-room.tsx": 1,
+      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/components/live-room.tsx": 1
+    },
+    "round": 1
   },
   "tool": "claude",
   "worker": "claude"
