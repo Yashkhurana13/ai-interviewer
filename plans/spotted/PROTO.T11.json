@@ -1,0 +1,191 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/app/globals.css\tThe theme switch ignores the candidate header's top offset and hangs below the header.",
+      "kind": "bug",
+      "path": "apps/web/src/app/globals.css",
+      "line": 39,
+      "text": "The theme switch ignores the candidate header's top offset and hangs below the header.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/components/live-room.tsx\tConstitution: Reduce video quality, then continue with audio only on weak broadband.\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/components/live-room.tsx",
+      "line": 144,
+      "text": "Constitution: Reduce video quality, then continue with audio only on weak broadband.",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/components/live-room.tsx\tNot done: A real 15-minute LiveKit interview \u2026 supports interruptions, repeats and rejoin \u2026\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/components/live-room.tsx",
+      "line": 139,
+      "text": "Not done: A real 15-minute LiveKit interview \u2026 supports interruptions, repeats and rejoin \u2026",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/components/live-room.tsx\tNot done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/components/live-room.tsx",
+      "line": 216,
+      "text": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/components/live-room.tsx\tNot done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/components/live-room.tsx",
+      "line": 201,
+      "text": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/components/live-room.tsx\tThe interview clock falls behind the server deadline on a slow join\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/components/live-room.tsx",
+      "line": 170,
+      "text": "The interview clock falls behind the server deadline on a slow join",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/interviews/interview.service.ts\tA failed room deletion leaves an interview open after it is marked Left\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 68,
+      "text": "A failed room deletion leaves an interview open after it is marked Left",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/interviews/interview.service.ts\tRetry keeps issuing passes for a room lost on LiveKit restart\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 34,
+      "text": "Retry keeps issuing passes for a room lost on LiveKit restart",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/jobs/service.ts\tA job inserted inside claim() can be stored half a millisecond after now() and is then not claimed until the next call.",
+      "kind": "bug",
+      "path": "apps/web/src/server/jobs/service.ts",
+      "line": 37,
+      "text": "A job inserted inside claim() can be stored half a millisecond after now() and is then not claimed until the next call.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/providers/livekit.provider.ts\tStandard: Validate environment variables at startup\tPROTO/T11",
+      "kind": "bug",
+      "path": "apps/web/src/server/providers/livekit.provider.ts",
+      "line": 11,
+      "text": "Standard: Validate environment variables at startup",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/fixtures/app.mjs\tWith two or more workers each test dev server rebuilds when another writes under e2e/.work, so pages reload mid-test and random browser tests fail.",
+      "kind": "bug",
+      "path": "e2e/fixtures/app.mjs",
+      "line": 34,
+      "text": "With two or more workers each test dev server rebuilds when another writes under e2e/.work, so pages reload mid-test and random browser tests fail.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/room-entry.spec.ts\tTest: Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on\tPROTO/T11",
+      "kind": "bug",
+      "path": "e2e/specs/room-entry.spec.ts",
+      "line": 199,
+      "text": "Test: Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/room-entry.spec.ts\tTest: Build now interview room joins once, dispatches the interviewer and stops by keyboard\tPROTO/T11",
+      "kind": "bug",
+      "path": "e2e/specs/room-entry.spec.ts",
+      "line": 102,
+      "text": "Test: Build now interview room joins once, dispatches the interviewer and stops by keyboard",
+      "from": "blocking",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/jobs/runner.py\tThe runner takes one job a minute, so a retried room closure can wait behind other jobs.",
+      "kind": "edge",
+      "path": "apps/agent/jobs/runner.py",
+      "line": 45,
+      "text": "The runner takes one job a minute, so a retried room closure can wait behind other jobs.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tA reopened room gets a new interviewer call, so T13 and T16 must restore the transcript from the crash backup.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 36,
+      "text": "A reopened room gets a new interviewer call, so T13 and T16 must restore the transcript from the crash backup.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tAfter a room server restart the room is gone and rejoin cannot succeed until something creates it and dispatches again.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 32,
+      "text": "After a room server restart the room is gone and rejoin cannot succeed until something creates it and dispatches again.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/interviews/interview.service.ts\tOnce the agent can close its room, a join before its end push arrives would open the room again, so T16 must record the end first.",
+      "kind": "edge",
+      "path": "apps/web/src/server/interviews/interview.service.ts",
+      "line": 36,
+      "text": "Once the agent can close its room, a join before its end push arrives would open the room again, so T16 must record the end first.",
+      "from": "worker",
+      "item": "PROTO/T11",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

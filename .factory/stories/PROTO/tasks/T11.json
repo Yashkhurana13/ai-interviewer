@@ -1,0 +1,272 @@
+{
+  "base": "6db9a66a801dd84c0b853dc4c5fa959e977e0ade",
+  "branch": "task/PROTO-T11",
+  "known": [
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 5,
+      "harm": 4,
+      "line": 216,
+      "outcome": "fixed in round 4",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "work": 3
+    },
+    {
+      "area": "apps/web/src/server/interviews/interview.service.ts",
+      "file": "apps/web/src/server/interviews/interview.service.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 68,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "A failed room deletion leaves an interview open after it is marked Left",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 5,
+      "harm": 3,
+      "line": 139,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: A real 15-minute LiveKit interview \u2026 supports interruptions, repeats and rejoin \u2026",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/interviews/interview.service.ts",
+      "file": "apps/web/src/server/interviews/interview.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 34,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Retry keeps issuing passes for a room lost on LiveKit restart",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 4,
+      "harm": 3,
+      "line": 144,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Constitution: Reduce video quality, then continue with audio only on weak broadband.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 170,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "The interview clock falls behind the server deadline on a slow join",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 201,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 102,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Build now interview room joins once, dispatches the interviewer and stops by keyboard",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 199,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/providers/livekit.provider.ts",
+      "file": "apps/web/src/server/providers/livekit.provider.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 11,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Validate environment variables at startup",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/components/live-room.tsx",
+      "file": "apps/web/src/components/live-room.tsx",
+      "gain": 2,
+      "harm": 2,
+      "line": 274,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: T12 recording storage and retention, and T19 deletion",
+      "work": 3
+    },
+    {
+      "area": "e2e/specs/room-entry.spec.ts",
+      "file": "e2e/specs/room-entry.spec.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 15,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: T14\u2013T16 prove the live agent flow and transcript end push",
+      "work": 3
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "236a6ad54cf63118586fe11e41a020eb9cc0564e1f0e0c88786ad3c7e17a62ce",
+    "changed": "3536dd096db3671843aa6dac467cc3d752c6c710a58ea2c521454959e848aded",
+    "commit": "90f667dcac7ff38f4fbc3aadb94105d77c7e390b",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b13959ef-7181-47a5-80e0-2545580af96c",
+    "last_finding_number": 12,
+    "status": "clean"
+  },
+  "round": 4,
+  "stacked_on": "PROTO/T10",
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T17:41:50.979389+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-23T17:35:24.776474+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-23T19:44:32.544787+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-23T19:44:36.911813+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-23T20:37:29.382871+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-23T20:37:29.384142+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-23T20:48:34.379467+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-23T20:48:43.442212+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-23T21:30:50.510248+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-23T21:30:50.511398+00:00",
+      "round": 3,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-23T21:31:11.065337+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 3,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-23T21:31:20.699048+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-23T21:59:33.864136+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-23T21:30:50.511398+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "apps/web/src/components/live-room.tsx",
+    "reason": "The owner told the coordinator to decide and finish the project; one more round to keep room closure pending until LiveKit confirms deletion",
+    "wait_id": "2ee08da0-f44b-4216-9f5f-1c865158e3b1",
+    "worker_round": 3
+  },
+  "stuck": {
+    "close": "7850d11b-8f2f-4619-9b18-ae46add85038",
+    "head": "dea1b32ccf233700032cbde2d1b03939bc14ca93",
+    "keys": {
+      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/components/live-room.tsx": 3
+    },
+    "round": 3
+  },
+  "tool": "claude",
+  "touch_ids": [
+    "6fb860f42c0ab363538bbfde",
+    "d9b7bfe8e3534eaa1fc06c30"
+  ],
+  "touches": 2,
+  "worker": "claude"
+}

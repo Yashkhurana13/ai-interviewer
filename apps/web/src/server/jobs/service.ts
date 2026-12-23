@@ -4,6 +4,8 @@ import { enqueueInput, type Receipt } from './contracts';
 
 const maximumAttempts = 5;
 const leaseSeconds = 60;
+// Not limited by attempts: a room left open after withdrawn consent is never given up on.
+const unlimitedType = 'close_room';
 type Claim = { id: string; type: string; claimToken: string };
 
 export async function enqueue(input: unknown, store?: import('@/generated/prisma/client').Prisma.TransactionClient) {
@@ -30,12 +32,12 @@ export async function claim() {
       VALUES ('retention_sweep', 'retention_sweep:' || floor(extract(epoch FROM now()) / 86400)::text)
       ON CONFLICT ("idempotencyKey") DO NOTHING`;
     await tx.$executeRaw`UPDATE jobs."Job" SET "jobStatus"='failed', "lastError"='attempt_limit'
-      WHERE attempts >= ${maximumAttempts} AND
+      WHERE attempts >= ${maximumAttempts} AND type<>${unlimitedType} AND
       ("jobStatus"='pending' OR ("jobStatus"='claimed' AND "claimExpiresAtUtc" <= now()))`;
     const rows = await tx.$queryRaw<Claim[]>`UPDATE jobs."Job" SET
       "jobStatus"='claimed', attempts=attempts+1, "claimToken"=uuidv7(),
       "claimExpiresAtUtc"=now() + ${leaseSeconds} * interval '1 second'
-      WHERE id = (SELECT id FROM jobs."Job" WHERE attempts < ${maximumAttempts} AND
+      WHERE id = (SELECT id FROM jobs."Job" WHERE (attempts < ${maximumAttempts} OR type=${unlimitedType}) AND
         (("jobStatus"='pending' AND "dueAtUtc"<=now()::timestamptz(3)) OR
          ("jobStatus"='claimed' AND "claimExpiresAtUtc"<=now()))
         ORDER BY "dueAtUtc", id FOR UPDATE SKIP LOCKED LIMIT 1)
@@ -47,8 +49,8 @@ export async function claim() {
 export async function fail(receipt: Receipt) {
   // Store only a fixed error code: provider exceptions may contain personal inputs.
   const changed = await database().$executeRaw`UPDATE jobs."Job" SET
-    "jobStatus"=CASE WHEN attempts >= ${maximumAttempts} THEN 'failed' ELSE 'pending' END,
-    "dueAtUtc"=now() + LEAST(300, power(2, attempts)) * interval '1 second',
+    "jobStatus"=CASE WHEN attempts >= ${maximumAttempts} AND type<>${unlimitedType} THEN 'failed' ELSE 'pending' END,
+    "dueAtUtc"=now() + LEAST(300, power(2, LEAST(attempts, 9))) * interval '1 second',
     "lastError"='handler_failed', "claimToken"=NULL, "claimExpiresAtUtc"=NULL
     WHERE id=${receipt.id}::uuid AND "claimToken"=${receipt.claimToken}::uuid
     AND "jobStatus"='claimed' AND "claimExpiresAtUtc">now()`;

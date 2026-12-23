@@ -5,7 +5,8 @@ import { currentDisclosure } from "@/server/providers/disclosures";
 import { consentInput, consentQuery } from "@/server/candidates/consent.contract";
 import { readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { admitInvitation, admissionCookie } from "@/server/candidates/invitations.service";
-import { hasCurrentConsent, recordConsent, refuseConsent, requireCapturePermission } from "@/server/candidates/consent.service";
+import { withdrawConsent } from "@/server/interviews/interview.service";
+import { hasCurrentConsent, recordConsent, requireCapturePermission } from "@/server/candidates/consent.service";
 
 const success = (data: unknown) => Response.json({ success: true, data, error: null }, { headers: { "Cache-Control": "no-store" } });
 export async function GET(request: Request) {
@@ -33,6 +34,6 @@ export async function POST(request: Request) {
     }
     return success(data.action === "accept"
       ? await recordConsent(data.token, secret, data.sessionId, data.version)
-      : await refuseConsent(data.token, secret, data.sessionId));
+      : await withdrawConsent(data.token, secret, data.sessionId));
   } catch (error) { return apiError(error); }
 }

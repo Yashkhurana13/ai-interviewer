@@ -1,15 +1,18 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { test as base, expect } from './base';
-import { rubric } from '../../tests/plans/fixture';
+import { interviewPlan, rubric } from '../../tests/plans/fixture';
 
 // Replace only the external planner. The app still validates and persists its response.
 export const test = base.extend({
   appEnv: [async ({}, use) => {
     const server = createServer(async (request, response) => {
-      for await (const _chunk of request) { /* Consume only the external planner request. */ }
+      let body = ''; for await (const chunk of request) body += chunk;
+      // The role rubric draft, or one of the two calls that build a candidate plan.
+      const properties = JSON.parse(body).generationConfig.responseJsonSchema?.properties ?? {};
+      const result = properties.containsInstructions ? { containsInstructions: false } : properties.topics ? interviewPlan : rubric;
       response.setHeader('Content-Type', 'application/json');
-      response.end(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(rubric) }] } }] }));
+      response.end(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(result) }] } }] }));
     });
     server.listen(0, '127.0.0.1'); await once(server, 'listening');
     try {

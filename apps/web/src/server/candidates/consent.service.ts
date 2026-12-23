@@ -27,8 +27,13 @@ export async function recordConsent(token: string, browserSecret: string | undef
   return { captureAllowed: true };
 }
 
-export async function refuseConsent(token: string, browserSecret: string | undefined, sessionId: string) {
+// `alongside` commits with the refusal, for work that must not be lost once consent is gone.
+export async function refuseConsent(token: string, browserSecret: string | undefined, sessionId: string,
+  alongside?: (tx: Prisma.TransactionClient, session: { organisationId: string; id: string }) => Promise<void>) {
   const { session } = await requireCandidateAccess(token, browserSecret, sessionId);
-  await database().interviewSession.update({ where: { id: session.id, organisationId: session.organisationId, deletedAtUtc: null }, data: { consent: Prisma.DbNull } });
+  await database().$transaction(async tx => {
+    await tx.interviewSession.update({ where: { id: session.id, organisationId: session.organisationId, deletedAtUtc: null }, data: { consent: Prisma.DbNull } });
+    await alongside?.(tx, session);
+  });
   return { captureAllowed: false };
 }

@@ -18,7 +18,8 @@ from jobs.runner import Client, poll
 
 
 @pytest.mark.parametrize(('kind', 'action'), [('heartbeat', 'heartbeat'), ('build_plan', 'build_plan'),
-                                                        ('retention_sweep', 'retention_sweep'), ('unknown', 'fail')])
+                                                        ('retention_sweep', 'retention_sweep'),
+                                                        ('close_room', 'close_room'), ('unknown', 'fail')])
 def test_polling_recovers_after_transport_failure_and_handles_claim(kind, action, capsys, monkeypatch):
     requests = []
     stop = threading.Event()

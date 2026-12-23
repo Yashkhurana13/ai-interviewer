@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseInterviewPlan } from '../../apps/web/src/server/plans/interview-plan.contract';
-import { rubric } from './fixture';
+import { interviewPlan, rubric } from './fixture';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
-export const interviewPlan = {
-  topics: rubric.topicAreas.map(id => ({ id, reason: 'Required role skill', budgetSeconds: 200,
-    openingQuestion: 'Explain a project decision.', probes: ['What did you measure?'], mustCover: true })),
-  reserveBank: Array.from({ length: 8 }, (_, index) => ({ id: `reserve-${index}`,
-    kind: index % 2 ? 'behavioural' : 'technical', question: 'Explain a trade-off.', easierVariant: 'Give one example.' })),
-};
 // Contract: the dispatch plan has bounded budgets, required topics and a usable reserve bank.
 // Regression: accepting oversized plans or omitting required skills breaks the controller.
 // New; closest draft.test.ts validates role rubrics, not candidate plans. No production seam.
