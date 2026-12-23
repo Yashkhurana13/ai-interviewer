@@ -141,6 +141,7 @@ Each candidate connection is recorded to its own file in the private bucket, at
 `rec/<session id>/seg-<connection id>.mp4`. LiveKit Egress writes the files; the web app only names the path.
 Start the local services with `docker compose up -d redis livekit egress`. Egress needs Linux host
 networking to reach LiveKit's local media ports. Its storage keys are in `ops/egress.yaml`.
+Redis is there only so LiveKit can hand recording requests to Egress; it stores no interview data.
 
 LiveKit reports to `POST /api/internal/livekit/webhook`. The web app accepts a report only when the
 LiveKit API secret signed it, and acts on each report id once. A candidate joining starts a file

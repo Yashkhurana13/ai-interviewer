@@ -1,6 +1,6 @@
 # Build the working interview prototype
 
-22 parts · Risks: permanent deletion of personal data, new vendors · New moving parts: Postgres with Prisma, S3-compatible storage, a single env-configured owner login, LiveKit server with Egress (and the Redis that Egress needs) and Python agent, speech and model providers behind dev and showcase profiles, a Postgres jobs table with a Python job runner, Playwright
+22 parts · Risks: permanent deletion of personal data, new vendors · New moving parts: Postgres with Prisma, S3-compatible storage, a single env-configured owner login, LiveKit server with Egress and Python agent, speech and model providers behind dev and showcase profiles, a Postgres jobs table with a Python job runner, Playwright
 
 ## What changes for you
 
