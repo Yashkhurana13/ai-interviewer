@@ -97,7 +97,15 @@
   ],
   "land": {
     "rounds": 1,
-    "stop": null
+    "stop": {
+      "at": "2026-12-23T22:59:24.621072+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "reason": "Owner delegated this call: one more round, the fix is one line and closes the last retention gap",
+      "wait_id": "f36c4b22-c1f2-450d-8111-e1d0b4074a57",
+      "worker_round": 3
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -112,8 +120,8 @@
     "last_finding_number": 7,
     "status": "clean"
   },
-  "round": 4,
-  "status": "waiting for checks",
+  "round": 5,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -178,6 +186,11 @@
     {
       "at": "2026-12-23T23:03:49.850217+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-23T23:29:31.961260+00:00",
+      "round": 5,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -190,10 +203,10 @@
     "worker_round": 3
   },
   "stuck": {
-    "close": "b82bac23-8eb2-40f2-bc30-ca5d94cdbf8a",
-    "head": "26cc06eb26bd73f73acc889ce451ec6a081771de",
+    "close": "818f019f-6e1a-44e1-b675-e955eb93de44",
+    "head": "73970065c6fcf2455b7632409cfcd896c86e45bd",
     "keys": {},
-    "round": 3
+    "round": 4
   },
   "touch_ids": [
     "278222e3654bdcf066951557",
