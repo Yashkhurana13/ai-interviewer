@@ -95,6 +95,10 @@
       "work": 2
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "0ed9da2a75e03947c53d533dc2ee031912ed2140cc471e675537235f8fa30530",
@@ -187,7 +191,7 @@
     "last_finding_number": 7,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -202,13 +206,21 @@
     {
       "at": "2026-12-23T22:48:18.066760+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-23T22:48:21.220197+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "a08d055f7d310ce87b99a6689b20646023b9c499",
-    "keys": {},
-    "round": null
+    "close": "5d60c410-4ba4-421b-ab42-3dd57e43f79f",
+    "head": "9e23b2aa984ee7c6f3f006b806b914a57e0a0e0b",
+    "keys": {
+      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/server/recordings/recording.service.ts": 1,
+      "the open P0 start a separate recording when a candidate rejoins during the previous upload in apps/web/src/server/recordings/recording.service.ts": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "worker": "claude"
