@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-23T22:24:00.558897+00:00",
   "branch": "task/PROTO-T12",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/server/recordings/recording.service.ts",
@@ -126,7 +126,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T22:24:00.556022+00:00",
@@ -154,12 +154,23 @@
       "at": "2026-12-23T22:56:24.999442+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-23T22:56:51.407938+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-23T22:56:24.999442+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "wait_id": "11f69926-9669-4c9e-ad48-300256460a51"
+    "reason": "Owner delegated this call: one more round, because a recording deleted before its retention date is a real fault and the fix is small",
+    "wait_id": "11f69926-9669-4c9e-ad48-300256460a51",
+    "worker_round": 2
   },
   "stuck": {
     "close": "5d60c410-4ba4-421b-ab42-3dd57e43f79f",
@@ -170,6 +181,10 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "69d49f1ddf4ee0d37d3c04e6"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
