@@ -1,6 +1,8 @@
 # Screenly: high-level design (all stages)
 
-Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0013 record the choices that change earlier decisions.
+Status: agreed with the owner in chat on 2026-12-08. Decisions 0011 to 0014 record the choices that change earlier decisions.
+
+**Releases.** v1 is a demo only and is never published or made live: one organisation, one fixed recruiter account from env (`OWNER_EMAIL`, `OWNER_PASSWORD_HASH`, 7-day session), and candidates use invite links. v2 serves many companies (section 15, decision 0014). Stages 1 to 3 below describe the interview product; section 15 adds the multi-company layer on top of them.
 Detailed Stage 1 design: [LLD-stage-1.md](LLD-stage-1.md).
 
 Inputs:
@@ -32,6 +34,7 @@ Decision 0001 sets the stage order. Each stage ends in a working demo.
 | 1. Core voice interview | Everything in this document except sections 11 and 12 | Web app, scheduler, LiveKit, interview agent, recording, scoring |
 | 2. Proctoring signals | Integrity signals for human review, never for scoring (decision 0004) | Browser signal collector, video analysis job, integrity log screen |
 | 3. Talking avatar | A face that speaks the AI's lines | Avatar provider behind an interface, agent video track |
+| v2. Multi-company | Organisations, roles, invites, password and authenticator sign-in, Row-Level Security, admin audit log | Section 15 |
 
 ## 3. Constraints that shape the design
 
@@ -301,3 +304,62 @@ Proctoring signals are for human review only and never affect scores (decision 0
 - New job types: invite email, confirmation email, plan build, reminder, warm start, end watchdog, recording stitch.
 - Part T11 names `docs/decisions/0011-demo-voice-providers.md`. Number 0011 is now taken, so that record gets the next free number.
 - The constitution rows for Capacity, Messages, Network and the Claude planning and scoring lines follow decisions 0012 and 0013.
+
+## 15. v2: multi-company service
+
+Decision 0014. Nothing in this section is built for v1, which stays a demo for one organisation.
+
+### 15.1 Roles
+
+| Role | Who | Can do |
+|---|---|---|
+| Platform admin | Only the product owner | Create an organisation by inviting its Owner. Open any organisation in read-only "viewing as admin" mode, which is logged. Reset an Owner's authenticator. Transfer ownership. Remove an Owner. |
+| Owner | One per organisation | Invite and remove HR. Reset an HR user's authenticator. Do everything HR can. Read the admin-visit log. |
+| HR | Organisation staff | Create roles and rubrics, add candidates, schedule interviews, read plans, recordings and scorecards |
+| Candidate | Job seeker | No account. Uses their invite link only. |
+
+### 15.2 Invites and onboarding
+
+```text
+admin invites owner@company (creates the organisation)
+  -> owner opens the link (single use, 7 days, bound to that email)
+  -> sets a password, scans the QR code into an authenticator app, confirms a code
+  -> saves 10 recovery codes -> lands in their organisation
+owner invites hr@company -> same steps, joins the owner's organisation
+```
+
+- There is no sign-up page. An invite can be resent or cancelled.
+- An invite only works for its own email address.
+- The platform admin account is created once at deploy time, not through any screen.
+
+### 15.3 Isolation between organisations
+
+- **One Postgres database.** Every tenant table has `organisation_id`, as v1 already does.
+- **Row-Level Security** is on for every tenant table:
+  - The app connects as a role without `BYPASSRLS`.
+  - Each request sets the organisation from the signed-in session with `SET LOCAL app.organisation_id = ...` inside its transaction.
+  - Policies allow only rows of that organisation. A bug in a query cannot read another organisation's rows.
+- **Admin viewing** runs under a separate policy, and only while the viewing mode is on. That mode is read-only, and each visit writes an `admin_access_log` row: who, when, which organisation, which records.
+- **Files.** Files live under `org/<organisation_id>/...` in R2. Signed links are issued only after the session's organisation matches.
+- **Background work.** Jobs, the agent end push and webhooks carry the organisation and set it the same way, so the walls hold outside browser requests too.
+- **Tests.** Every tenant table has a test that a second organisation cannot read, change or delete its rows.
+
+### 15.4 Sign-in rules
+
+| Topic | Rule |
+|---|---|
+| Sign-in | Email, password, and an authenticator-app code (TOTP) on every login, replacing v1's single env account. |
+| Password | At least 12 characters. Leaked or common passwords are refused. Stored only as an Argon2id hash. |
+| Forgot password | Email link valid for 30 minutes. The authenticator code is still required afterwards. |
+| Wrong attempts | 5 wrong passwords or codes lock the account for 15 minutes, and the user gets an email. |
+| Sessions | End after 30 minutes idle and always after 12 hours. Removing a user ends all their sessions at once. |
+| Lost authenticator | Use one of the 10 recovery codes. Otherwise the Owner resets an HR user and the admin resets an Owner. The admin recovers only with their own recovery codes. |
+| Organisations per person | One email belongs to one organisation. |
+| Ownership | Only the admin transfers ownership to another member of the same organisation. |
+
+### 15.5 Before a real company uses v2
+
+- Move the web app to a paid host, because Vercel Hobby is non-commercial (decision 0008).
+- Complete the DPDP legal review (decision 0005). Update the consent text to name the company as the data controller.
+- Run a security review of sign-in, Row-Level Security, admin viewing and the audit log.
+- A company that requires its own database can be moved to a separate database. This is a paid option, not the default.
