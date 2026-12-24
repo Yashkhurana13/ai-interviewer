@@ -9,7 +9,7 @@
       "gain": 4,
       "harm": 4,
       "line": 9,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -22,7 +22,7 @@
       "gain": 4,
       "harm": 3,
       "line": 34,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -35,7 +35,7 @@
       "gain": 4,
       "harm": 3,
       "line": 21,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -74,7 +74,7 @@
       "gain": 4,
       "harm": 3,
       "line": 25,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -87,7 +87,7 @@
       "gain": 4,
       "harm": 2,
       "line": 25,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -100,7 +100,7 @@
       "gain": 4,
       "harm": 2,
       "line": 47,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -114,111 +114,32 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "e167e1da770fde5e24103dfdb6700ad9d8132c1523dbf0bf6c0939a95ce0c7af",
-    "changed": "8c9b4e0bd73f81a89b4620883bfbc39a40a9f442368d1fa8a4f88ef827a5cf46",
-    "commit": "14cbc0dfebddd14998d931894d51cb73f35cb852",
+    "branch_diff": "ca5256af7f22642bc5a3458a269dab8e8ab128593f9b8b46595275b8261df8d9",
+    "changed": "242c5174a0deabb9cb6bb4866c1001774c072eaf43534a7379f85ebd929bca4b",
+    "commit": "795a3deb7befc344c649e8e60d3cfe07bd3fad80",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4,
-      "5": 5,
-      "6": 6,
-      "7": 7,
-      "8": 8
+      "1": 4
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Security. The end-push route reads the entire body into memory before checking the token or applying its 2,000,000-character limit. The candidate closing route does the same at apps/web/src/app/api/v1/candidate/closing/route.ts:9 before checking the admission cookie or applying its 4,096-character limit. Both handlers let unauthenticated requests consume memory beyond the route's intended limit. Enforce a byte limit while reading and check credentials as early as possible. [Request.text() documentation](https://developer.mozilla.org/en-US/docs/Web/API/Request/text)\nCase: normal use - a deployed app receives concurrent oversized requests on its public HTTP endpoints.\nAdds work: bound request reads before decoding; F 2 x H 2 = 4; 2 x C = 4",
-        "file": "apps/web/src/app/api/internal/interviews/[id]/end/route.ts",
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Not done. The closing page now displays the owner contact after invitation expiry, but it also grants access through `requireClosingAccess`, which omits the invitation expiry check. The session route extends the admission cookie by the retention period, and the same guard authorizes closing submissions. The lifecycle test explicitly expects a rating write to succeed after expiry. The approved plan ends authenticated closing submissions at invitation expiry and keeps the owner contact available for deletion requests after that date. Preserve the contact fallback and enforce expiry on closing access.\nCase: normal use - a volunteer returns in the same browser after the invitation expires and can still read personalized closing information, change feedback, or submit a deletion request.\nRaise: Security",
+        "file": "apps/web/src/app/i/[token]/done/page.tsx",
         "gain": 4,
         "harm": 4,
-        "line": 9,
-        "priority": "P1",
-        "title": "Apply request size limits before reading either POST body",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The endpoint writes the worker's status to `InterviewResult`, then calls `markInterviewEnded`, which preserves a session already marked `Left`. A candidate can press End interview while the worker is finishing the call or sending its transcript. If the worker has already selected `Completed` or `Stopped`, the same interview permanently has two different terminal statuses. Resolve the status under the existing session lock before saving the result and keep the transcript.\nCase: normal use - a candidate presses End interview during the closing exchange while the agent is finalizing.",
-        "file": "apps/web/src/server/interviews/end.service.ts",
-        "gain": 4,
-        "harm": 3,
-        "line": 34,
-        "priority": "P1",
-        "title": "Store one authoritative end status when the candidate stops during closing",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Not done. Once the booked deadline passes, the room refuses another pass and offers the closing link. The closing page checks only `endedAtUtc` and sends the candidate back to the room while the end push is outstanding. `lifecycle.test.ts:39` confirms that the server refuses entry while the status is still `In progress`. If the agent fails to report, this loop lasts until the watchdog runs and blocks the thank-you page and deletion-request action.\nCase: normal use - the interview reaches its deadline and the agent's end push is missing or delayed.",
-        "file": "apps/web/src/app/i/[token]/done/page.tsx",
-        "gain": 4,
-        "harm": 3,
         "line": 21,
         "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 1, Harm 3\nRaise: Not done. The approved plan keeps the displayed owner contact available as the deletion-request route after the invitation expires. On that path, the closing page returns its unavailable message before loading the contact. The room page also replaces the direct contact with a link to this screen. A volunteer returning after the default seven-day expiry can still have data on file but gets no owner address from either screen.\nCase: normal use - a volunteer returns after invitation expiry to request deletion during the retention period.",
-        "file": "apps/web/src/app/i/[token]/done/page.tsx",
-        "gain": 4,
-        "harm": 3,
-        "line": 17,
-        "priority": "P1",
-        "required_done_when": true,
         "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
-        "work": 1
-      },
-      {
-        "body": "Gain 4, Work 3, Harm 3\nRaise: Gate. The required lifecycle browser spec sends a scripted `Welcome back` caption while the candidate stays connected. It never disconnects and rejoins the candidate, checks the reused identity, or exercises mute, Repeat, A moment, or candidate Stop. Its assertions would still pass if those actions failed. The Python control test injects packets directly, and the browser spec only ends the room through a direct agent end push.\nCase: normal use - a candidate uses the live controls, loses the connection, rejoins the same interview, and ends it from the room.",
-        "file": "e2e/specs/call-lifecycle.spec.ts",
-        "gain": 4,
-        "harm": 3,
-        "line": 39,
-        "priority": "P1",
-        "title": "Gate: call-lifecycle.spec.ts",
-        "work": 3
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Test. The Left case calls the browser leave endpoint before sending the agent's Left result, so it still passes if an agent-only Stop never changes the session to Left. The Missed case at line 65 inserts a `no_show` job directly, so it still passes if the hourly scheduler never creates that job. Exercise both paths through their normal entry points.\nCase: normal use - a candidate says to stop without pressing the browser button, or an invitation expires and relies on the recurring job.",
-        "file": "tests/interviews/lifecycle.test.ts",
-        "gain": 4,
-        "harm": 3,
-        "line": 25,
-        "priority": "P1",
-        "title": "Test: each way an interview can end stores its one end status",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate. The supplied commit evidence records no `Functional check:` paragraph for this user-facing change. The close-run test result does not record what the worker exercised and observed on the changed room and closing paths.\nCase: normal use - handing off the candidate's interview and closing journey for review.",
-        "file": "apps/web/src/app/i/[token]/done/page.tsx",
-        "gain": 4,
-        "harm": 2,
-        "line": 25,
-        "priority": "P1",
-        "title": "Gate: functional check",
-        "work": 1
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 2 (floor: shadcn)\nRaise: Gate. The new closing form hand-builds its rating group from styled labels and native radio inputs. The approved component list names shadcn RadioGroup, and the frontend form rule calls for shadcn Form with react-hook-form and the shared Zod validator. The component uses local validation instead and records no exception.\nCase: normal use - a candidate selects and submits a rating on the closing screen.",
-        "file": "apps/web/src/app/i/[token]/done/closing-form.tsx",
-        "gain": 4,
-        "harm": 2,
-        "line": 47,
-        "priority": "P1",
-        "title": "shadcn: closing feedback form and rating group",
         "work": 2
       }
     ],
-    "id": "dfeacfe9-e45d-4273-9591-03ae1ad9ffa9",
+    "id": "78c8fe5a-3a7c-4b4e-9ad8-7bf3f0e5b2e1",
     "last_finding_number": 8,
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -237,8 +158,22 @@
       "at": "2026-12-24T13:59:55.351217+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T14:40:53.936488+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T14:40:53.938110+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-24T14:40:53.938110+00:00",
+    "file": "apps/web/src/app/i/[token]/done/page.tsx",
+    "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5"
+  },
   "stuck": {
     "close": "a9bab582-ad82-457e-ba6a-7c714478391b",
     "head": "d5cff94330879cb21b79c65fe2d2790b08094a86",
