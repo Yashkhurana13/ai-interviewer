@@ -150,13 +150,13 @@
   "land": {
     "rounds": 1,
     "stop": {
-      "at": "2026-12-24T14:40:53.938110+00:00",
+      "at": "2026-12-24T16:21:26.198291+00:00",
       "by": "owner",
       "choice": "more",
-      "file": "apps/web/src/app/i/[token]/done/page.tsx",
-      "reason": "Owner delegated this call: one more round. The fix is small: closing access obeys invitation expiry again and the cookie keeps its old lifetime; after expiry the page shows only the owner contact.",
-      "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5",
-      "worker_round": 2
+      "file": "apps/agent/tests/test_lifecycle.py",
+      "reason": "Owner delegated this call: one more round. It is a small test fix: the late-join test now measures when the call actually ends against the booked end.",
+      "wait_id": "3403b5f9-ac88-4a77-b67b-4b7427a616b4",
+      "worker_round": 4
     }
   },
   "review": {
@@ -209,7 +209,7 @@
     "last_finding_number": 11,
     "status": "blocked"
   },
-  "round": 5,
+  "round": 6,
   "status": "fixing",
   "steps": [
     {
@@ -280,6 +280,11 @@
       "at": "2026-12-24T16:22:00.182263+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T16:49:29.917104+00:00",
+      "round": 6,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -292,10 +297,10 @@
     "worker_round": 4
   },
   "stuck": {
-    "close": "73025d3b-1fda-48d3-a02b-77a7e0176cb7",
-    "head": "aa3e1df289647abe8a0e892cd6257133d4986301",
+    "close": "0eab602f-2554-494a-b593-ace32298fefa",
+    "head": "4d07c5208454ea6aac74bf3f06f1fef0648bfe8c",
     "keys": {},
-    "round": 4
+    "round": 5
   },
   "touch_ids": [
     "8bb76f625b01aeacdcd820da",
