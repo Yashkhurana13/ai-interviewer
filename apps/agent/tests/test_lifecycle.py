@@ -130,14 +130,21 @@ def test_a_restarted_worker_continues_from_its_backup_and_a_late_join_gets_no_ex
             saved.record('candidate', 'I built a payments service.', now, now)
             await saved.drain()
 
-        async with Call(tmp_path, monkeypatch, present=False, before=earlier_process) as call:
-            await asyncio.sleep(1)
+        async with Call(tmp_path, monkeypatch, seconds=8, present=False, before=earlier_process) as call:
+            await asyncio.sleep(4)
             assert ''.join(call.spoken) == ''                             # nobody in the room: nothing is said
+            joined = clock.utcnow()
             call.room.emit('participant_connected', CANDIDATE)
             await call.heard(f'{entrypoint.RESTORED} Describe your project.')
-            await asyncio.wait_for(call.ended.wait(), 7)
+            await asyncio.wait_for(call.ended.wait(), 9)
+            stopped = clock.utcnow()
         payload, = call.requests
+        booked = datetime.fromisoformat(call.data['endAt'])
         assert payload['endedAt'] == call.data['endAt']                 # the booked end, not join time plus the length
+        # The call really stops at the booked end. The candidate joined four of the eight seconds in,
+        # so a countdown restarted at the join would run about four seconds past it.
+        assert joined + timedelta(seconds=8) - booked >= timedelta(seconds=3.5)
+        assert timedelta(0) <= stopped - booked < timedelta(seconds=2.5), stopped - booked
         assert call.lines() == [('ai', 'question', OPENING), ('candidate', 'answer', 'I built a payments service.'),
                                 ('ai', 'followup', f'{entrypoint.RESTORED} Describe your project.')]
     asyncio.run(run())
