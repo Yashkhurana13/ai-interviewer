@@ -233,6 +233,10 @@ class Session:
                     self.accepted = True
                     await self.room_deleted()
                     return True
+                if status == 410:
+                    # Deleted or consent withdrawn: the web app keeps nothing, so neither does this disk.
+                    await self.room_deleted()
+                    return False
                 if status < 500 and status != 429:
                     break
                 delay = (2, 5, 10, 20, 0)[attempt]

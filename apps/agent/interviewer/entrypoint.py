@@ -5,6 +5,7 @@ import logging
 import os
 from datetime import datetime, timezone
 
+from livekit import rtc
 from livekit.agents import (Agent, AgentSession, BackgroundAudioPlayer, JobContext, JobProcess,
                             WorkerOptions, cli, inference)
 from livekit.agents.voice import io, room_io
@@ -18,6 +19,7 @@ from interviewer.session import Session
 from interviewer.turn import Heard, Turn
 
 ENDPOINT_SECONDS = .5
+RESTORED = 'Sorry about that, let us continue.'
 log = logging.getLogger(__name__)
 
 
@@ -116,16 +118,55 @@ class Interviewer(Agent):
         if voice.input.audio is not None:
             voice.input.audio = GuardedMicrophone(voice.input.audio, self.listening)
 
-    async def open(self):
+    def last_question(self):
+        asked = [line['text'] for line in self.turn.session.memory.transcript
+                 if line['speaker'] == 'ai' and line['kind'] in ('question', 'cross', 'closing')]
+        # Asking again leaves out the greeting that came with the first question.
+        return asked[-1].removeprefix(self.greeting()).strip() if asked else ''
+
+    def greeting(self):
+        dispatch = self.turn.session.dispatch
+        return f"Hello {dispatch['candidate']['firstName']}, I am the AI interviewer for the {dispatch['role']['title']} role."
+
+    async def say(self, text, kind):
+        """A line the code owns: a return greeting, a repeat or a pause. Heard words only are kept."""
+        async with self.turn.lock:
+            if self.ending or self.turn.session.gate() in ('paused', 'ended'):
+                return
+            await self.turn._speak(text, kind)
+
+    async def repeat(self):
+        """Says the latest question again. It waits for a turn in progress, so a question the
+        interviewer is still asking is the one repeated, not the one before it."""
+        async with self.turn.lock:
+            question = self.last_question()
+            if question and not self.ending and self.turn.session.gate() not in ('paused', 'ended'):
+                await self.turn._speak(question, 'followup')
+
+    def control(self, packet):
+        """The room's Repeat and A moment buttons. Anything else on the topic is ignored."""
+        if packet.topic != 'interview.control' or packet.participant is None:
+            return
+        try:
+            kind = json.loads(packet.data)['type']
+        except (ValueError, TypeError, KeyError):
+            return
+        if kind == 'repeat':
+            self.run(self.repeat())
+        elif kind == 'moment':
+            self.run(self.say('Of course. Take your time.', 'filler'))
+
+    async def open(self, returning=''):
         """The first question is the plan's own; a restored interview has asked it already."""
         session = self.turn.session
+        if session.memory.transcript:
+            if returning:
+                await self.say(f'{returning} {self.last_question()}'.strip(), 'followup')
+            return
         async with self.turn.lock:
-            if session.memory.transcript or not session.plan.current or session.gate() in ('paused', 'ended'):
+            if not session.plan.current or session.gate() in ('paused', 'ended'):
                 return
-            await self.turn._speak(
-                f"Hello {session.dispatch['candidate']['firstName']}, I am the AI interviewer for the "
-                f"{session.dispatch['role']['title']} role. {session.plan.current['openingQuestion']}",
-                'question')
+            await self.turn._speak(f"{self.greeting()} {session.plan.current['openingQuestion']}", 'question')
 
 
 def wire(voice, interview, llm, play, prices):
@@ -197,6 +238,8 @@ async def entrypoint(ctx: JobContext):
     voice.input.set_audio_enabled(False)
     await player.start(room=ctx.room, agent_session=voice)
     room = ctx.room
+    # A backup with words in it means this process took over an interview that was already running.
+    restored = bool(interview.memory.transcript)
     identity = None
     active = False
     pending_drop = None
@@ -210,14 +253,18 @@ async def entrypoint(ctx: JobContext):
             interview.record('candidate', text, start, end)
 
     async def resume(dropped):
+        nonlocal restored
         if dropped is not None:
             await asyncio.gather(dropped, return_exceptions=True)
         if not active or agent.ending or not interview.clock.remaining():
             return
+        returning = RESTORED if restored else ''
         if interview.paused:
             interview.rejoin()
+            returning = returning or 'Welcome back.'
+        restored = False
         voice.input.set_audio_enabled(True)
-        await agent.open()
+        await agent.open(returning)
 
     @room.on('participant_connected')
     def joined(participant):
@@ -242,6 +289,15 @@ async def entrypoint(ctx: JobContext):
         voice.interrupt(force=True)
         pending_drop = agent.run(keep_pending_answer())
 
+    @room.on('disconnected')
+    def closed(reason):
+        # The web app deletes the room when the candidate presses Stop. Any other loss of the
+        # room keeps the backup, so a new process can carry on.
+        if reason == rtc.DisconnectReason.ROOM_DELETED and not interview.end_status and not agent.ending:
+            interview.end_interview('candidate_ended')
+            agent.finished.set()
+
+    room.on('data_received', agent.control)
     for participant in room.remote_participants.values():
         joined(participant)
 

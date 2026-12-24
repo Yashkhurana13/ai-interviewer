@@ -1,0 +1,40 @@
+// What the interviewer sent when the call ended: the heard words, topic results and usage. Stored once.
+model InterviewResult {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  // The candidates module owns the session, so there is no foreign key to it.
+  sessionId String @db.Uuid
+  endStatus String
+  endedReason String
+  startedAtUtc DateTime @db.Timestamptz(3)
+  endedAtUtc DateTime @db.Timestamptz(3)
+  // Read whole by scoring and the scorecard. Never queried by field.
+  transcript Json @db.JsonB
+  topics Json @db.JsonB
+  events Json @db.JsonB
+  usage Json @db.JsonB
+  @@unique([organisationId, sessionId], map: "InterviewResult_session_key")
+  @@index([organisationId], map: "idx_InterviewResult_organisationId_fk")
+  @@index([sessionId], map: "idx_InterviewResult_sessionId_fk")
+  @@schema("interviews")
+}
+
+// The candidate's optional answers on the closing screen. Neither is ever shown to the scorer.
+model ClosingFeedback {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  sessionId String @db.Uuid
+  // 1 (not at all natural) to 5 (very natural).
+  rating Int?
+  deletionRequestedAtUtc DateTime? @db.Timestamptz(3)
+  @@unique([organisationId, sessionId], map: "ClosingFeedback_session_key")
+  @@index([organisationId], map: "idx_ClosingFeedback_organisationId_fk")
+  @@index([sessionId], map: "idx_ClosingFeedback_sessionId_fk")
+  @@schema("candidates")
+}

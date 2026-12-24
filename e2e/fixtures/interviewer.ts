@@ -14,8 +14,9 @@ export async function standInInterviewer(browser: Browser, baseURL: string, live
   await page.goto(`${baseURL}/health`);
   await page.addScriptTag({ path: 'node_modules/livekit-client/dist/livekit-client.umd.js' });
   await page.evaluate(async ({ url, pass }) => {
-    const state = window as unknown as { LivekitClient: typeof import('livekit-client'); received: string[] };
+    const state = window as unknown as { LivekitClient: typeof import('livekit-client'); received: string[]; room: import('livekit-client').Room };
     const room = new state.LivekitClient.Room();
+    state.room = room;
     state.received = [];
     room.on('dataReceived', (payload, _participant, _kind, topic) => { state.received.push(`${topic} ${new TextDecoder().decode(payload)}`); });
     await room.connect(url, pass);
@@ -23,5 +24,9 @@ export async function standInInterviewer(browser: Browser, baseURL: string, live
     tone.connect(output); tone.start(); await audio.resume();
     await room.localParticipant.publishTrack(output.stream.getAudioTracks()[0]);
   }, { url: livekit.env.LIVEKIT_URL, pass: await token.toJwt() });
-  return { received: () => page.evaluate(() => (window as unknown as { received: string[] }).received), close: () => context.close() };
+  return { received: () => page.evaluate(() => (window as unknown as { received: string[] }).received), close: () => context.close(),
+    // Captions: the words the interviewer is speaking, sent the way the real agent sends them.
+    say: (text: string) => page.evaluate(async words => {
+      await (window as unknown as { room: import('livekit-client').Room }).room.localParticipant.sendText(words, { topic: 'lk.transcription' });
+    }, text) };
 }

@@ -4,7 +4,8 @@ const workers = Number(process.env.WORKERS ?? Math.max(1, Math.floor(availablePa
 if (!Number.isInteger(workers) || workers < 1) throw new Error('WORKERS must be a positive integer.');
 export default defineConfig({
   testDir: './e2e/specs', fullyParallel: false, workers, retries: 0, timeout: 180000,
-  expect: { timeout: 20000 }, reporter: process.env.CI ? [['blob']] : [['list']],
+  expect: { timeout: 20000 }, // CI keeps the blob report and also prints each failure, so a CI-only failure can be read from its log.
+  reporter: process.env.CI ? [['blob'], ['list']] : [['list']],
   use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } }],

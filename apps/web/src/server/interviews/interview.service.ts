@@ -11,6 +11,7 @@ import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, openIntervie
 import { queueRecordingStitch } from "@/server/recordings/recording.service";
 import { readPlanningRole } from "@/server/roles/service";
 import { interviewDispatch, sha256 } from "./dispatch";
+import { endPushGraceSeconds } from "./end.service";
 import { closeRoomJob } from "./interview.contract";
 
 const refused = (message: string, status: number) => new AccessError("ACCESS_DENIED", message, status);
@@ -51,6 +52,9 @@ export async function joinInterview(token: string, browserSecret: string | undef
     else {
       await tx.interview.create({ data: { organisationId, sessionId, roomName, endAtUtc: endAt, agentTokenHash: sha256(agentToken), versions } });
       await markInterviewStarted(organisationId, sessionId, startedAt, endAt, tx);
+      // If the interviewer never reports the end, this marks the interview Failed and closes the room.
+      await enqueue({ type: "end_watchdog", idempotencyKey: `end_watchdog:${sessionId}`, payload: { organisationId, sessionId },
+        dueAtUtc: new Date(endAt.getTime() + endPushGraceSeconds * 1000) }, tx);
     }
     // Last, so a LiveKit failure saves nothing and the next try starts clean.
     await openInterviewRoom(roomName, Math.ceil((endAt.getTime() - startedAt.getTime()) / 1000), JSON.stringify(dispatch));

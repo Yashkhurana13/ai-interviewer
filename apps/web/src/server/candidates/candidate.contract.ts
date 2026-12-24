@@ -16,3 +16,11 @@ export const candidatePath = z.object({ roleId: z.uuid(), candidateId: z.uuid().
 export type CandidateInput = z.infer<typeof candidateInput>;
 export type CandidateQuery = z.infer<typeof candidateQuery>;
 export type IssuedInvitation = { candidateId: string; url: string; expiresAtUtc: string };
+
+// The closing screen's optional answers. The form and the endpoint share the rating rule.
+export const closingRating = z.object({ rating: z.int("Choose a number from 1 to 5 first.").min(1).max(5) });
+export type ClosingRating = z.infer<typeof closingRating>;
+export const closingInput = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("rate"), token: invitationToken, sessionId: z.uuid(), rating: closingRating.shape.rating }),
+  z.strictObject({ action: z.literal("delete"), token: invitationToken, sessionId: z.uuid() }),
+]);

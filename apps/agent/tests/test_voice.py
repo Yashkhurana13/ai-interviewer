@@ -302,19 +302,21 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
             ('ai', 'question', opening, False),
             ('candidate', 'answer', answer, False),
             ('ai', 'closing', 'What did you implement yourself?', False),
-            *([('candidate', 'answer', LAST_WORDS, False)] if disconnect_before_end else []),
+            *([('candidate', 'answer', LAST_WORDS, False)] if disconnect_before_end
+              else [('ai', 'followup', 'Welcome back. What did you implement yourself?', False)]),
         ]
+        spoken_text = ''.join(line['text'] for line in lines if line['speaker'] == 'ai')
         assert datetime.fromisoformat(lines[1]['startAt']).timestamp() == round(listener.boundaries[0][0], 6)
         assert datetime.fromisoformat(lines[1]['endAt']).timestamp() == round(listener.boundaries[1][1], 6)
         if disconnect_before_end:
             assert datetime.fromisoformat(lines[-1]['endAt']).timestamp() == round(listener.boundaries[2][1], 6)
         assert [call[0] for call in model.calls] == ['talker']
         assert answer in model.calls[0][1][1]['content']
-        assert captions.text.replace(' ', '') == (opening + lines[2]['text']).replace(' ', '')
+        assert captions.text.replace(' ', '') == spoken_text.replace(' ', '')
         assert speaker.played > 0 and {p.parent.name for p in clips} == {'ack', 'backchannel'}
         spoken, = [u for u in payload['usage'] if u['role'] == 'tts']
         assert spoken['provider'] == 'mock-tts' and spoken['usd'] == spoken['units'] > 0
-        assert 8 <= spoken['units'] - len(opening + lines[2]['text']) <= 10
+        assert 7 <= spoken['units'] - len(spoken_text) <= 10
         assert list(tmp_path.iterdir()) == []
     asyncio.run(run())
 

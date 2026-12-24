@@ -3,9 +3,9 @@ import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Locator, Page, WebSocketRoute } from '@playwright/test';
 import { ConnectionQuality, LeaveRequest_Action, SignalResponse } from '@livekit/protocol';
 import { test, expect } from '../fixtures/room';
-import { resumePdf } from '../fixtures/resume-data';
 import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { standInInterviewer } from '../fixtures/interviewer';
+import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
 import { interviewPlan } from '../../tests/plans/fixture';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -16,35 +16,6 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 // New; closest devices.spec.ts ends at the /room address. admission.test.ts owns the access rules.
 // LiveKit is real. Hardware and the planner are the only fakes. Captions belong to the speaking agent.
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
-
-async function admittedCandidate(owner: BrowserContext, candidate: BrowserContext, baseURL: string) {
-  const api = baseURL + '/api/v1/roles', headers = { Origin: baseURL };
-  const created = await owner.request.post(api, { headers, data: { title: 'Backend Engineer', seniority: 'SDE 2', durationSeconds: 900, jobDescription: 'Build reliable services.' } });
-  expect(created.status()).toBe(201);
-  const role = (await created.json()).data.id;
-  for (const [suffix, data] of [['/plans', {}], ['/plans/approve', { action: 'approve', version: 1 }]] as const) {
-    expect((await owner.request.post(`${api}/${role}${suffix}`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
-  }
-  const invited = await owner.request.post(`${api}/${role}/candidates`, { headers, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
-  expect(invited.status()).toBe(201);
-  const { url, candidateId } = (await invited.json()).data;
-  const token = new URL(url).pathname.split('/').at(-1)!;
-  const opened = await candidate.request.post(baseURL + '/api/v1/candidate/consent', { headers, data: { action: 'open', token } });
-  const { sessionId, disclosure } = (await opened.json()).data;
-  expect((await candidate.request.post(baseURL + '/api/v1/candidate/consent', { headers,
-    data: { action: 'accept', token, sessionId, version: disclosure.version, recording: true, processing: true } })).ok()).toBe(true);
-  expect((await candidate.request.post(`${baseURL}/api/v1/candidate/resume?token=${token}`,
-    { headers: { ...headers, 'Content-Type': 'application/pdf' }, data: resumePdf() })).ok()).toBe(true);
-  return { url: url as string, candidateId: candidateId as string, sessionId: sessionId as string, room: `int-${sessionId}` };
-}
-
-// The dev server can send a hot reload at any moment, which redraws the server page under the room.
-// A built app has none, so these tests drop that one message.
-const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, socket => {
-  socket.connectToServer().onMessage(message => {
-    if (!message.toString().includes('serverComponentChanges')) socket.send(message);
-  });
-});
 
 async function noSeriousViolations(page: Page) {
   await page.evaluate(async () => {
@@ -166,7 +137,7 @@ test('Build now interview room joins once, dispatches the interviewer and stops 
     await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
     await page.reload();
     await expect(page.getByRole('heading', { name: 'This interview has ended', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'owner@example.test' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See what happens next and your data choices', exact: true })).toHaveAttribute('href', new URL(url).pathname + '/done');
   } finally { await candidate.close(); await owner.close(); }
 });
 
