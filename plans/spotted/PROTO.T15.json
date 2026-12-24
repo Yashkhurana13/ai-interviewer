@@ -100,6 +100,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tscripts/voice-check.py\tExercise the microphone echo guard in the recorded check",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 101,
+      "text": "Exercise the microphone echo guard in the recorded check",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tscripts/voice-check.py\tFollow-up: Count Hindi words in transcription accuracy",
       "kind": "edge",
       "path": "scripts/voice-check.py",
