@@ -4,6 +4,9 @@ Run from apps/agent, with the three dev-profile keys in the environment:
 
     uv run python ../../scripts/voice-check.py SPEECH_DIR
 
+Set GEMINI_API_KEY, DEEPGRAM_API_KEY, and GOOGLE_APPLICATION_CREDENTIALS.
+Keep the credentials and SPEECH_DIR outside the checkout.
+
 SPEECH_DIR holds consenting volunteers' test speech: mono 16-bit WAV files, each
 with a .txt file of the same name holding the words that were read. Nothing from
 those files is written to the report; only numbers are.
@@ -16,13 +19,16 @@ and what the measured usage costs at list price.
 import array
 import asyncio
 import json
+import math
 import re
 import statistics
 import sys
 import time
 import wave
 from datetime import datetime, timedelta, timezone
+from importlib.metadata import version
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'apps/agent'))
@@ -33,9 +39,8 @@ from livekit import rtc
 from interviewer.backchannel import CLIPS
 from interviewer.entrypoint import ENDPOINT_SECONDS
 from interviewer.providers import profile
-from interviewer.providers.mocks import Summariser
 from interviewer.session import Session
-from interviewer.turn import TOOLS, Turn
+from interviewer.turn import REPEAT, Turn
 
 REPORT = ROOT / 'docs/evidence/PROTO/provider-check.md'
 
@@ -69,35 +74,80 @@ async def main(speech_dir, volume=.6):
         raise SystemExit('No .wav files found. See the top of this file.')
     dispatch = json.loads((ROOT / 'contracts/fixtures/dispatch.json').read_text())
     dispatch['endAt'] = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
+    references = [words(clip.with_suffix('.txt').read_text()) for clip in clips]
+    if not all(references):
+        raise SystemExit('Every speech sample needs a nonempty human-corrected reference.')
+    model_ms = {role: [] for role in ('judge', 'frontier', 'talker')}
+    failed = dict.fromkeys(model_ms, 0)
+    errors = spoken = seconds = characters = echo_seconds = echo_words = 0
+    batch_stt_ms, voice_ms, starts = [], [], []
     async with aiohttp.ClientSession() as http:
         providers = profile.build('dev', http)
-        prices, interview = providers.config, Session(dispatch, Path(speech_dir) / '.backup', Summariser())
-        turn = Turn(interview, providers.llm, None)
-        errors = spoken = seconds = characters = usd = 0
-        model_ms, voice_ms = [], []
-        for clip in clips:
-            audio, length = frame(clip)
-            heard = (await providers.stt.recognize(audio)).alternatives[0].text
-            said = words(clip.with_suffix('.txt').read_text())
-            errors, spoken, seconds = errors + word_errors(said, words(heard)), spoken + len(said), seconds + length
-            started = time.monotonic()
-            reply = await providers.llm.complete('talker', turn._messages('talker', heard, 'continue', None),
-                                                 tools=TOOLS, max_tokens=160)
-            model_ms.append((time.monotonic() - started) * 1000)
-            usd, characters = usd + reply.usd, characters + len(reply.text)
-            started = time.monotonic()
-            async for _ in providers.tts.synthesize(reply.text or 'Could you say that once more?'):
-                voice_ms.append((time.monotonic() - started) * 1000)
-                break
-        leaked = {clip.name: (await providers.stt.recognize(frame(clip, volume)[0])).alternatives[0].text
-                  for clip in sorted(CLIPS.glob('*.wav'))}
-        await interview.cancel()
-    usd += seconds / 60 * prices['stt']['usd_per_minute'] + characters / 1e6 * prices['tts']['usd_per_million_characters']
-    starts = sorted(m + v + ENDPOINT_SECONDS * 1000 for m, v in zip(model_ms, voice_ms))
+        prices = providers.config
+        with TemporaryDirectory() as backup:
+            interview = Session(dispatch, backup, providers.summariser)
+            turn = Turn(interview, providers.llm, None)
+            try:
+                for clip, said in zip(clips, references):
+                    audio, length = frame(clip)
+                    started = time.monotonic()
+                    heard = (await providers.stt.recognize(audio)).alternatives[0].text
+                    batch_stt_ms.append((time.monotonic() - started) * 1000)
+                    errors += word_errors(said, words(heard))
+                    spoken += len(said)
+                    seconds += length
+
+                    # Probe each role independently with the live prompts, limits and validation.
+                    for role, timings in model_ms.items():
+                        started = time.monotonic()
+                        reply = await turn._call(role, heard, 'continue')
+                        timings.append((time.monotonic() - started) * 1000)
+                        failed[role] += int(reply is None)
+                        if role == 'talker':
+                            text = reply.text if reply else REPEAT
+                    started = time.monotonic()
+                    first_ms = None
+                    async with providers.tts.synthesize(text) as speech:
+                        async for chunk in speech:
+                            if first_ms is None and chunk.frame.samples_per_channel:
+                                first_ms = (time.monotonic() - started) * 1000
+                    characters += len(text)
+                    if first_ms is not None:
+                        voice_ms.append(first_ms)
+                        starts.append(model_ms['talker'][-1] + first_ms + ENDPOINT_SECONDS * 1000)
+
+                listening_clips = sorted(CLIPS.glob('*.wav'))
+                for clip in listening_clips:
+                    audio, length = frame(clip, volume)
+                    heard = (await providers.stt.recognize(audio)).alternatives[0].text
+                    echo_seconds += length
+                    echo_words += int(bool(heard.strip()))
+            finally:
+                await interview.cancel()
+        usd = sum(item['usd'] for item in interview.usage)
+    usd += (seconds + echo_seconds) / 60 * prices['stt']['usd_per_minute']
+    usd += characters / 1e6 * prices['tts']['usd_per_million_characters']
+    starts.sort()
+    start_percentiles = (
+        ' / '.join(f'{value:.0f}' for value in (
+            statistics.median(starts), starts[math.ceil(.9 * len(starts)) - 1],
+            starts[math.ceil(.95 * len(starts)) - 1]))
+        if starts else 'no audio'
+    )
+    role_results = ''.join(
+        f'| {role.capitalize()} request, median and failures | {statistics.median(times):.0f} ms; '
+        f'{failed[role]} of {len(times)} failed |\n' for role, times in model_ms.items()
+    )
+    packages = ', '.join(
+        f'{name} {version(name)}' for name in
+        ('livekit-agents', 'livekit-plugins-deepgram', 'livekit-plugins-google', 'google-genai')
+    )
     REPORT.write_text(f'''# Provider check: dev profile
 
 Status: measured on {datetime.now(timezone.utc):%Y-%m-%d} with `scripts/voice-check.py`.
 Test speech: {len(clips)} consented recordings, {seconds:.0f} seconds. No speech or transcript text is kept here.
+
+Adapter versions: {packages}.
 
 | Choice | Value |
 |---|---|
@@ -108,16 +158,17 @@ Test speech: {len(clips)} consented recordings, {seconds:.0f} seconds. No speech
 | Measure | Result |
 |---|---|
 | Word error rate, Indian English | {errors / max(spoken, 1):.1%} ({errors} of {spoken} words) |
-| Reply start after the candidate stops, median | {statistics.median(starts):.0f} ms |
-| Reply start, slowest | {starts[-1]:.0f} ms |
-| of which: end-of-turn wait | {ENDPOINT_SECONDS * 1000:.0f} ms (fixed) |
-| of which: model, median | {statistics.median(model_ms):.0f} ms |
-| of which: first sound from the voice, median | {statistics.median(voice_ms):.0f} ms |
-| Listening clips heard as words at volume {volume} | {sum(bool(text.strip()) for text in leaked.values())} of {len(leaked)} |
-| Cost of these {len(clips)} turns at list price | US${usd:.4f} (US${usd / len(clips):.4f} a turn) |
+| Estimated talker + TTS start, p50 / p90 / p95 | {start_percentiles} ms ({len(starts)} samples, {len(clips) - len(starts)} with no audio) |
+| Batch transcription request, median | {statistics.median(batch_stt_ms):.0f} ms |
+{role_results}| Listening clips recognized as words at volume {volume} | {echo_words} of {len(listening_clips)} |
+| Estimated list-price cost of this check | US${usd:.4f} |
 
-Not measured here: echo through a real loudspeaker and microphone, and a whole 15-minute call.
-Both belong to the real volunteer interview.
+The reply estimate adds the configured minimum pause ({ENDPOINT_SECONDS * 1000:.0f} ms)
+to the talker request and synthesis time to the first audio frame. Batch transcription
+is timed separately because it sends an entire file; a call streams the microphone.
+The estimate excludes LiveKit transport, the acknowledgement, the turn detector and
+any judge or frontier request in the reply path. The echo probe sends the clip audio
+directly to the transcriber. Actual reply start and acoustic echo still need the room check.
 ''')
     print(f'Wrote {REPORT.relative_to(ROOT)}')
 

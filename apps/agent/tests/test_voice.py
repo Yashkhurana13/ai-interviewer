@@ -2,7 +2,8 @@
 New; closest test_turn.py replaces the whole audio edge, so it never runs the session,
 the speech adapters' seams or the heard-text rule against LiveKit itself.
 Credible regressions: a finished candidate turn that never reaches the turn path, a reply
-that is spoken but not captioned or not recorded, cut-off replies stored in full, speech
+that is spoken but not captioned or not recorded, listening clip echo becoming candidate
+evidence, cut-off replies stored in full, speech
 cost not counted, and a worker that accepts more calls than were booked.
 Only the three providers and the room's audio devices are replaced.
 """
@@ -42,9 +43,11 @@ class Listener(stt.STT):
 class Utterance(stt.RecognizeStream):
     async def _run(self):
         frames, kinds = 0, stt.SpeechEventType
-        async for _ in self._input_ch:
+        async for frame in self._input_ch:
+            if not frame.data[0]:
+                continue
             frames += 1
-            if frames == 5:
+            if frames % 5 == 0:
                 self._event_ch.send_nowait(stt.SpeechEvent(type=kinds.START_OF_SPEECH))
                 self._event_ch.send_nowait(stt.SpeechEvent(
                     type=kinds.FINAL_TRANSCRIPT, alternatives=[stt.SpeechData(language='en', text=ANSWER)]))
@@ -70,9 +73,17 @@ class Microphone(io.AudioInput):
     def __init__(self):
         super().__init__(label='microphone')
         self.frames = asyncio.Queue()
+        self.drained = asyncio.Event()
 
     async def __anext__(self):
+        if self.frames.empty():
+            self.drained.set()
         return await self.frames.get()
+
+    def send_speech(self):
+        self.drained.clear()
+        for _ in range(5):
+            self.frames.put_nowait(rtc.AudioFrame(b'\1\0' * 160, 16000, 1, 160))
 
 
 class Speaker(io.AudioOutput):
@@ -116,12 +127,17 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         agent = entrypoint.wire(voice, interview, model, clips.append, PRICES)
         try:
             await voice.start(agent)
+            agent.guard_microphone(voice)
             await agent.open()
             opening = f"Hello Test, I am the AI interviewer for the Engineer role. Describe your project."
             assert [line['text'] for line in interview.memory.transcript] == [opening]
 
-            for _ in range(8):
-                microphone.frames.put_nowait(rtc.AudioFrame(b'\0\0' * 160, 16000, 1, 160))
+            # The clip window is set by Backchannel, whose timing has its own tests.
+            agent.listening.deaf_until = float('inf')
+            microphone.send_speech()
+            await asyncio.wait_for(microphone.drained.wait(), 2)
+            agent.listening.deaf_until = float('-inf')
+            microphone.send_speech()
             for _ in range(200):
                 if len(interview.memory.transcript) == 3 and not agent.tasks:
                     break

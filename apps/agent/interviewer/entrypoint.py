@@ -4,9 +4,10 @@ import json
 import logging
 import os
 
+from livekit import rtc
 from livekit.agents import (Agent, AgentSession, BackgroundAudioPlayer, JobContext, JobProcess,
                             WorkerOptions, cli, inference)
-from livekit.agents.voice import room_io
+from livekit.agents.voice import io, room_io
 from livekit.agents.voice.background_audio import AudioConfig
 from livekit.plugins import silero
 
@@ -41,6 +42,19 @@ class RoomAudio:
         return Heard(heard, start, clock.utcnow(), handle.interrupted)
 
 
+class GuardedMicrophone(io.AudioInput):
+    def __init__(self, source, listening):
+        super().__init__(label='echo-guarded microphone', source=source)
+        self.listening = listening
+
+    async def __anext__(self):
+        frame = await super().__anext__()
+        if self.listening.deaf():
+            # Keep the audio clock running without sending the clip's echo to VAD or STT.
+            return rtc.AudioFrame.create(frame.sample_rate, frame.num_channels, frame.samples_per_channel)
+        return frame
+
+
 class Interviewer(Agent):
     """No built-in model: each finished candidate turn goes to the coded turn path."""
 
@@ -65,6 +79,10 @@ class Interviewer(Agent):
         text = (new_message.text_content or '').strip()
         if text:
             self.run(self.turn.answer(text, start, end))
+
+    def guard_microphone(self, voice):
+        if voice.input.audio is not None:
+            voice.input.audio = GuardedMicrophone(voice.input.audio, self.listening)
 
     async def open(self):
         """The first question is the plan's own; a restored interview has asked it already."""
@@ -132,7 +150,9 @@ async def entrypoint(ctx: JobContext):
                  lambda clip: player.play(AudioConfig(str(clip), volume=volume)), providers.config)
     await ctx.connect()
     # The candidate may drop and rejoin until the booked end, so a disconnect must not close the call.
-    await voice.start(agent, room=ctx.room, room_options=room_io.RoomOptions(close_on_disconnect=False))
+    await voice.start(agent, room=ctx.room, record=False,
+                      room_options=room_io.RoomOptions(close_on_disconnect=False))
+    agent.guard_microphone(voice)
     await player.start(room=ctx.room, agent_session=voice)
     await agent.open()
 

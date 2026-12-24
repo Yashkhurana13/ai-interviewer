@@ -19,7 +19,8 @@ flow is complete. Nothing below is a measurement.
 | Measure | How |
 |---|---|
 | Indian-English transcription | Word error rate of the real transcriber against the words that were read |
-| Reply start | End-of-turn wait, plus the talker model's time, plus the voice's time to first sound |
+| Model probes | Median response time and failures for the talker, judge and frontier roles with the live prompts and limits |
+| Estimated reply start | Minimum pause plus talker time plus time to the first audio frame. The report gives the median, 90th and 95th percentiles and the sample count. |
 | Echo | Whether the transcriber hears words when a listening clip plays into it at `BACKCHANNEL_VOLUME` |
 | Cost | Measured speech seconds, model tokens and spoken characters at list price |
 

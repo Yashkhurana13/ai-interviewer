@@ -93,6 +93,7 @@ def test_voice_activity_during_a_clip_is_ignored_and_clips_stay_out_of_the_trans
     async def run():
         from interviewer import entrypoint
         monkeypatch.setenv('BACKCHANNEL_PAUSE_MS', '10')
+        monkeypatch.setenv('BACKCHANNEL_PROBABILITY', '1')
         monkeypatch.setattr(entrypoint, 'ENDPOINT_SECONDS', -.1)
         monkeypatch.setattr(clock, 'utcnow', lambda: datetime(2026, 12, 19, 12, tzinfo=timezone.utc))
         handlers, played = {}, []
