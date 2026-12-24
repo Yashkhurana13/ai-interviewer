@@ -34,6 +34,8 @@ try {
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
     OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test',
     LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'build-check', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
+  // The recording join test runs real ffmpeg. CI runners do not all carry it; a developer installs it once.
+  if (process.env.CI) await run('bash', ['-c', 'command -v ffmpeg > /dev/null || (sudo apt-get update --quiet && sudo apt-get install --yes --no-install-recommends ffmpeg)'], env);
   await run('uv', ['sync', '--frozen', '--directory', 'apps/agent'], env);
   await run('uv', ['run', '--frozen', '--directory', 'apps/agent', 'pytest'], env);
   await run(npm, ['run', 'build'], env);
@@ -44,7 +46,7 @@ try {
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
-  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/privacy/retention.test.ts'], env);
+  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/privacy/retention.test.ts', 'tests/recordings/segments.test.ts'], env);
   await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });

@@ -1,6 +1,7 @@
 import type { Prisma } from '@/generated/prisma/client';
 import { retentionDays } from '@/server/jobs/config';
 import { expireResumes } from '@/server/candidates/resume.service';
+import { expireRecordings } from '@/server/recordings/recording.service';
 import { eraseExpiredPlans, eraseSessionPlan } from '@/server/plans/interview-plan.service';
 
 export async function retentionSweep(tx: Prisma.TransactionClient) {
@@ -9,4 +10,5 @@ export async function retentionSweep(tx: Prisma.TransactionClient) {
     await eraseSessionPlan(organisationId, sessionId, tx);
   });
   await eraseExpiredPlans(tx);
+  await expireRecordings(cutoff, tx);
 }
