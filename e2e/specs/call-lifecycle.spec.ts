@@ -103,6 +103,9 @@ test('Build now closing screen follows the interviewer ending the call and saves
     }
     await checkScreen(page, { name: 'Candidate closing', path: url + '/done' });
 
+    // The screen check loads the page afresh. A key pressed before React has attached to the button is
+    // lost, so wait until it has.
+    await expect.poll(() => ask.evaluate(button => Object.keys(button).some(key => key.startsWith('__reactProps')))).toBe(true);
     await ask.press('Enter');
     await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter');
     const received = page.getByRole('status').filter({ hasText: 'We have your deletion request.' });
