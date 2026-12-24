@@ -5,7 +5,7 @@
   "done_when": "A review no longer finds: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -100,7 +100,7 @@
   },
   "round": 1,
   "stacked_on": "PROTO/T12",
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T23:35:42.902704+00:00",
@@ -119,12 +119,23 @@
       "at": "2026-12-24T03:38:13.440946+00:00",
       "round": 1,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-24T03:38:35.182435+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-24T03:38:13.440946+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "wait_id": "28c79f84-87cc-46f4-a71a-36b6725d912b"
+    "reason": "Owner delegated this call: one more round. All three findings are small and real; repair them now.",
+    "wait_id": "28c79f84-87cc-46f4-a71a-36b6725d912b",
+    "worker_round": 1
   },
   "stuck": {
     "close": null,
@@ -132,7 +143,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "00fe3e7c67eeca1007ae5acc"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Review findings split from PROTO/T12: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
   "worker": "claude"
 }
