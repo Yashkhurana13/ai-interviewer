@@ -1,0 +1,147 @@
+{
+  "accounting_since": "2026-12-23T23:35:42.905779+00:00",
+  "base": "5297fff4d305388a5fd54ba0f4b098aad68412b8",
+  "branch": "fix/review-findings-split-from-proto-t12-pre",
+  "done_when": "A review no longer finds: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "human_touches": 2,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "apps/web/src/server/recordings/recording.service.ts",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "gain": 3,
+      "harm": 4,
+      "line": 55,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Preserve an already-started segment when its join webhook is retried",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/recordings/recording.service.ts",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "gain": 2,
+      "harm": 4,
+      "line": 81,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Preserve short uploaded segments when LiveKit has no timestamps",
+      "work": 2
+    },
+    {
+      "area": "tests/recordings/segment-recovery.test.ts",
+      "file": "tests/recordings/segment-recovery.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 79,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Verify the upload time bounds a recovered segment",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "0b213b5af40019e1971f4b9a5c7ff14a233ea3c6346ab4b1ddbb83367d9ff793",
+    "changed": "48473726ad66f458659a4946109128f654876da27cd9eb8725948d9bbb79a3a4",
+    "commit": "7856551a01ad4a1ddb00ffce205cadfe3d85015c",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "9114a177-70dc-4a5e-884f-2cd02c9a8f8b",
+    "last_finding_number": 3,
+    "status": "clean"
+  },
+  "round": 3,
+  "stacked_on": "PROTO/T12",
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-23T23:35:42.902704+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-24T03:29:16.252207+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-24T03:38:13.436229+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T03:38:13.440946+00:00",
+      "round": 1,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-24T03:38:35.182435+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 1,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-24T07:06:47.390191+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-24T07:08:02.923901+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T07:08:02.932257+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-24T07:08:22.430371+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-24T07:09:43.119263+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-24T07:10:25.368857+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-24T07:08:02.932257+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "apps/web/src/server/recordings/recording.service.ts",
+    "reason": "Owner delegated this call: one more round. Both findings are one-line repairs.",
+    "wait_id": "a38f5bf0-86e1-41e5-81c4-35cfaa93b614",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "baf3b8a6-585a-402b-b8dc-374544ba94ed",
+    "head": "758393284a7ced02a72d537491df89665a78d77e",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "00fe3e7c67eeca1007ae5acc",
+    "abbc26788de31a6c40b39a94"
+  ],
+  "touch_tracking": true,
+  "touches": 2,
+  "why": "Review findings split from PROTO/T12: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
+  "worker": "claude"
+}

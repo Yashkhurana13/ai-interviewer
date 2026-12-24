@@ -83,6 +83,14 @@ export async function startCandidateRecording(room: string, identity: string, ob
   return { egressId: info.egressId, state: "recording", objectKey };
 }
 
+// The id of the connection this identity has in the room right now. Undefined when it is not there.
+export async function roomConnectionId(room: string, identity: string) {
+  return call(async rooms => {
+    try { return (await rooms.getParticipant(room, identity)).sid; }
+    catch (error) { if (error instanceof ServerError && error.code === "not_found") return undefined; throw error; }
+  });
+}
+
 export async function listRoomRecordings(room: string) {
   const list = await call((_rooms, _dispatches, egress) => egress.listEgress({ roomName: room }));
   return list.map(recordingFacts).filter(item => item !== undefined);

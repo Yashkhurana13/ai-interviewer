@@ -1,0 +1,103 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tA retried join webhook can record the replacement connection twice\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 56,
+      "text": "A retried join webhook can record the replacement connection twice",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tKeep fallback segments through the interview's retention deadline\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 108,
+      "text": "Keep fallback segments through the interview's retention deadline",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tNot done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 105,
+      "text": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tNot done: Preserve an already-started segment when its join webhook is retried\treview-findings-split-from-proto-t12-pre",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 55,
+      "text": "Not done: Preserve an already-started segment when its join webhook is retried",
+      "from": "blocking",
+      "item": "review-findings-split-from-proto-t12-pre",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tNot done: Preserve short uploaded segments when LiveKit has no timestamps\treview-findings-split-from-proto-t12-pre",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 81,
+      "text": "Not done: Preserve short uploaded segments when LiveKit has no timestamps",
+      "from": "blocking",
+      "item": "review-findings-split-from-proto-t12-pre",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tPreserve uploaded segments when LiveKit cannot confirm completion\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 78,
+      "text": "Preserve uploaded segments when LiveKit cannot confirm completion",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tStart a separate recording when a candidate rejoins during the previous upload\tPROTO/T12",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 52,
+      "text": "Start a separate recording when a candidate rejoins during the previous upload",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    },
+    {
+      "key": "bug\ttests/recordings/segment-recovery.test.ts\tTest: Verify the upload time bounds a recovered segment\treview-findings-split-from-proto-t12-pre",
+      "kind": "bug",
+      "path": "tests/recordings/segment-recovery.test.ts",
+      "line": 79,
+      "text": "Test: Verify the upload time bounds a recovered segment",
+      "from": "blocking",
+      "item": "review-findings-split-from-proto-t12-pre",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/recordings/recording.service.ts\tA lost participant_joined report means that connection is not recorded; the design accepts this (LLD 3.4) and only lost egress_ended reports are recovered.",
+      "kind": "edge",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 38,
+      "text": "A lost participant_joined report means that connection is not recorded; the design accepts this (LLD 3.4) and only lost egress_ended reports are recovered.",
+      "from": "worker",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "review-findings-split-from-proto-t12-pre"
+    }
+  ]
+}

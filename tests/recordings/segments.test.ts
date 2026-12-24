@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { createServer } from 'node:http';
 import { test } from 'node:test';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { AccessToken } from 'livekit-server-sdk';
 import { livekitServer } from '../../e2e/fixtures/livekit';
+import { fakeRecorder, type FakeEgress } from './fake-recorder';
 import { planningFixture } from '../plans/planning-fixture';
 import { interviewPlan } from '../plans/fixture';
 
@@ -17,38 +16,16 @@ import { interviewPlan } from '../plans/fixture';
 // going unrecorded while the first file is still closing, a join failure that is not stored as segments,
 // recording without consent, a segment missing from the join because its report was lost, or a public file.
 // New; closest admission.test.ts ends when the room opens and worker.test.ts at one-request jobs.
-// Real HTTP, Postgres, storage and LiveKit rooms. Only LiveKit's Egress service is a fake: it needs
-// a headless browser and Redis, and its API is the storage-side boundary this part calls.
+// Real HTTP, Postgres, storage and LiveKit rooms. Only the recorder is a fake (fake-recorder.ts).
 test('signed room reports record one private file per connection and a lost report is recovered', async () => {
   const livekit = await livekitServer();
-  const egresses: { egressId: string; roomName: string; identity: string; filepath: string; manifest: boolean; status: string; bytes: number }[] = [];
-  const egressInfo = (item: typeof egresses[number]) => ({ egressId: item.egressId, roomName: item.roomName, status: item.status,
-    participant: { roomName: item.roomName, identity: item.identity, fileOutputs: [{ filepath: item.filepath }] },
-    fileResults: item.status === 'EGRESS_COMPLETE' ? [{ filename: item.filepath, size: String(item.bytes),
-      startedAt: String(BigInt(Date.parse(times[item.filepath.at(-5)!][0])) * 1_000_000n), endedAt: String(BigInt(Date.parse(times[item.filepath.at(-5)!][1])) * 1_000_000n) }] : [] });
   // Segment 1 runs 10:00:00 to 10:05:00 and segment 2 from 10:05:20 to 10:09:00.
   const times: Record<string, [string, string]> = { 1: ['2026-12-24T10:00:00.000Z', '2026-12-24T10:05:00.000Z'], 2: ['2026-12-24T10:05:20.000Z', '2026-12-24T10:09:00.000Z'] };
-  // Everything except the Egress service goes to the real LiveKit server.
-  const proxy = createServer(async (request, response) => {
-    let body = ''; for await (const chunk of request) body += chunk;
-    const reply = (data: unknown) => { response.setHeader('Content-Type', 'application/json'); response.end(JSON.stringify(data)); };
-    if (request.url === '/twirp/livekit.Egress/StartParticipantEgress') {
-      const { roomName, identity, fileOutputs } = JSON.parse(body);
-      egresses.push({ egressId: `EG_${randomUUID()}`, roomName, identity, filepath: fileOutputs[0].filepath, manifest: !fileOutputs[0].disableManifest, status: 'EGRESS_ACTIVE', bytes: 0 });
-      return reply(egressInfo(egresses.at(-1)!));
-    }
-    if (request.url === '/twirp/livekit.Egress/ListEgress') return reply({ items: egresses.filter(item => item.roomName === JSON.parse(body).roomName).map(egressInfo) });
-    const forwarded = await fetch(livekit.env.LIVEKIT_URL.replace('ws:', 'http:') + request.url, { method: 'POST', body,
-      headers: { 'Content-Type': request.headers['content-type']!, Authorization: request.headers.authorization! } });
-    response.statusCode = forwarded.status; response.setHeader('Content-Type', forwarded.headers.get('content-type') ?? 'application/json');
-    response.end(await forwarded.text());
-  });
+  const recorder = await fakeRecorder(livekit.env.LIVEKIT_URL), { egresses, egressInfo } = recorder;
   let fixture: Awaited<ReturnType<typeof planningFixture>> | undefined;
   try {
-    proxy.listen(0, '127.0.0.1'); await once(proxy, 'listening');
-    const address = proxy.address(); if (!address || typeof address === 'string') throw new Error('No proxy address');
     fixture = await planningFixture(interviewPlan);
-    await fixture.restart({ ...livekit.env, LIVEKIT_URL: `ws://127.0.0.1:${address.port}` });
+    await fixture.restart({ ...livekit.env, LIVEKIT_URL: recorder.url });
     const f = fixture, query = async (sql: string, values: unknown[] = []) => (await f.database.query(sql, values)).rows;
     const segments = (id: string) => query('SELECT * FROM recordings."RecordingSegment" WHERE "sessionId"=$1 ORDER BY "createdAtUtc", "objectKey"', [id]);
     const session = (action: string, who: { token: string; cookie: string; sessionId: string }) => fetch(f.baseURL + '/api/v1/candidate/session', { method: 'POST',
@@ -67,7 +44,8 @@ test('signed room reports record one private file per connection and a lost repo
     assert.equal((await session('join', who)).status, 200);
     const room = { name: `int-${who.sessionId}` }, candidate = { identity: `cand-${who.candidateId}` };
     // LiveKit gives each connection of a participant its own id.
-    const connect = (sid: string) => ({ event: 'participant_joined', room, participant: { ...candidate, sid } });
+    // The room names that connection as the candidate's current one.
+    const connect = (sid: string) => { recorder.present.set(candidate.identity, sid); return { event: 'participant_joined', room, participant: { ...candidate, sid } }; };
     const key = (sessionId: string, sid: string) => `rec/${sessionId}/seg-${sid}.mp4`;
 
     // Unsigned, or signed with another secret: refused, and nothing is recorded.
@@ -95,7 +73,7 @@ test('signed room reports record one private file per connection and a lost repo
     assert.deepEqual(egresses.map(item => item.filepath), [key(who.sessionId, 'PA_1'), key(who.sessionId, 'PA_2')]);
 
     // Egress finishes the first file and reports that it ended.
-    const store = (item: typeof egresses[number]) => { item.status = 'EGRESS_COMPLETE'; item.bytes = 11;
+    const store = (item: FakeEgress) => { item.status = 'EGRESS_COMPLETE'; item.bytes = 11; item.times = times[item.filepath.at(-5)!];
       return f.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key: item.filepath, Body: 'segment one', ContentType: 'video/mp4' })); };
     await store(egresses[0]);
     assert.equal((await report({ event: 'egress_ended', egressInfo: egressInfo(egresses[0]) })).status, 200);
@@ -153,6 +131,7 @@ test('signed room reports record one private file per connection and a lost repo
     assert.equal((await f.job('build_plan', await f.claim('build_plan'))).status, 200);
     assert.equal((await session('join', other)).status, 200);
     for (const sid of ['PA_1', 'PA_2']) {
+      recorder.present.set(`cand-${other.candidateId}`, sid);
       assert.equal((await report({ event: 'participant_joined', room: { name: `int-${other.sessionId}` }, participant: { identity: `cand-${other.candidateId}`, sid } })).status, 200);
       await store(egresses.at(-1)!);
       assert.equal((await report({ event: 'egress_ended', egressInfo: egressInfo(egresses.at(-1)!) })).status, 200);
@@ -169,7 +148,7 @@ test('signed room reports record one private file per connection and a lost repo
     for (const item of failed.plan.segments) assert.equal(await (await fetch(item.url)).text(), 'segment one');
   } finally {
     await fixture?.stop();
-    proxy.closeAllConnections(); if (proxy.listening) await new Promise<void>(resolve => proxy.close(() => resolve()));
+    await recorder.close();
     livekit.dispose();
   }
 });
