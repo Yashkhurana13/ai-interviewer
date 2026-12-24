@@ -3,6 +3,7 @@ import { retentionDays } from '@/server/jobs/config';
 import { expireResumes } from '@/server/candidates/resume.service';
 import { expireRecordings } from '@/server/recordings/recording.service';
 import { eraseExpiredResults } from '@/server/interviews/end.service';
+import { eraseScorecards } from '@/server/scoring/scoring.service';
 import { eraseExpiredPlans, eraseSessionPlan } from '@/server/plans/interview-plan.service';
 
 export async function retentionSweep(tx: Prisma.TransactionClient) {
@@ -12,5 +13,6 @@ export async function retentionSweep(tx: Prisma.TransactionClient) {
   });
   await eraseExpiredPlans(tx);
   await expireRecordings(cutoff, tx);
-  await eraseExpiredResults(cutoff, tx);
+  // A scorecard quotes its transcript, so it goes with it however recently it was written.
+  await eraseScorecards(await eraseExpiredResults(cutoff, tx), tx);
 }

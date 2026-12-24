@@ -14,6 +14,9 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 test('Build now closing screen follows the interviewer ending the call and saves the candidate\'s answers', async ({ browser, app, ownerState, livekit, buildPlans }, testInfo) => {
+  // The first browser test of a run: it pays for the dev server's first compile of every page it
+  // visits and for the screen check's reloads, which together have passed three minutes in CI.
+  test.slow();
   const owner = await browser.newContext({ storageState: ownerState });
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const stranger = await browser.newContext();

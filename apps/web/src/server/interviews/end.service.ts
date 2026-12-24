@@ -7,6 +7,7 @@ import { lockInterviewSession, markInterviewEnded, markMissedSessions } from "@/
 import { enqueue } from "@/server/jobs/service";
 import { closeInterviewRoom } from "@/server/providers/livekit.provider";
 import { queueRecordingStitch } from "@/server/recordings/recording.service";
+import { queueScoring } from "@/server/scoring/scoring.service";
 import { sha256 } from "./dispatch";
 import { closeRoomJob, endPush } from "./interview.contract";
 
@@ -46,6 +47,7 @@ export async function acceptEndPush(interview: Awaited<ReturnType<typeof authent
       endedAtUtc: new Date(endedAt), transcript, topics, events: events as Prisma.InputJsonValue, usage } });
     await markInterviewEnded(organisationId, sessionId, endStatus, new Date(endedAt), tx);
     await queueRecordingStitch(tx, organisationId, sessionId);
+    await queueScoring(tx, organisationId, sessionId);
   }, { timeout: 20_000 });
   // The watchdog closes the room if this fails.
   await closeInterviewRoom(interview.roomName).catch(() => {});
@@ -77,7 +79,10 @@ export async function noShow(tx: Prisma.TransactionClient) {
   await markMissedSessions(tx);
 }
 
-// Retention: the transcript is deleted with the interview's other records.
+// Retention: the transcript is deleted with the interview's other records. Returns the interviews
+// it deleted, so records that quote the transcript go in the same sweep.
 export async function eraseExpiredResults(cutoff: Date, tx: Prisma.TransactionClient) {
-  await tx.interviewResult.deleteMany({ where: { endedAtUtc: { lte: cutoff }, createdAtUtc: { lte: cutoff } } });
+  const expired = await tx.interviewResult.findMany({ where: { endedAtUtc: { lte: cutoff }, createdAtUtc: { lte: cutoff } }, select: { id: true, sessionId: true } });
+  await tx.interviewResult.deleteMany({ where: { id: { in: expired.map(item => item.id) } } });
+  return expired.map(item => item.sessionId);
 }

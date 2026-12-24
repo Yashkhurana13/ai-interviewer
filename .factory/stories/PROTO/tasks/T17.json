@@ -1,0 +1,154 @@
+{
+  "accounting_since": "2026-12-24T19:55:55.734566+00:00",
+  "branch": "task/PROTO-T17",
+  "human_touches": 0,
+  "known": [
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 5,
+      "harm": 3,
+      "line": 56,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 96,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Expire scorecard quotes with their source transcript",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 54,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keep legitimate descriptions of AI prompts from failing the entire scorecard",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 32,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Module tables: scoring reads InterviewResult directly",
+      "work": 2
+    },
+    {
+      "area": "tests/scoring/scorecard.test.ts",
+      "file": "tests/scoring/scorecard.test.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 69,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: an ended interview becomes one validated scorecard, partial when it did not complete",
+      "work": 2
+    },
+    {
+      "area": "tests/scoring/recommendation.test.ts",
+      "file": "tests/scoring/recommendation.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 25,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: the recommendation follows the weighted score at each boundary",
+      "work": 1
+    },
+    {
+      "area": "tests/scoring/scorecard.test.ts",
+      "file": "tests/scoring/scorecard.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 44,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "d0f611e10332fbbb4d9dea6543310a4c6893a078c75c98a3af964b1474041174",
+    "changed": "f8a1ec2545ea0951b7050748175bf3a181ee48b36acddd342472080bdde46012",
+    "commit": "51c1a13f42444f39a8074816e137888694174e1a",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "72fd3143-924a-471b-8f99-e82d032ae2df",
+    "last_finding_number": 7,
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-24T19:55:55.730712+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-24T19:56:19.716563+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-24T20:10:13.804214+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T20:10:17.674743+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-24T20:22:27.739304+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T20:59:12.976683+00:00",
+      "round": 3,
+      "step": "resume"
+    }
+  ],
+  "stuck": {
+    "close": "5f6684d6-43b0-4fe6-9ad2-9d48439bfcb4",
+    "head": "fe65c188764e996198a9a20cd57158f0089a0a33",
+    "keys": {},
+    "round": 2
+  },
+  "touch_tracking": true,
+  "worker": "claude"
+}
