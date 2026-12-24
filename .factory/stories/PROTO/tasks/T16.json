@@ -106,6 +106,45 @@
       "security": false,
       "title": "shadcn: closing feedback form and rating group",
       "work": 2
+    },
+    {
+      "area": "apps/web/src/server/interviews/end.service.ts",
+      "file": "apps/web/src/server/interviews/end.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 67,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Persist Failed even when LiveKit room cleanup fails",
+      "work": 2
+    },
+    {
+      "area": "Interviewer.control() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 146,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 4,
+      "security": false,
+      "title": "Repeat can skip or replay the wrong question while the interviewer is speaking",
+      "work": 2
+    },
+    {
+      "area": "test_a_restarted_worker_continues_from_its_backup_and_a_late_join_gets_no_extra_time.run() in apps/agent/tests/test_lifecycle.py",
+      "file": "apps/agent/tests/test_lifecycle.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 138,
+      "outcome": "open",
+      "reason": "",
+      "round": 4,
+      "security": false,
+      "title": "Test: a late join or rejoin does not extend the booked deadline",
+      "work": 2
     }
   ],
   "land": {
@@ -122,19 +161,56 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "aaf2bd0bec5f9de4325a8e9f41c99092bfc016b2a0e7986856fd8b9ce606a7b9",
-    "changed": "9aeb0f83abed81ba816ff7f7b96467ae7e632cff3f72cd9165668fe80d541c44",
-    "commit": "de479c8501f0ae9658d427380f4f357886e3fbad",
+    "branch_diff": "f828fcbed5ef095a5c9b08f5e2e19b89663b44b9f0c067453d9bb30ede7e258b",
+    "changed": "4f63c760375cc8c16b048d14ed96696ee3afdc0d8826a7204cccfc8117d20c14",
+    "commit": "0c66d3ca9f3936a639e6fcc18dce4e284019b42c",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {},
-    "findings": [],
-    "id": "37819dab-ccfb-4208-8b82-70720d6d4905",
-    "last_finding_number": 8,
-    "status": "clean"
+    "finding_numbers": {
+      "1": 9,
+      "2": 10,
+      "3": 11
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The watchdog writes `Failed` and then awaits LiveKit room deletion in the same job transaction. If LiveKit is unavailable, the deletion error rolls back the status and prevents the recording stitch from being queued. If the job exhausts its retries, the interview stays `In progress`. Commit the terminal status independently of retryable room cleanup.\nCase: normal use - an infrastructure outage interrupts an interview, no end push arrives, and LiveKit is still unavailable when the watchdog runs.",
+        "file": "apps/web/src/server/interviews/end.service.ts",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 67,
+        "priority": "P1",
+        "title": "Persist Failed even when LiveKit room cleanup fails",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The Repeat handler reads the heard transcript before acquiring the turn lock. During the first question it can drop the request because no question has been recorded yet. During a later question it can queue the preceding one and replay it after the current question finishes. Resolve the question after acquiring the lock. The lifecycle test sends Repeat only after the opening question has been heard.\nCase: normal use - a candidate misses part of a question and presses Repeat while the interviewer is still speaking.",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 146,
+        "priority": "P1",
+        "title": "Repeat can skip or replay the wrong question while the interviewer is speaking",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test. The restart test joins one second into a five-second booking, then allows another seven seconds after the greeting for shutdown. An agent that restarts the countdown on join while still reporting the booked timestamp would pass. The drop-and-rejoin test at line 116 has the same blind spot. Assert when shutdown occurs relative to the original deadline so both tests fail if the candidate gets extra time.\nCase: normal use - a candidate arrives late or reconnects, and the interview must still end at the original deadline.",
+        "file": "apps/agent/tests/test_lifecycle.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 138,
+        "priority": "P1",
+        "title": "Test: a late join or rejoin does not extend the booked deadline",
+        "work": 2
+      }
+    ],
+    "id": "a4ed8593-1975-40a6-8683-2f4458962cca",
+    "last_finding_number": 11,
+    "status": "blocked"
   },
   "round": 4,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -183,16 +259,21 @@
       "at": "2026-12-24T15:42:16.328312+00:00",
       "round": 4,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T16:21:26.196234+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T16:21:26.198291+00:00",
+      "round": 4,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-24T14:40:53.938110+00:00",
-    "by": "owner",
-    "choice": "more",
-    "file": "apps/web/src/app/i/[token]/done/page.tsx",
-    "reason": "Owner delegated this call: one more round. The fix is small: closing access obeys invitation expiry again and the cookie keeps its old lifetime; after expiry the page shows only the owner contact.",
-    "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5",
-    "worker_round": 2
+    "at": "2026-12-24T16:21:26.198291+00:00",
+    "file": "apps/agent/tests/test_lifecycle.py",
+    "wait_id": "3403b5f9-ac88-4a77-b67b-4b7427a616b4"
   },
   "stuck": {
     "close": "613aa767-e202-4d1d-89b9-d4ffb62bae26",
