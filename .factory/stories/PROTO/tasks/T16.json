@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-24T10:42:55.447348+00:00",
   "branch": "task/PROTO-T16",
-  "human_touches": 1,
+  "human_touches": 2,
   "known": [
     {
       "area": "apps/web/src/app/api/internal/interviews/[id]/end/route.ts",
@@ -210,7 +210,7 @@
     "status": "blocked"
   },
   "round": 4,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -268,12 +268,23 @@
       "at": "2026-12-24T16:21:26.198291+00:00",
       "round": 4,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-24T16:21:50.587398+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 4,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-24T16:21:26.198291+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/agent/tests/test_lifecycle.py",
-    "wait_id": "3403b5f9-ac88-4a77-b67b-4b7427a616b4"
+    "reason": "Owner delegated this call: one more round. It is a small test fix: the late-join test now measures when the call actually ends against the booked end.",
+    "wait_id": "3403b5f9-ac88-4a77-b67b-4b7427a616b4",
+    "worker_round": 4
   },
   "stuck": {
     "close": "613aa767-e202-4d1d-89b9-d4ffb62bae26",
@@ -282,9 +293,10 @@
     "round": 3
   },
   "touch_ids": [
-    "8bb76f625b01aeacdcd820da"
+    "8bb76f625b01aeacdcd820da",
+    "951dc385304f1389957c931b"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "worker": "claude"
 }
