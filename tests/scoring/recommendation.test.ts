@@ -23,6 +23,11 @@ test('the recommendation follows the weighted score at each boundary', () => {
     ['exactly 3.0', [c('technical', 60, 3), c('projects', 25, 3), c('communication', 15, 3)], 3, 'Maybe'],
     // 60*3 + 25*3 + 15*2 = 285 / 100
     ['2.85', [c('technical', 60, 3), c('projects', 25, 3), c('communication', 15, 2)], 2.85, 'No'],
+    // 99*3 + 1*2 = 299 / 100: 2.99 is below 3.0 although it rounds to 3.0
+    ['2.99', [c('technical', 99, 3), c('projects', 1, 2)], 2.99, 'No'],
+    // 99*4 + 1*3 = 399 / 100 and 95*4 + 5*3 = 395 / 100: both round to 4.0, neither reaches it
+    ['3.99', [c('technical', 99, 4), c('projects', 1, 3)], 3.99, 'Maybe'],
+    ['3.95', [c('technical', 95, 4), c('projects', 5, 3)], 3.95, 'Maybe'],
     // 1*4 + 1*4 + 1*3 = 11 / 3 = 3.666...: 3.67 when rounded, still under 4.0
     ['3.67 rounded', [c('technical', 1, 4), c('projects', 1, 4), c('communication', 1, 3)], 11 / 3, 'Maybe'],
     // 70*4 + 30*4 = 4.0 exactly from two technical competencies and nothing else weighted

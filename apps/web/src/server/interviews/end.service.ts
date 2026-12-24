@@ -79,7 +79,10 @@ export async function noShow(tx: Prisma.TransactionClient) {
   await markMissedSessions(tx);
 }
 
-// Retention: the transcript is deleted with the interview's other records.
+// Retention: the transcript is deleted with the interview's other records. Returns the interviews
+// it deleted, so records that quote the transcript go in the same sweep.
 export async function eraseExpiredResults(cutoff: Date, tx: Prisma.TransactionClient) {
-  await tx.interviewResult.deleteMany({ where: { endedAtUtc: { lte: cutoff }, createdAtUtc: { lte: cutoff } } });
+  const expired = await tx.interviewResult.findMany({ where: { endedAtUtc: { lte: cutoff }, createdAtUtc: { lte: cutoff } }, select: { id: true, sessionId: true } });
+  await tx.interviewResult.deleteMany({ where: { id: { in: expired.map(item => item.id) } } });
+  return expired.map(item => item.sessionId);
 }

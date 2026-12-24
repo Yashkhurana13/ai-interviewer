@@ -12,12 +12,15 @@ export async function planningFixture(initialPlan: unknown) {
   let storage: Awaited<ReturnType<typeof resumeStorage>> | undefined;
   let app: Awaited<ReturnType<typeof startApp>> | undefined;
   // `plan` may be a function of the request, for a model that answers differently each time.
-  const model = { plan: initialPlan, unsafe: false, malformed: false, calls: 0, requests: [] as string[] };
+  const model = { plan: initialPlan, unsafe: false as boolean | ((body: string) => boolean), malformed: false, calls: 0, requests: [] as string[],
+    hang: false, hung: [] as import('node:http').ServerResponse[] };
   const provider = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
     model.calls++; model.requests.push(body);
+    // A model that never answers, until the test lets go.
+    if (model.hang) return void model.hung.push(response);
     const schema = JSON.parse(body).generationConfig.responseJsonSchema;
-    const result = schema.properties.containsInstructions ? { containsInstructions: model.unsafe }
+    const result = schema.properties.containsInstructions ? { containsInstructions: typeof model.unsafe === 'function' ? model.unsafe(body) : model.unsafe }
       : typeof model.plan === 'function' ? model.plan(body) : model.plan;
     response.setHeader('Content-Type', 'application/json');
     response.end(JSON.stringify({ usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 40 }, candidates: [{ finishReason: 'STOP', content: {

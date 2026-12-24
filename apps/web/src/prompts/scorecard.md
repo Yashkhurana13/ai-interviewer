@@ -10,6 +10,7 @@ For a competency the interview reached, give a whole-number score from 1 to 5 us
 anchors, a one-sentence reason, and one to three pieces of evidence. Each piece of evidence is the
 seq of one candidate line and a quote copied character for character from that line. Never quote the
 interviewer, never join text from two lines, and never reword, shorten with dots or correct a quote.
-For a competency the interview never reached, give score null, an empty evidence list and a reason
+The transcript holds only the topics the interview reached. When everyCompetencyReached is true,
+score every competency. Otherwise, for a competency the interview never reached, give score null, an empty evidence list and a reason
 that says it was not reached. Do not guess a score without evidence.
 Return only the requested JSON structure, with no prose or extra keys.
