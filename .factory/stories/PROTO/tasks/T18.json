@@ -2,12 +2,29 @@
   "accounting_since": "2026-12-24T21:26:39.265597+00:00",
   "branch": "task/PROTO-T18",
   "human_touches": 0,
-  "status": "started",
+  "land": {
+    "rounds": 0,
+    "stop": null
+  },
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-24T21:26:39.262487+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-24T21:26:52.844513+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "touch_tracking": true
+  "stuck": {
+    "close": null,
+    "head": "036a7570209817ad8c0f7e44888c72f41c6a0554",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "worker": "claude"
 }
