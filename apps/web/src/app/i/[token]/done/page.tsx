@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
 import { Check, Mail, ShieldCheck } from "lucide-react";
 import { configuration } from "@/server/core/config";
+import { AccessError } from "@/server/core/errors";
 import { readClosing } from "@/server/candidates/closing.service";
+import { bookedInterviewEnd } from "@/server/interviews/end.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { ClosingForm } from "./closing-form";
 
@@ -10,14 +12,19 @@ const card = "mt-6 rounded-lg border border-border bg-card px-6 py-5";
 
 export default async function ClosingPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
+  // The contact address is shown even when the page cannot be: it is how to ask about or delete data.
+  const contact = configuration().OWNER_EMAIL, pad = (value: number) => String(value).padStart(2, "0");
+  const write = <a className="underline underline-offset-4" href={`mailto:${contact}?subject=Interview%20data`}>{contact}</a>;
   let closing;
   try {
-    closing = await readClosing(token, (await cookies()).get(admissionCookie(token.split(".")[0]))?.value);
-  } catch {
+    closing = await readClosing(token, (await cookies()).get(admissionCookie(token.split(".")[0]))?.value, bookedInterviewEnd);
+  } catch (error) {
+    if (!(error instanceof AccessError)) return <main className="mx-auto max-w-[760px] px-6 py-12"><h1>We could not load this page</h1>
+      <p className="text-muted-foreground">Check your connection and reload this page to try again.</p>
+      <a className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/done`}>Reload this page</a></main>;
     return <main className="mx-auto max-w-[760px] px-6 py-12"><h1>This page is unavailable</h1>
-      <p className="text-muted-foreground">Open it in the browser you used for the interview, or ask the person who invited you for help.</p></main>;
+      <p className="text-muted-foreground">Open it in the browser you used for the interview. To ask about your data or have it deleted, write to {write}.</p></main>;
   }
-  const contact = configuration().OWNER_EMAIL, pad = (value: number) => String(value).padStart(2, "0");
   if (!closing.ended) return <main className="mx-auto max-w-[760px] px-6 py-12"><h1>Your interview has not ended</h1>
     <a className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/room`}>Go back to the interview</a></main>;
   return <main className="mx-auto max-w-[680px] px-6 py-12">

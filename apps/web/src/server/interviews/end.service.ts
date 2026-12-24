@@ -15,22 +15,32 @@ const tokenGraceSeconds = 3600;
 export const endPushGraceSeconds = 300;
 const refused = (message: string, status: number) => new AccessError("ACCESS_DENIED", message, status);
 
-// The interviewer's one push at the end of a call. A repeat changes nothing, and the end is saved
-// before the room closes, so a late join cannot open the interview again.
-export async function acceptEndPush(sessionId: string, token: string | undefined, body: unknown) {
+// Who is calling, checked before anything of theirs is read: only the interviewer of this one
+// interview, and only until an hour after its booked end.
+export async function authenticateEndPush(sessionId: string, token: string | undefined) {
   const interview = /^[0-9a-f-]{36}$/.test(sessionId) ? await database().interview.findFirst({ where: { sessionId, deletedAtUtc: null } }) : null;
   const hash = Buffer.from(sha256(token ?? ""));
   if (!interview || !token || !timingSafeEqual(hash, Buffer.from(interview.agentTokenHash))
       || Date.now() > interview.endAtUtc.getTime() + tokenGraceSeconds * 1000) throw refused("This interview token is not accepted.", 401);
+  return interview;
+}
+
+// The interviewer's one push at the end of a call. A repeat changes nothing, and the end is saved
+// before the room closes, so a late join cannot open the interview again.
+export async function acceptEndPush(interview: Awaited<ReturnType<typeof authenticateEndPush>>, body: unknown) {
+  const { organisationId, sessionId } = interview;
   const parsed = endPush.safeParse(body);
   if (!parsed.success || parsed.data.sessionId !== sessionId) throw refused("Send the end of the interview in the agreed format.", 400);
-  const { endStatus, endedReason, startedAt, endedAt, transcript, topics, events, usage } = parsed.data;
-  const { organisationId } = interview;
+  const { startedAt, endedAt, transcript, topics, events, usage } = parsed.data;
   await database().$transaction(async tx => {
     const current = await lockInterviewSession(organisationId, sessionId, tx);
     // Deleted, or consent withdrawn since: nothing more is kept, and the interviewer drops its copy.
     if (!current || !hasCurrentConsent(current.consent)) throw refused("This interview's data is no longer kept.", 410);
     if (await tx.interviewResult.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } })) return;
+    // One end status per interview: a candidate who pressed Stop first has Left, whatever the
+    // interviewer had decided by then. The transcript is kept either way.
+    const stopped = current.status === "Left";
+    const endStatus = stopped ? "Left" : parsed.data.endStatus, endedReason = stopped ? "candidate_ended" : parsed.data.endedReason;
     await tx.interviewResult.create({ data: { organisationId, sessionId, endStatus, endedReason, startedAtUtc: new Date(startedAt),
       endedAtUtc: new Date(endedAt), transcript, topics, events: events as Prisma.InputJsonValue, usage } });
     await markInterviewEnded(organisationId, sessionId, endStatus, new Date(endedAt), tx);
@@ -39,6 +49,11 @@ export async function acceptEndPush(sessionId: string, token: string | undefined
   // The watchdog closes the room if this fails.
   await closeInterviewRoom(interview.roomName).catch(() => {});
   return { accepted: true };
+}
+
+// The interview's fixed end time, or null if it never started.
+export async function bookedInterviewEnd(organisationId: string, sessionId: string) {
+  return (await database().interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } }))?.endAtUtc ?? null;
 }
 
 // The end_watchdog job, due after the booked end. No transcript by then means the interviewer failed.

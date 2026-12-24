@@ -31,3 +31,17 @@ export async function requireCandidateAccess(token: string, browserSecret?: stri
       || (sessionId !== undefined && sessionId !== session.id) || !matches(browserSecret, session.browserSecretHash)) throw unavailable();
   return { ...access, session };
 }
+
+// The closing screen outlives the invitation: the browser that took the interview may read it and
+// send its answers for as long as the interview's data is kept, but can no longer join anything.
+export async function requireClosingAccess(token: string, browserSecret?: string, sessionId?: string) {
+  if (!invitationToken.safeParse(token).success) throw unavailable();
+  const [id, secret] = token.split(".");
+  const invite = await database().invitation.findFirst({ where: { id, deletedAtUtc: null }, include: { candidate: true, session: true, organisation: true } });
+  const session = invite?.session;
+  if (!invite || !matches(secret, invite.secretHash) || invite.revokedAtUtc || invite.candidate.deletedAtUtc || invite.organisation.deletedAtUtc
+      || invite.candidate.organisationId !== invite.organisationId || !invite.usedAtUtc || !session || session.deletedAtUtc
+      || session.organisationId !== invite.organisationId || session.candidateId !== invite.candidateId
+      || (sessionId !== undefined && sessionId !== session.id) || !matches(browserSecret, session.browserSecretHash)) throw unavailable();
+  return { invite, session };
+}

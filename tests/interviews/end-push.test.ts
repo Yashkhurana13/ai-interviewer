@@ -26,6 +26,8 @@ test('the end push is accepted once, with the interview token and the pinned for
     for (const wrong of [{ ...body, score: 5 }, { ...body, sessionId: other.sessionId }, { ...body, endStatus: 'Missed' },
       { ...body, transcript: [{ ...body.transcript[0], text: '' }] }, 'not an object'])
       await refused(await fixture.push(id, first.agentToken, wrong), 400);
+    // A body over the limit is refused without being stored, however it is sent.
+    await refused(await fixture.push(id, first.agentToken, { ...body, events: [{ type: 'warning', at: body.endedAt, data: { text: 'x'.repeat(2_100_000) } }] }), 400);
     // The token stops working an hour after the booked end.
     await fixture.query(`UPDATE interviews."Interview" SET "endAtUtc"=now()-interval '61 minutes' WHERE "sessionId"=$1`, [id]);
     await refused(await fixture.push(id, first.agentToken, body), 401);

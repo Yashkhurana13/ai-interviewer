@@ -62,7 +62,7 @@ test('Build now closing screen follows the interviewer ending the call and saves
 
     // The rating is optional: sending nothing asks for a number, and a choice is saved.
     const send = page.getByRole('button', { name: 'Send feedback', exact: true });
-    const scale = page.getByRole('group', { name: /How natural did the conversation feel\?.*never affects your score/ });
+    const scale = page.getByRole('radiogroup', { name: /How natural did the conversation feel\?.*never affects your score/ });
     await expect(scale.getByRole('radio')).toHaveCount(5);
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Choose a number from 1 to 5 first.' })).toBeVisible();
@@ -111,4 +111,58 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await expect(other.getByRole('heading', { name: 'This page is unavailable', exact: true })).toBeVisible();
     await expect(other.getByText('Meera')).toHaveCount(0);
   } finally { await interviewer?.close(); await stranger.close(); await candidate.close(); await owner.close(); }
+});
+
+// Contract: with the interviewer in the room, the candidate's mute, Repeat and A moment reach it; a
+// candidate who loses the page comes back as the same participant in the same interview; and the
+// candidate's own Stop leads to the closing screen.
+// Regression: a control that sends nothing, a rejoin that becomes a second participant or a second
+// interviewer call, or a stopped candidate with no way to the closing screen.
+test('Build now live controls, a rejoin and the candidate\'s own Stop reach the closing screen', async ({ browser, app, ownerState, livekit, buildPlans }) => {
+  const owner = await browser.newContext({ storageState: ownerState });
+  const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
+  try {
+    const { url, candidateId, room } = await admittedCandidate(owner, candidate, app.baseURL);
+    await buildPlans();
+    const page = await candidate.newPage();
+    await page.goto(url + '/room');
+    await expect(page.getByRole('status').filter({ hasText: 'Waiting for the interviewer to join' })).toBeVisible();
+    interviewer = await standInInterviewer(browser, app.baseURL, livekit, room);
+    const listening = page.getByRole('status').filter({ hasText: 'Listening' });
+    await expect(listening).toBeVisible();
+    const candidates = async () => (await livekit.rooms.listParticipants(room)).filter(item => item.identity.startsWith('cand-'));
+    const calls = async () => (await livekit.dispatches.listDispatch(room)).filter(item => item.agentName === 'interviewer').map(item => item.id);
+    const before = await calls();
+    expect(before).toHaveLength(1);
+
+    await page.getByRole('button', { name: 'Repeat the question', exact: true }).press('Enter');
+    await expect(page.getByRole('status').filter({ hasText: 'You asked for the question again.' })).toBeVisible();
+    await page.getByRole('button', { name: 'I need a moment', exact: true }).press('Enter');
+    await expect.poll(interviewer.received).toEqual(['interview.control {"type":"repeat"}', 'interview.control {"type":"moment"}']);
+    await page.getByRole('button', { name: 'Mute', exact: true }).press('Enter');
+    await expect.poll(async () => (await candidates())[0].tracks.some(track => track.muted)).toBe(true);
+    await page.getByRole('button', { name: 'Unmute', exact: true }).press('Enter');
+    await expect.poll(async () => (await candidates())[0].tracks.some(track => track.muted)).toBe(false);
+
+    // The candidate's page goes away and LiveKit sees them leave; opening the link again brings the
+    // same person back into the same interview, with no second call for an interviewer.
+    await page.goto('about:blank');
+    await expect.poll(async () => (await candidates()).length).toBe(0);
+    await page.goto(url + '/room');
+    await expect(listening).toBeVisible();
+    await expect.poll(async () => (await candidates()).map(item => item.identity)).toEqual([`cand-${candidateId}`]);
+    expect(await calls()).toEqual(before);
+    await page.getByRole('button', { name: 'Repeat the question', exact: true }).press('Enter');
+    await expect.poll(async () => (await interviewer!.received()).length).toBe(3);
+
+    await page.getByRole('button', { name: 'End interview', exact: true }).press('Enter');
+    await page.getByRole('dialog', { name: 'End the interview?' }).getByRole('button', { name: 'End interview', exact: true }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'You ended the interview', exact: true })).toBeVisible();
+    await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
+    await page.getByRole('link', { name: 'See what happens next and your data choices', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Thank you, Meera', exact: true })).toBeVisible();
+    await expect(page.getByText(/^Your interview has ended\. It took 00:\d\d\. You can close this tab\.$/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Request deletion of my data', exact: true })).toBeVisible();
+  } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
 });

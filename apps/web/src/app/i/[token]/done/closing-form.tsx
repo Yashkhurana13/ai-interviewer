@@ -1,14 +1,21 @@
 "use client";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Trash2 } from "lucide-react";
+import { closingRating, type ClosingRating } from "@/server/candidates/candidate.contract";
 import { Button } from "@/components/ui/button";
+import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 type Props = { token: string; sessionId: string; contact: string; retentionDays: number; deleteAfter: string; rating: number | null; deletionRequested: boolean };
 const card = "mt-6 rounded-lg border border-border bg-card px-6 py-5";
 const labels: Record<number, string> = { 1: "1 Not at all", 5: "5 Very natural" };
 
 export function ClosingForm({ token, sessionId, contact, retentionDays, deleteAfter, rating: saved, deletionRequested }: Props) {
-  const [rating, setRating] = useState(saved), [sent, setSent] = useState(saved !== null), [requested, setRequested] = useState(deletionRequested);
+  const form = useForm<ClosingRating>({ resolver: zodResolver(closingRating), defaultValues: { rating: saved ?? undefined } });
+  const [sent, setSent] = useState(saved !== null), [requested, setRequested] = useState(deletionRequested);
   const [confirm, setConfirm] = useState(false), [pending, setPending] = useState(""), [failure, setFailure] = useState({ part: "", message: "" });
 
   async function send(part: "rate" | "delete", body: Record<string, unknown>, done: () => void) {
@@ -39,21 +46,24 @@ export function ClosingForm({ token, sessionId, contact, retentionDays, deleteAf
         : <Button variant="secondary" size="sm" className="mt-4" onClick={() => setConfirm(true)}><Trash2 aria-hidden="true" />Request deletion of my data</Button>}
       {failure.part === "delete" && <p role="alert" className="mt-3 text-destructive">{failure.message}</p>}
     </section>
-    <form className={card} onSubmit={event => { event.preventDefault(); if (rating !== null) void send("rate", { rating }, () => setSent(true)); else setFailure({ part: "rate", message: "Choose a number from 1 to 5 first." }); }}>
-      <fieldset>
-        <legend className="mb-3 font-medium">How natural did the conversation feel? <span className="font-normal text-muted-foreground">Optional, never affects your score</span></legend>
-        <div className="flex flex-wrap gap-2">
-          {[1, 2, 3, 4, 5].map(value => <label key={value} className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-medium has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:ring-2 has-focus-visible:ring-ring">
-            <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => { setRating(value); setSent(false); }} className="accent-[var(--accent)]" />
-            {labels[value] ?? value}
-          </label>)}
-        </div>
-      </fieldset>
+    <Form {...form}><form noValidate className={card} onSubmit={form.handleSubmit(({ rating }) => send("rate", { rating }, () => setSent(true)))}>
+      <FormField control={form.control} name="rating" render={({ field }) => <FormItem>
+        <p id="rating-title" className="mb-3 font-medium">How natural did the conversation feel? <span className="font-normal text-muted-foreground">Optional, never affects your score</span></p>
+        <FormControl>
+          <RadioGroup aria-labelledby="rating-title" value={field.value ? String(field.value) : ""} disabled={pending === "rate"}
+            onValueChange={value => { field.onChange(Number(value)); setSent(false); }}>
+            {[1, 2, 3, 4, 5].map(value => <Label key={value} htmlFor={`rating-${value}`} className="flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border px-3 text-sm font-medium has-[[data-state=checked]]:border-accent has-[[data-state=checked]]:bg-accent-soft">
+              <RadioGroupItem id={`rating-${value}`} value={String(value)} />{labels[value] ?? value}
+            </Label>)}
+          </RadioGroup>
+        </FormControl>
+        <FormMessage role="alert" />
+      </FormItem>} />
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Button type="submit" size="sm" disabled={pending === "rate"}>Send feedback</Button>
         {sent && <p role="status" className="text-sm text-success">Thank you. Your feedback is saved.</p>}
         {failure.part === "rate" && <p role="alert" className="text-sm text-destructive">{failure.message}</p>}
       </div>
-    </form>
+    </form></Form>
   </>;
 }

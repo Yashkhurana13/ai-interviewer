@@ -16,20 +16,22 @@ test('each way an interview can end stores its one end status', async () => {
     const status = async (id: string) => (await fixture.session(id)).status;
     const run = async (kind: string) => assert.equal((await fixture.job(kind, await fixture.claim(kind))).status, 200);
 
-    // What the interviewer reports is what is stored.
-    for (const [endStatus, endedReason] of [['Completed', 'time_up'], ['Dropped', 'candidate_dropped'], ['Stopped', 'abuse']]) {
+    // What the interviewer reports is what is stored. Left here is a candidate who said stop without pressing the button.
+    for (const [endStatus, endedReason] of [['Completed', 'time_up'], ['Dropped', 'candidate_dropped'], ['Stopped', 'abuse'], ['Left', 'candidate_ended']]) {
       const who = await fixture.start();
       assert.equal((await fixture.push(who.sessionId, who.agentToken, fixture.body(who.sessionId, { endStatus, endedReason }))).status, 200);
       assert.equal(await status(who.sessionId), endStatus);
     }
 
-    // The candidate pressed Stop: Left is stored at once, and the interviewer's transcript still arrives.
+    // The candidate pressed Stop while the interviewer was finishing: Left is stored at once, and the
+    // transcript that arrives with another status is kept under that one status.
     const left = await fixture.start();
     assert.equal((await fixture.candidate(left, 'session', { action: 'leave', sessionId: left.sessionId })).status, 200);
     assert.equal(await status(left.sessionId), 'Left');
-    assert.equal((await fixture.push(left.sessionId, left.agentToken, fixture.body(left.sessionId, { endStatus: 'Left', endedReason: 'candidate_ended' }))).status, 200);
+    assert.equal((await fixture.push(left.sessionId, left.agentToken, fixture.body(left.sessionId, { endStatus: 'Completed', endedReason: 'time_up' }))).status, 200);
     assert.equal(await status(left.sessionId), 'Left');
-    assert.equal((await fixture.result(left.sessionId)).endStatus, 'Left');
+    const kept = await fixture.result(left.sessionId);
+    assert.deepEqual([kept.endStatus, kept.endedReason, kept.transcript.length], ['Left', 'candidate_ended', 1]);
 
     // No pass after the booked end, and no end push: the watchdog marks it Failed and closes the room.
     const silent = await fixture.start();
@@ -41,6 +43,12 @@ test('each way an interview can end stores its one end status', async () => {
     assert.equal((await late.json()).data, null);
     assert.equal(await status(silent.sessionId), 'In progress');
     assert.equal(await fixture.rooms(silent.sessionId), 1);
+    // Time is up, so the candidate is shown the closing screen and not sent back to a room that refuses them.
+    const page = (who: { token: string; cookie?: string }) => fetch(`${fixture.baseURL}/i/${who.token}/done`, { headers: who.cookie ? { Cookie: who.cookie } : {} }).then(response => response.text());
+    const over = await page(silent);
+    assert.match(over, /Thank you,/);
+    assert.match(over, /Request deletion of my data/);
+    assert.doesNotMatch(over, /Go back to the interview/);
     await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey"=$1`, [`end_watchdog:${silent.sessionId}`]);
     await run('end_watchdog');
     const failed = await fixture.session(silent.sessionId);
@@ -62,8 +70,8 @@ test('each way an interview can end stores its one end status', async () => {
     // Never joined before the invitation ran out: Missed. One that can still join is untouched.
     const missed = await fixture.upload(), waiting = await fixture.upload();
     await fixture.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval '1 minute' WHERE "candidateId"=$1`, [missed.candidateId]);
-    // The hourly job has already run in this hour, so queue the next one as the clock would.
-    await fixture.query(`INSERT INTO jobs."Job" (type, "idempotencyKey") VALUES ('no_show', 'no_show:next')`);
+    // The clock queues this job itself: once the last one is out of the way, the next claim creates it.
+    await fixture.query(`DELETE FROM jobs."Job" WHERE type='no_show'`);
     await run('no_show');
     assert.equal(await status(missed.sessionId), 'Missed');
     assert.equal(await status(waiting.sessionId), 'Not started');
@@ -91,5 +99,16 @@ test('each way an interview can end stores its one end status', async () => {
     assert.equal((await closing(left, { action: 'rate', rating: 2 })).status, 200);
     assert.equal((await closing(left, { action: 'delete' })).status, 200);
     assert.deepEqual(await feedback(), { rating: 2, deletionRequestedAtUtc: asked.deletionRequestedAtUtc });
+
+    // After the invitation has run out the closing screen still works in that browser, and any
+    // other browser is still told where to write about its data, with nothing of the interview.
+    await fixture.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval '1 day' WHERE "candidateId"=$1`, [left.candidateId]);
+    assert.equal((await fixture.candidate(left, 'session', { action: 'join' })).status, 403);
+    assert.equal((await closing(left, { action: 'rate', rating: 5 })).status, 200);
+    assert.match(await page(left), /We have your deletion request/);
+    const stranger = await page({ token: left.token });
+    assert.match(stranger, /This page is unavailable/);
+    assert.match(stranger, new RegExp(`mailto:${fixture.env.OWNER_EMAIL}`));
+    assert.doesNotMatch(stranger, /Meera|deletion request/);
   } finally { await fixture.stop(); }
 });
