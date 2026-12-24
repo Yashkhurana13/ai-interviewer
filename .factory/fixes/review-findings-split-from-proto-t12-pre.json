@@ -98,7 +98,7 @@
     "last_finding_number": 3,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "stacked_on": "PROTO/T12",
   "status": "fixing",
   "steps": [
@@ -126,6 +126,11 @@
       "choice": "more",
       "round": 1,
       "step": "owner decision"
+    },
+    {
+      "at": "2026-12-24T07:06:47.390191+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -138,10 +143,10 @@
     "worker_round": 1
   },
   "stuck": {
-    "close": null,
-    "head": "48e5d4acf5dbdb58bb874dbbcd95bcd9c17949ec",
+    "close": "c6ee0396-cc97-454d-9a06-5899060ca154",
+    "head": "5e7d288b6e62d1a06d60055d641747b54427a990",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_ids": [
     "00fe3e7c67eeca1007ae5acc"
