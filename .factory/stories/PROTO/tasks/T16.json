@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-24T10:42:55.447348+00:00",
   "branch": "task/PROTO-T16",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/app/api/internal/interviews/[id]/end/route.ts",
@@ -139,7 +139,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -167,12 +167,23 @@
       "at": "2026-12-24T14:40:53.938110+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-24T14:41:30.486644+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-24T14:40:53.938110+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/app/i/[token]/done/page.tsx",
-    "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5"
+    "reason": "Owner delegated this call: one more round. The fix is small: closing access obeys invitation expiry again and the cookie keeps its old lifetime; after expiry the page shows only the owner contact.",
+    "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5",
+    "worker_round": 2
   },
   "stuck": {
     "close": "a9bab582-ad82-457e-ba6a-7c714478391b",
@@ -182,6 +193,10 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "8bb76f625b01aeacdcd820da"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
