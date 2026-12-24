@@ -7,14 +7,27 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
+  "round": 1,
   "stacked_on": "PROTO/T12",
-  "status": "started",
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-23T23:35:42.902704+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-24T03:29:16.252207+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "48e5d4acf5dbdb58bb874dbbcd95bcd9c17949ec",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Review findings split from PROTO/T12: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)"
+  "why": "Review findings split from PROTO/T12: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
+  "worker": "claude"
 }
