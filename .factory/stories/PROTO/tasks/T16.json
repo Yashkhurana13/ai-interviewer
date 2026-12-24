@@ -139,7 +139,7 @@
       "gain": 3,
       "harm": 3,
       "line": 138,
-      "outcome": "open",
+      "outcome": "fixed in round 5",
       "reason": "",
       "round": 4,
       "security": false,
@@ -161,56 +161,38 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "f828fcbed5ef095a5c9b08f5e2e19b89663b44b9f0c067453d9bb30ede7e258b",
-    "changed": "4f63c760375cc8c16b048d14ed96696ee3afdc0d8826a7204cccfc8117d20c14",
-    "commit": "0c66d3ca9f3936a639e6fcc18dce4e284019b42c",
-    "dismissals": [],
+    "branch_diff": "2fce2ab4d7831860ea7bc0d1447ad9111e967eeac63b7c5d8215ed7404295b6f",
+    "changed": "b43a514d39c28710c7e0f2022509fdcafd3dedd086b3b716dc76f6db331de4fa",
+    "commit": "aa87c1a80567c82a2cb8bb8139f679aa5562dcf5",
+    "dismissals": [
+      {
+        "because": "known: Named follow-up at the round limit",
+        "carried": true,
+        "finding": 1
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
-      "1": 9,
-      "2": 10,
-      "3": 11
+      "1": 9
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The watchdog writes `Failed` and then awaits LiveKit room deletion in the same job transaction. If LiveKit is unavailable, the deletion error rolls back the status and prevents the recording stitch from being queued. If the job exhausts its retries, the interview stays `In progress`. Commit the terminal status independently of retryable room cleanup.\nCase: normal use - an infrastructure outage interrupts an interview, no end push arrives, and LiveKit is still unavailable when the watchdog runs.",
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The watchdog still awaits room deletion inside the transaction that saves `Failed` and queues recording stitching. If LiveKit accepts the connection but stalls, Prisma can roll back both writes before the cleanup promise rejects. The catch then tries to enqueue a retry through the expired transaction. Prisma defaults to a 5-second transaction timeout, while LiveKit's JS SDK defaults to a 10-second request timeout. The test at tests/interviews/lifecycle.test.ts:63 exercises an immediate connection refusal. Commit the status and stitch job before attempting room deletion. [Prisma transaction options](https://www.prisma.io/docs/orm/v7/prisma-client/queries/transactions) [LiveKit request timeout](https://github.com/livekit/node-sdks/blob/main/packages/livekit-server-sdk/src/TwirpRPC.ts)\nCase: normal use - the watchdog handles a missing end push while the LiveKit endpoint is reachable but unresponsive.",
         "file": "apps/web/src/server/interviews/end.service.ts",
-        "follow_up": "Named follow-up at the round limit",
         "gain": 4,
         "harm": 3,
-        "line": 67,
+        "line": 71,
         "priority": "P1",
         "title": "Persist Failed even when LiveKit room cleanup fails",
         "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The Repeat handler reads the heard transcript before acquiring the turn lock. During the first question it can drop the request because no question has been recorded yet. During a later question it can queue the preceding one and replay it after the current question finishes. Resolve the question after acquiring the lock. The lifecycle test sends Repeat only after the opening question has been heard.\nCase: normal use - a candidate misses part of a question and presses Repeat while the interviewer is still speaking.",
-        "file": "apps/agent/interviewer/entrypoint.py",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 146,
-        "priority": "P1",
-        "title": "Repeat can skip or replay the wrong question while the interviewer is speaking",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test. The restart test joins one second into a five-second booking, then allows another seven seconds after the greeting for shutdown. An agent that restarts the countdown on join while still reporting the booked timestamp would pass. The drop-and-rejoin test at line 116 has the same blind spot. Assert when shutdown occurs relative to the original deadline so both tests fail if the candidate gets extra time.\nCase: normal use - a candidate arrives late or reconnects, and the interview must still end at the original deadline.",
-        "file": "apps/agent/tests/test_lifecycle.py",
-        "gain": 3,
-        "harm": 3,
-        "line": 138,
-        "priority": "P1",
-        "title": "Test: a late join or rejoin does not extend the booked deadline",
-        "work": 2
       }
     ],
-    "id": "a4ed8593-1975-40a6-8683-2f4458962cca",
+    "id": "664bfe55-0998-4642-90cd-484d996d1222",
     "last_finding_number": 11,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 8,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -295,6 +277,10 @@
       "at": "2026-12-24T19:05:04.327569+00:00",
       "round": 8,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T19:31:50.252561+00:00",
+      "step": "review"
     }
   ],
   "stop": {
