@@ -135,6 +135,14 @@ class Interviewer(Agent):
                 return
             await self.turn._speak(text, kind)
 
+    async def repeat(self):
+        """Says the latest question again. It waits for a turn in progress, so a question the
+        interviewer is still asking is the one repeated, not the one before it."""
+        async with self.turn.lock:
+            question = self.last_question()
+            if question and not self.ending and self.turn.session.gate() not in ('paused', 'ended'):
+                await self.turn._speak(question, 'followup')
+
     def control(self, packet):
         """The room's Repeat and A moment buttons. Anything else on the topic is ignored."""
         if packet.topic != 'interview.control' or packet.participant is None:
@@ -143,8 +151,8 @@ class Interviewer(Agent):
             kind = json.loads(packet.data)['type']
         except (ValueError, TypeError, KeyError):
             return
-        if kind == 'repeat' and self.last_question():
-            self.run(self.say(self.last_question(), 'followup'))
+        if kind == 'repeat':
+            self.run(self.repeat())
         elif kind == 'moment':
             self.run(self.say('Of course. Take your time.', 'filler'))
 

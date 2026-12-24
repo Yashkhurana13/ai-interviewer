@@ -1,9 +1,10 @@
-import { timingSafeEqual } from "node:crypto";
+import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
 import { lockInterviewSession, markInterviewEnded, markMissedSessions } from "@/server/candidates/interview-session.service";
+import { enqueue } from "@/server/jobs/service";
 import { closeInterviewRoom } from "@/server/providers/livekit.provider";
 import { queueRecordingStitch } from "@/server/recordings/recording.service";
 import { sha256 } from "./dispatch";
@@ -64,8 +65,11 @@ export async function endWatchdog(tx: Prisma.TransactionClient, payload: unknown
   if (!current || !interview) return;
   if (!await tx.interviewResult.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } }))
     await markInterviewEnded(organisationId, sessionId, "Failed", interview.endAtUtc, tx);
-  await closeInterviewRoom(interview.roomName);
   await queueRecordingStitch(tx, organisationId, sessionId);
+  // The status is saved whether or not the room server answers. A room that could not be closed
+  // gets another try in a minute, for as long as it takes.
+  await closeInterviewRoom(interview.roomName).catch(() => enqueue({ type: "end_watchdog", idempotencyKey: `end_watchdog:${sessionId}:${randomUUID()}`,
+    payload: { organisationId, sessionId }, dueAtUtc: new Date(Date.now() + 60_000) }, tx));
 }
 
 // The no_show job: an invitation that ran out before the candidate joined.

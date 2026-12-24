@@ -16,7 +16,11 @@ export async function interviewFixture() {
   type Who = Awaited<ReturnType<typeof fixture.upload>>;
   const candidate = (who: Who, path: 'session' | 'closing', body: Record<string, unknown>, cookie = who.cookie) =>
     post(`/api/v1/candidate/${path}`, { token: who.token, ...body }, { Cookie: cookie });
-  return { ...fixture, livekit, query, candidate,
+  // Each ended interview queues its recording join. These tests run no recorder, so that job cannot
+  // finish here; it is held back wherever queued jobs are run. segments.test.ts owns it.
+  const holdRecordingJoins = () => query(`UPDATE jobs."Job" SET "dueAtUtc"=now()+interval '1 hour', "claimExpiresAtUtc"=CASE WHEN "jobStatus"='claimed' THEN now()+interval '1 hour' END
+    WHERE type='stitch_recording' AND "jobStatus" IN ('pending', 'claimed')`);
+  return { ...fixture, livekit, query, candidate, holdRecordingJoins,
     get baseURL() { return fixture.baseURL; },
     session: async (id: string) => (await query('SELECT * FROM candidates."InterviewSession" WHERE id=$1', [id]))[0],
     result: async (id: string) => (await query('SELECT * FROM interviews."InterviewResult" WHERE "sessionId"=$1', [id]))[0],
@@ -24,6 +28,7 @@ export async function interviewFixture() {
     // A candidate who has joined: the interviewer's token comes from the dispatch, as it does for the real worker.
     async start() {
       const who = await fixture.upload();
+      await holdRecordingJoins();
       assert.equal((await fixture.job('build_plan', await fixture.claim('build_plan'))).status, 200);
       const joined = await candidate(who, 'session', { action: 'join' });
       assert.equal(joined.status, 200, await joined.clone().text());

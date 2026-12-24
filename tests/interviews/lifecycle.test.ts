@@ -14,7 +14,7 @@ test('each way an interview can end stores its one end status', async () => {
   const fixture = await interviewFixture();
   try {
     const status = async (id: string) => (await fixture.session(id)).status;
-    const run = async (kind: string) => assert.equal((await fixture.job(kind, await fixture.claim(kind))).status, 200);
+    const run = async (kind: string) => { await fixture.holdRecordingJoins(); assert.equal((await fixture.job(kind, await fixture.claim(kind))).status, 200); };
 
     // What the interviewer reports is what is stored. Left here is a candidate who said stop without pressing the button.
     for (const [endStatus, endedReason] of [['Completed', 'time_up'], ['Dropped', 'candidate_dropped'], ['Stopped', 'abuse'], ['Left', 'candidate_ended']]) {
@@ -56,6 +56,22 @@ test('each way an interview can end stores its one end status', async () => {
     assert.ok(failed.endedAtUtc);
     assert.equal(await fixture.rooms(silent.sessionId), 0);
     assert.equal((await fixture.query(`SELECT 1 FROM jobs."Job" WHERE "idempotencyKey"=$1`, [`stitch_recording:${silent.sessionId}`])).length, 1);
+    // A room server that cannot be reached does not lose the Failed status: it is saved, and the
+    // room gets another try a minute later.
+    const stuck = await fixture.start();
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey"=$1`, [`end_watchdog:${stuck.sessionId}`]);
+    await fixture.restart({ ...fixture.livekit.env, LIVEKIT_URL: 'ws://127.0.0.1:9' });
+    await run('end_watchdog');
+    await fixture.restart(fixture.livekit.env);
+    assert.equal(await status(stuck.sessionId), 'Failed');
+    assert.equal(await fixture.rooms(stuck.sessionId), 1);
+    const [again] = await fixture.query(`SELECT "dueAtUtc" FROM jobs."Job" WHERE "idempotencyKey" LIKE $1 AND "jobStatus"='pending'`, [`end_watchdog:${stuck.sessionId}:%`]);
+    assert.ok(again.dueAtUtc > new Date());
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey" LIKE $1`, [`end_watchdog:${stuck.sessionId}:%`]);
+    await run('end_watchdog');
+    assert.equal(await fixture.rooms(stuck.sessionId), 0);
+    assert.equal(await status(stuck.sessionId), 'Failed');
+
     // The transcript turned up after all (a slow retry): it is kept, and the interview is no longer Failed.
     assert.equal((await fixture.push(silent.sessionId, silent.agentToken, fixture.body(silent.sessionId, { endStatus: 'Dropped', endedReason: 'candidate_dropped' }))).status, 200);
     assert.equal(await status(silent.sessionId), 'Dropped');

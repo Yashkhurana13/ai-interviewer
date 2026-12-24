@@ -70,7 +70,11 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Choose a number from 1 to 5 first.' })).toBeVisible();
     await scale.getByRole('radio', { name: '1 Not at all', exact: true }).focus();
-    for (let step = 0; step < 3; step++) await page.keyboard.press('ArrowRight');
+    // One step at a time: the group moves focus a moment after each key, as a person would see it.
+    for (const name of ['2', '3', '4']) {
+      await page.keyboard.press('ArrowRight');
+      await expect(scale.getByRole('radio', { name, exact: true })).toBeFocused();
+    }
     await expect(scale.getByRole('radio', { name: '4', exact: true })).toBeChecked();
     await candidate.setOffline(true);
     await send.press('Enter');
