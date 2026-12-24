@@ -35,11 +35,13 @@ export async function privateRecordingUrl(key: string, direction: "download" | "
   try { return await getSignedUrl(client, command, { expiresIn: recordingLinkSeconds }); }
   finally { client.destroy(); }
 }
-export async function privateObjectExists(key: string) {
+// When the object was stored, or undefined when there is none.
+export async function privateObjectStoredAt(key: string) {
   const { client, bucket } = storage();
-  try { await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); return true; }
-  catch (error) { if (error instanceof NotFound) return false; throw error; }
+  try { return (await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }))).LastModified ?? new Date(); }
+  catch (error) { if (error instanceof NotFound) return undefined; throw error; }
   finally { client.destroy(); }
 }
+export const privateObjectExists = async (key: string) => (await privateObjectStoredAt(key)) !== undefined;
 // Deleting a missing object succeeds, so a repeated cleanup is safe.
 export const deletePrivateObject = deletePrivateResume;
