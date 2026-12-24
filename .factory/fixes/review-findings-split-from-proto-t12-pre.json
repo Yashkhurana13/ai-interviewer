@@ -40,7 +40,7 @@
       "gain": 3,
       "harm": 3,
       "line": 79,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
@@ -50,57 +50,46 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "7d545044e35dcff0eebf5b21e3d7ef8de7f085910cbeba2ea8f71d34fac07fd2",
-    "changed": "98b696d5b73c8e725c8803d0d7744618b0c6334593dcf963f7b5cd3f116c0be7",
-    "commit": "731a383a4aa73c05e5e82042c8782039f6e35279",
+    "branch_diff": "d9b90368b6338117999ed49c0ee738215b04e59d45b5662ae61049f5a30b55eb",
+    "changed": "f26c537a2d05daf7d32c5666ca87b842cbbcb3d6f052b488f5d57d3ab3983fd9",
+    "commit": "5be5d899dd4b423979130dd8c24feb6a9b715ab6",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
       "1": 1,
-      "2": 2,
-      "3": 3
+      "2": 2
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 4\nRaise: Data loss\nCase: rare - the first join starts egress, saving its row fails, and the candidate reconnects before the webhook is retried.\nThe new connection check returns before looking up the old connection\u2019s egress. That lookup is the existing recovery path for a start that succeeded before its database write failed. If the end webhook is also missed and stitching runs after LiveKit evicts the egress record, reconciliation has no segment row or listing from which to find the uploaded file. Reuse an existing egress for the old key and apply the connection check before starting a new one. The proof sends a stale join whose egress never started, so it misses this recovery path. [LiveKit\u2019s egress eviction code](https://github.com/livekit/livekit/blob/master/pkg/service/redisstore.go#L441)",
+        "body": "Gain 2, Work 1, Harm 4\nRaise: Data loss\nCase: rare - an egress fails, a retry starts a replacement for the same connection, and saving that replacement fails before the join report is retried again.\nThe lookup now accepts the first matching object key. LiveKit does not guarantee listing order, so an older failed attempt can hide the replacement. After a reconnect, the handler saves the failed attempt\u2019s metadata, which can leave stitching with the wrong timestamps once LiveKit forgets the replacement. While the connection is still current, the same lookup can start another writer for the same object key. Prefer a nonfailed match and use a failed match only as the fallback. The regression test supplies a single match. [LiveKit\u2019s room egress listing](https://github.com/livekit/livekit/blob/master/pkg/service/redisstore.go#L392-L418)",
         "file": "apps/web/src/server/recordings/recording.service.ts",
-        "gain": 3,
+        "gain": 2,
         "harm": 4,
         "line": 55,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: Preserve an already-started segment when its join webhook is retried",
-        "work": 2
+        "work": 1
       },
       {
-        "body": "Gain 2, Work 2, Harm 4\nRaise: Data loss\nCase: rare - a brief reconnect produces an uploaded segment within the same second as its row was created, and LiveKit no longer lists it.\nS3\u2019s HEAD response reports Last-Modified at whole-second precision. A row created at 10:00:00.100 and a file uploaded at 10:00:00.850 therefore yield an inferred end of 10:00:00.000. The strict comparison marks the segment failed and omits its media from the recording. Account for that precision when deriving a valid interval. The recovery proof backdates the row by five minutes, so it cannot catch this. [S3 HeadObject response](https://docs.aws.amazon.com/AmazonS3/latest/API/API_HeadObject.html)",
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Test\nCase: normal use - the integration test crosses a clock-second boundary between creating the segment row and uploading the file.\nThe correction handles whole-second storage timestamps, but the proof at tests/recordings/segment-recovery.test.ts:75 uploads PA_6 after two other objects and leaves its row timestamp to wall-clock timing. If PA_6 lands in a later second, the assertions still pass with a broken implementation that rejects uploads whose raw Last-Modified precedes the row timestamp before applying the correction. Set the row timestamp to a fractional instant within the second returned by HEAD so every run exercises the required case.",
         "file": "apps/web/src/server/recordings/recording.service.ts",
-        "gain": 2,
-        "harm": 4,
-        "line": 81,
+        "gain": 3,
+        "harm": 3,
+        "line": 83,
         "priority": "P1",
         "required_done_when": true,
         "title": "Not done: Preserve short uploaded segments when LiveKit has no timestamps",
-        "work": 2
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Test\nCase: normal use - a stitch job runs minutes after a segment was uploaded and LiveKit has no timestamps for it.\nThe proof only checks that the inferred end follows the inferred start. It would pass if recovery used the time the stitch job ran, which would put the recovered segment\u2019s end minutes beyond the upload and misstate the gap between connections. Compare the end returned by the stitch endpoint with the stored object\u2019s Last-Modified time.",
-        "file": "tests/recordings/segment-recovery.test.ts",
-        "gain": 3,
-        "harm": 3,
-        "line": 79,
-        "priority": "P1",
-        "title": "Test: Verify the upload time bounds a recovered segment",
         "work": 1
       }
     ],
-    "id": "1b3e0bd7-f88e-4f4d-8918-dd3cf9465807",
+    "id": "91a64567-8994-4499-9ba7-58821631688e",
     "last_finding_number": 3,
     "status": "blocked"
   },
   "round": 2,
   "stacked_on": "PROTO/T12",
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-23T23:35:42.902704+00:00",
@@ -131,16 +120,21 @@
       "at": "2026-12-24T07:06:47.390191+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T07:08:02.923901+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-24T07:08:02.932257+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
   "stop": {
-    "at": "2026-12-24T03:38:13.440946+00:00",
-    "by": "owner",
-    "choice": "more",
+    "at": "2026-12-24T07:08:02.932257+00:00",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "reason": "Owner delegated this call: one more round. All three findings are small and real; repair them now.",
-    "wait_id": "28c79f84-87cc-46f4-a71a-36b6725d912b",
-    "worker_round": 1
+    "wait_id": "a38f5bf0-86e1-41e5-81c4-35cfaa93b614"
   },
   "stuck": {
     "close": "c6ee0396-cc97-454d-9a06-5899060ca154",
