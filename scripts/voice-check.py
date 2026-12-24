@@ -13,13 +13,14 @@ those files is written to the report; only numbers are.
 
 It measures, with the real providers named in config/providers.dev.toml:
 transcription accuracy on Indian English, how long a reply takes to start,
-what the transcriber hears when a listening clip leaks into the microphone,
+whether listening-clip audio reaches STT before or after the worker's microphone guard,
 and what the measured usage costs at list price.
 """
 import array
 import asyncio
 import json
 import math
+import os
 import re
 import statistics
 import sys
@@ -36,8 +37,8 @@ sys.path.insert(0, str(ROOT / 'apps/agent'))
 import aiohttp
 from livekit import rtc
 
-from interviewer.backchannel import CLIPS
-from interviewer.entrypoint import ENDPOINT_SECONDS
+from interviewer.backchannel import Backchannel, CLIPS
+from interviewer.entrypoint import ENDPOINT_SECONDS, GuardedMicrophone
 from interviewer.providers import profile
 from interviewer.session import Session
 from interviewer.turn import REPEAT, Turn
@@ -68,7 +69,66 @@ def frame(path, volume=1.0):
         return rtc.AudioFrame(quieter.tobytes(), audio.getframerate(), 1, len(quieter)), len(quieter) / audio.getframerate()
 
 
-async def main(speech_dir, volume=.6):
+def frames(audio, volume):
+    samples = array.array('h', audio.data)
+    scaled = array.array('h', (int(sample * volume) for sample in samples))
+    chunk_size = audio.sample_rate // 50
+    for offset in range(0, len(scaled), chunk_size):
+        part = scaled[offset:offset + chunk_size]
+        if part:
+            yield rtc.AudioFrame(part.tobytes(), audio.sample_rate, audio.num_channels, len(part))
+
+
+class AudioSource:
+    def __init__(self, audio, volume):
+        self.frames = list(frames(audio, volume))
+        self.index = 0
+
+    def __aiter__(self):
+        return self
+
+    async def __anext__(self):
+        if self.index >= len(self.frames):
+            raise StopAsyncIteration
+        result = self.frames[self.index]
+        self.index += 1
+        return result
+
+
+async def guarded_clip_trial(path, volume, providers):
+    """Play one real clip window, then compare raw and worker-guarded STT."""
+    played = asyncio.Event()
+    now = lambda: 100.0
+    listening = Backchannel(lambda _: played.set(), settle=0, now=now, draw=lambda: 0)
+    listening.clips = [Path(path)]
+    listening.speech_started(100.0)
+    listening.speech_stopped(100.8)
+    await asyncio.wait_for(played.wait(), timeout=2)
+
+    audio, duration = frame(path, volume)
+    raw_frames = list(frames(audio, 1.0))
+    raw_audio = rtc.combine_audio_frames(raw_frames)
+    source = AudioSource(audio, 1.0)
+    microphone = GuardedMicrophone(source, listening)
+    guarded_frames = []
+    async for item in microphone:
+        guarded_frames.append(item)
+    guarded_audio = rtc.combine_audio_frames(guarded_frames)
+
+    raw_failed = guarded_failed = False
+    raw_text = guarded_text = ''
+    try:
+        raw_text = (await providers.stt.recognize(raw_audio)).alternatives[0].text
+    except Exception:
+        raw_failed = True
+    try:
+        guarded_text = (await providers.stt.recognize(guarded_audio)).alternatives[0].text
+    except Exception:
+        guarded_failed = True
+    return duration, bool(raw_text.strip()), bool(guarded_text.strip()), raw_failed, guarded_failed
+
+
+async def main(speech_dir, volume=None):
     clips = sorted(Path(speech_dir).glob('*.wav'))
     if not clips:
         raise SystemExit('No .wav files found. See the top of this file.')
@@ -77,10 +137,14 @@ async def main(speech_dir, volume=.6):
     references = [words(clip.with_suffix('.txt').read_text()) for clip in clips]
     if not all(references):
         raise SystemExit('Every speech sample needs a nonempty human-corrected reference.')
+    volume = float(volume if volume is not None else os.getenv('BACKCHANNEL_VOLUME', '.6'))
     model_ms = {role: [] for role in ('judge', 'frontier', 'talker')}
     failed = dict.fromkeys(model_ms, 0)
-    errors = spoken = seconds = characters = echo_seconds = echo_words = 0
-    batch_stt_ms, voice_ms, starts = [], [], []
+    errors = spoken = seconds = characters = echo_seconds = 0
+    echo_raw_detected = echo_guarded_detected = 0
+    echo_raw_results = echo_guarded_results = 0
+    echo_raw_failed = echo_guarded_failed = echo_trial_failed = 0
+    stt_ms, stt_failed, voice_ms, tts_failed, starts = [], 0, [], 0, []
     async with aiohttp.ClientSession() as http:
         providers = profile.build('dev', http)
         prices = providers.config
@@ -91,8 +155,12 @@ async def main(speech_dir, volume=.6):
                 for clip, said in zip(clips, references):
                     audio, length = frame(clip)
                     started = time.monotonic()
-                    heard = (await providers.stt.recognize(audio)).alternatives[0].text
-                    batch_stt_ms.append((time.monotonic() - started) * 1000)
+                    try:
+                        heard = (await providers.stt.recognize(audio)).alternatives[0].text
+                    except Exception:
+                        heard = ''
+                        stt_failed += 1
+                    stt_ms.append((time.monotonic() - started) * 1000)
                     errors += word_errors(said, words(heard))
                     spoken += len(said)
                     seconds += length
@@ -107,10 +175,13 @@ async def main(speech_dir, volume=.6):
                             text = reply.text if reply else REPEAT
                     started = time.monotonic()
                     first_ms = None
-                    async with providers.tts.synthesize(text) as speech:
-                        async for chunk in speech:
-                            if first_ms is None and chunk.frame.samples_per_channel:
-                                first_ms = (time.monotonic() - started) * 1000
+                    try:
+                        async with providers.tts.synthesize(text) as speech:
+                            async for chunk in speech:
+                                if first_ms is None and chunk.frame.samples_per_channel:
+                                    first_ms = (time.monotonic() - started) * 1000
+                    except Exception:
+                        tts_failed += 1
                     characters += len(text)
                     if first_ms is not None:
                         voice_ms.append(first_ms)
@@ -118,10 +189,18 @@ async def main(speech_dir, volume=.6):
 
                 listening_clips = sorted(CLIPS.glob('*.wav'))
                 for clip in listening_clips:
-                    audio, length = frame(clip, volume)
-                    heard = (await providers.stt.recognize(audio)).alternatives[0].text
-                    echo_seconds += length
-                    echo_words += int(bool(heard.strip()))
+                    try:
+                        length, raw_detected, guarded_detected, raw_failed, guarded_failed = (
+                            await guarded_clip_trial(clip, volume, providers))
+                        echo_seconds += length * 2
+                        echo_raw_results += int(not raw_failed)
+                        echo_guarded_results += int(not guarded_failed)
+                        echo_raw_detected += int(raw_detected)
+                        echo_guarded_detected += int(guarded_detected)
+                        echo_raw_failed += int(raw_failed)
+                        echo_guarded_failed += int(guarded_failed)
+                    except Exception:
+                        echo_trial_failed += 1
             finally:
                 await interview.cancel()
         usd = sum(item['usd'] for item in interview.usage)
@@ -135,9 +214,16 @@ async def main(speech_dir, volume=.6):
         if starts else 'no audio'
     )
     role_results = ''.join(
-        f'| {role.capitalize()} request, median and failures | {statistics.median(times):.0f} ms; '
-        f'{failed[role]} of {len(times)} failed |\n' for role, times in model_ms.items()
+        f'| {role.capitalize()} request, median and failures | '
+        f'{statistics.median(times):.0f} ms; {failed[role]} of {len(times)} failed |\n'
+        for role, times in model_ms.items() if times
     )
+    role_results += ''.join(
+        f'| {role.capitalize()} request, median and failures | n/a; 0 of {len(clips)} failed |\n'
+        for role, times in model_ms.items() if not times
+    )
+    stt_median = f'{statistics.median(stt_ms):.0f}' if stt_ms else 'n/a'
+    tts_median = f'{statistics.median(voice_ms):.0f}' if voice_ms else 'n/a'
     packages = ', '.join(
         f'{name} {version(name)}' for name in
         ('livekit-agents', 'livekit-plugins-deepgram', 'livekit-plugins-google', 'google-genai')
@@ -158,17 +244,25 @@ Adapter versions: {packages}.
 | Measure | Result |
 |---|---|
 | Word error rate, Indian English | {errors / max(spoken, 1):.1%} ({errors} of {spoken} words) |
-| Estimated talker + TTS start, p50 / p90 / p95 | {start_percentiles} ms ({len(starts)} samples, {len(clips) - len(starts)} with no audio) |
-| Batch transcription request, median | {statistics.median(batch_stt_ms):.0f} ms |
-{role_results}| Listening clips recognized as words at volume {volume} | {echo_words} of {len(listening_clips)} |
+| Estimated talker + TTS start, p50 / p90 / p95 | {start_percentiles} ms ({len(starts)} samples with first audio, {len(clips) - len(starts)} with no audio) |
+| Batch transcription request, median | {stt_median} ms ({len(clips) - stt_failed} succeeded, {stt_failed} failed) |
+{role_results}
+| Listening clip STT results with words, raw at configured volume | {echo_raw_detected} of {echo_raw_results} results; {echo_raw_failed} failed requests |
+| Listening clip STT results with words, through worker guard | {echo_guarded_detected} of {echo_guarded_results} results; {echo_guarded_failed} failed requests |
+| Listening clip guard trials that could not run | {echo_trial_failed} of {len(listening_clips)} |
+| TTS first audio frame, median | {tts_median} ms ({len(voice_ms)} with audio, {tts_failed} failed) |
 | Estimated list-price cost of this check | US${usd:.4f} |
 
 The reply estimate adds the configured minimum pause ({ENDPOINT_SECONDS * 1000:.0f} ms)
 to the talker request and synthesis time to the first audio frame. Batch transcription
 is timed separately because it sends an entire file; a call streams the microphone.
-The estimate excludes LiveKit transport, the acknowledgement, the turn detector and
-any judge or frontier request in the reply path. The echo probe sends the clip audio
-directly to the transcriber. Actual reply start and acoustic echo still need the room check.
+The estimate excludes LiveKit transport, the acknowledgement, and the turn detector.
+The echo probe compares raw clip audio with audio passed through the worker's guard.
+It sends both forms to the transcriber at the configured playback volume. Each line
+reports nonempty STT results among successful requests and counts failed requests separately.
+The cost estimate applies list prices to submitted STT audio, returned model tokens,
+and requested TTS characters. Providers may bill failed requests differently.
+Actual acoustic echo through a room speaker and microphone still needs the room check.
 ''')
     print(f'Wrote {REPORT.relative_to(ROOT)}')
 

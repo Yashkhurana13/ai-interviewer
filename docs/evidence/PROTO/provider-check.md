@@ -21,8 +21,8 @@ flow is complete. Nothing below is a measurement.
 | Indian-English transcription | Word error rate of the real transcriber against the words that were read |
 | Model probes | Median response time and failures for the talker, judge and frontier roles with the live prompts and limits |
 | Estimated reply start | Minimum pause plus talker time plus time to the first audio frame. The report gives the median, 90th and 95th percentiles and the sample count. |
-| Echo | Whether the transcriber hears words when a listening clip plays into it at `BACKCHANNEL_VOLUME` |
-| Cost | Measured speech seconds, model tokens and spoken characters at list price |
+| Echo guard | Schedule a listening clip at `BACKCHANNEL_VOLUME` and send both its raw frames and the frames after the worker's microphone guard to STT. The report counts nonempty results and failed requests separately. |
+| Cost | List-price estimate for submitted speech seconds, returned model tokens and requested speech characters. Providers may bill failed requests differently. |
 
 ## Still open until it runs
 
@@ -34,5 +34,6 @@ flow is complete. Nothing below is a measurement.
   limit and 800 ms timeout is unknown. If it cannot, the judge falls back to
   "no cross-question", which is safe but loses cross-questions.
 - The consent notice still says provider regions need confirmation.
+- If a provider request fails, the report keeps the earlier results and shows the failed sample. Failed or silent speech stays in the transcription and reply-start sample counts.
 - Echo through a real loudspeaker and microphone, and a full 15-minute call,
   belong to the real volunteer interview.

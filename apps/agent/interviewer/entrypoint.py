@@ -3,8 +3,8 @@ import asyncio
 import json
 import logging
 import os
+from datetime import datetime, timezone
 
-from livekit import rtc
 from livekit.agents import (Agent, AgentSession, BackgroundAudioPlayer, JobContext, JobProcess,
                             WorkerOptions, cli, inference)
 from livekit.agents.voice import io, room_io
@@ -24,22 +24,44 @@ log = logging.getLogger(__name__)
 class RoomAudio:
     """The turn path's audio edge: replies through the voice, clips on their own track."""
 
-    def __init__(self, voice, play):
+    def __init__(self, voice, play, can_speak=None):
         self.voice, self.play = voice, play
+        self.can_speak = can_speak or (lambda: True)
 
     async def play_clip(self, path):
         self.play(path)  # starts at once and never delays the reply
 
     async def speak(self, text):
-        start = clock.utcnow()
-        handle = await self.voice.say(text)
-        heard = text
-        if handle.interrupted:
-            # LiveKit keeps only what was played before the candidate cut in.
-            said = next((item.text_content for item in reversed(handle.chat_items)
-                         if item.type == 'message'), None) or ''
-            heard = os.path.commonprefix([text, said])
-        return Heard(heard, start, clock.utcnow(), handle.interrupted)
+        heard, started, stopped, interrupted = '', None, None, False
+        # A completed sentence has a firm playout boundary. The SDK's partial transcript
+        # is not reliable at a cut-off (notably when TTS reads a number), so keep only
+        # sentence handles that finished before the interruption or synthesis failure.
+        from livekit.agents.tokenize.blingfire import SentenceTokenizer
+
+        sentences = SentenceTokenizer(min_sentence_len=1, retain_format=True).tokenize(text)
+        for sentence in sentences or [text]:
+            if not self.can_speak():
+                break
+            handle = await self.voice.say(sentence)
+            interrupted = handle.interrupted
+            message = next((item for item in reversed(handle.chat_items)
+                            if item.type == 'message' and item.role == 'assistant'), None)
+            if handle.exception() is not None or message is None or interrupted:
+                break
+
+            spoken = message.text_content or ''
+            message_start = message.metrics.get('started_speaking_at')
+            message_stop = message.metrics.get('stopped_speaking_at')
+            if not sentence.startswith(spoken) or not message_start or not message_stop:
+                break
+            heard += spoken
+            started = started or message_start
+            stopped = message_stop
+
+        if not heard or started is None or stopped is None:
+            return Heard('', clock.utcnow(), clock.utcnow(), interrupted)
+        return Heard(heard, datetime.fromtimestamp(started, timezone.utc),
+                     datetime.fromtimestamp(stopped, timezone.utc), interrupted)
 
 
 class GuardedMicrophone(io.AudioInput):
@@ -48,11 +70,7 @@ class GuardedMicrophone(io.AudioInput):
         self.listening = listening
 
     async def __anext__(self):
-        frame = await super().__anext__()
-        if self.listening.deaf():
-            # Keep the audio clock running without sending the clip's echo to VAD or STT.
-            return rtc.AudioFrame.create(frame.sample_rate, frame.num_channels, frame.samples_per_channel)
-        return frame
+        return self.listening.filter_audio(await super().__anext__())
 
 
 class Interviewer(Agent):
@@ -60,25 +78,39 @@ class Interviewer(Agent):
 
     def __init__(self, turn, listening):
         super().__init__(instructions='Replies come from the interview controller.')
-        self.turn, self.listening, self.began, self.tasks = turn, listening, None, set()
+        self.turn, self.listening, self.tasks = turn, listening, set()
+        self.began = self.spoke_until = None
+        self.ending = False
+        self.finished = asyncio.Event()
 
     def run(self, work):
         task = asyncio.create_task(work)
         self.tasks.add(task)
         task.add_done_callback(self._done)
+        return task
 
     def _done(self, task):
         self.tasks.discard(task)
-        if not task.cancelled() and task.exception():
-            log.error('Interview turn failed', exc_info=task.exception())
+        if not task.cancelled() and (error := task.exception()):
+            log.error('Interview turn failed', extra={'errorType': type(error).__name__})
+        if self.turn.session.end_status:
+            self.finished.set()
+
+    def answer_bounds(self):
+        end = min(self.spoke_until or clock.utcnow(), self.turn.session.clock.end_at)
+        start = min(self.began or end, end)
+        self.began = self.spoke_until = None
+        self.listening.turn_ended()
+        return start, end
 
     async def on_user_turn_completed(self, turn_ctx, new_message):
-        end = clock.utcnow()
-        start, self.began = self.began or end, None
-        self.listening.turn_ended()
+        start, end = self.answer_bounds()
         text = (new_message.text_content or '').strip()
-        if text:
+        session = self.turn.session
+        if text and not self.ending and not session.paused:
             self.run(self.turn.answer(text, start, end))
+        elif text and session.recording_allowed:
+            session.record('candidate', text, start, end)
 
     def guard_microphone(self, voice):
         if voice.input.audio is not None:
@@ -87,9 +119,9 @@ class Interviewer(Agent):
     async def open(self):
         """The first question is the plan's own; a restored interview has asked it already."""
         session = self.turn.session
-        if session.memory.transcript or not session.plan.current:
-            return
         async with self.turn.lock:
+            if session.memory.transcript or not session.plan.current or session.gate() in ('paused', 'ended'):
+                return
             await self.turn._speak(
                 f"Hello {session.dispatch['candidate']['firstName']}, I am the AI interviewer for the "
                 f"{session.dispatch['role']['title']} role. {session.plan.current['openingQuestion']}",
@@ -99,15 +131,24 @@ class Interviewer(Agent):
 def wire(voice, interview, llm, play, prices):
     """Join the voice pipeline to the interview controller; returns the agent to start."""
     listening = Backchannel(play, settle=ENDPOINT_SECONDS + .1)
-    agent = Interviewer(Turn(interview, llm, RoomAudio(voice, play)), listening)
+
+    def can_speak():
+        return interview.recording_allowed and not interview.paused and interview.clock.remaining() > 0
+
+    agent = Interviewer(Turn(interview, llm, RoomAudio(voice, play, can_speak)), listening)
 
     def user_state(event):
+        boundary = event.speech_timestamp
+        when = datetime.fromtimestamp(boundary if boundary is not None else event.created_at, timezone.utc)
         if event.new_state == 'speaking':
-            if not listening.deaf():
-                agent.began = agent.began or clock.utcnow()
-            listening.speech_started()
+            agent.began = agent.began or when
+            agent.spoke_until = None
+            if not agent.ending and not interview.paused:
+                listening.speech_started(when.timestamp())
         elif event.old_state == 'speaking':
-            listening.speech_stopped()
+            agent.spoke_until = when
+            if not agent.ending and not interview.paused:
+                listening.speech_stopped(when.timestamp())
 
     # LiveKit reports running totals since this process joined; a restored interview adds to its own.
     earlier = {u['role']: dict(u) for u in interview.usage if u['role'] in ('stt', 'tts')}
@@ -153,8 +194,102 @@ async def entrypoint(ctx: JobContext):
     await voice.start(agent, room=ctx.room, record=False,
                       room_options=room_io.RoomOptions(close_on_disconnect=False))
     agent.guard_microphone(voice)
+    voice.input.set_audio_enabled(False)
     await player.start(room=ctx.room, agent_session=voice)
-    await agent.open()
+    room = ctx.room
+    identity = None
+    active = False
+    pending_drop = None
+
+    async def keep_pending_answer():
+        if agent.began is None or not interview.recording_allowed:
+            return
+        text = (await voice.commit_user_turn(skip_reply=True)).strip()
+        start, end = agent.answer_bounds()
+        if text and interview.recording_allowed:
+            interview.record('candidate', text, start, end)
+
+    async def resume(dropped):
+        if dropped is not None:
+            await asyncio.gather(dropped, return_exceptions=True)
+        if not active or agent.ending or not interview.clock.remaining():
+            return
+        if interview.paused:
+            interview.rejoin()
+        voice.input.set_audio_enabled(True)
+        await agent.open()
+
+    @room.on('participant_connected')
+    def joined(participant):
+        nonlocal identity, active
+        if (agent.ending or interview.end_status or not interview.clock.remaining()
+                or not participant.identity.startswith('cand-')
+                or active or (identity is not None and identity != participant.identity)):
+            return
+        identity, active = participant.identity, True
+        voice.room_io.set_participant(identity)
+        agent.run(resume(pending_drop))
+
+    @room.on('participant_disconnected')
+    def left(participant):
+        nonlocal active, pending_drop
+        if participant.identity != identity or not active or agent.ending or interview.end_status:
+            return
+        active = False
+        interview.disconnect()
+        voice.input.set_audio_enabled(False)
+        agent.listening.turn_ended()
+        voice.interrupt(force=True)
+        pending_drop = agent.run(keep_pending_answer())
+
+    for participant in room.remote_participants.values():
+        joined(participant)
+
+    async def booked_end():
+        while not interview.end_status and (remaining := interview.clock.remaining()):
+            try:
+                await asyncio.wait_for(agent.finished.wait(), remaining)
+            except TimeoutError:
+                pass
+        agent.ending = True
+        agent.listening.turn_ended()
+        # Stop at the booked end, let the SDK flush the last answer and only then freeze evidence.
+        voice.input.set_audio_enabled(False)
+        try:
+            await voice.interrupt(force=True)
+            if not interview.paused:
+                await keep_pending_answer()
+        except Exception as error:
+            log.error('Could not flush interview speech', extra={'errorType': type(error).__name__})
+        try:
+            if agent.tasks:
+                await asyncio.gather(*agent.tasks, return_exceptions=True)
+            if identity is not None:
+                interview.gate()
+                if not await interview.push_end():
+                    log.error('Interview transcript push was not accepted', extra={'sessionId': dispatch['sessionId']})
+        finally:
+            ctx.shutdown('interview ended')
+
+    end_task = asyncio.create_task(booked_end())
+
+    async def shutdown():
+        # An early job loss keeps the checkpoint available for recovery.
+        if not end_task.done() and not interview.end_status and interview.clock.remaining():
+            end_task.cancel()
+        result, = await asyncio.gather(end_task, return_exceptions=True)
+        if isinstance(result, Exception):
+            log.error('Interview finalization failed', extra={'errorType': type(result).__name__})
+        agent.ending = True
+        agent.listening.turn_ended()
+        for task in agent.tasks:
+            task.cancel()
+        await asyncio.gather(*agent.tasks, return_exceptions=True)
+        await voice.aclose()
+        await player.aclose()
+        await interview.drain()
+
+    ctx.add_shutdown_callback(shutdown)
 
 
 def prewarm(proc: JobProcess):
