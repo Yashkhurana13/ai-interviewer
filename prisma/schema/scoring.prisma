@@ -1,0 +1,30 @@
+// The scorer's validated result for one interview. One row per interview, never rewritten.
+model Scorecard {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  // The candidates module owns the session, so there is no foreign key to it.
+  sessionId String @db.Uuid
+  // scored, or scoring_failed when the scorer's answer failed validation twice.
+  scoreStatus String
+  // True when the interview did not complete: only the competencies it reached are scored.
+  partial Boolean
+  // Read whole by the scorecard screen. Empty when scoring failed.
+  competencyScores Json @db.JsonB
+  areaScores Json @db.JsonB
+  // Unrounded. Null when scoring failed.
+  overallScore Float?
+  // Only for a completed interview.
+  recommendation String?
+  failureReason String?
+  scorerModel String
+  providerProfile String
+  promptHash String
+  usage Json @db.JsonB
+  @@unique([organisationId, sessionId], map: "Scorecard_session_key")
+  @@index([organisationId], map: "idx_Scorecard_organisationId_fk")
+  @@index([sessionId], map: "idx_Scorecard_sessionId_fk")
+  @@schema("interviews")
+}

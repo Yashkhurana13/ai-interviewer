@@ -11,12 +11,14 @@ export async function planningFixture(initialPlan: unknown) {
   const fixture = await createEnvironment();
   let storage: Awaited<ReturnType<typeof resumeStorage>> | undefined;
   let app: Awaited<ReturnType<typeof startApp>> | undefined;
-  const model = { plan: initialPlan, unsafe: false, malformed: false, calls: 0 };
+  // `plan` may be a function of the request, for a model that answers differently each time.
+  const model = { plan: initialPlan, unsafe: false, malformed: false, calls: 0, requests: [] as string[] };
   const provider = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
-    model.calls++;
+    model.calls++; model.requests.push(body);
     const schema = JSON.parse(body).generationConfig.responseJsonSchema;
-    const result = schema.properties.containsInstructions ? { containsInstructions: model.unsafe } : model.plan;
+    const result = schema.properties.containsInstructions ? { containsInstructions: model.unsafe }
+      : typeof model.plan === 'function' ? model.plan(body) : model.plan;
     response.setHeader('Content-Type', 'application/json');
     response.end(JSON.stringify({ usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 40 }, candidates: [{ finishReason: 'STOP', content: {
       parts: [{ text: model.malformed ? 'broken JSON' : JSON.stringify(result) }],

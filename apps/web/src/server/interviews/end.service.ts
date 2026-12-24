@@ -7,6 +7,7 @@ import { lockInterviewSession, markInterviewEnded, markMissedSessions } from "@/
 import { enqueue } from "@/server/jobs/service";
 import { closeInterviewRoom } from "@/server/providers/livekit.provider";
 import { queueRecordingStitch } from "@/server/recordings/recording.service";
+import { queueScoring } from "@/server/scoring/scoring.service";
 import { sha256 } from "./dispatch";
 import { closeRoomJob, endPush } from "./interview.contract";
 
@@ -46,6 +47,7 @@ export async function acceptEndPush(interview: Awaited<ReturnType<typeof authent
       endedAtUtc: new Date(endedAt), transcript, topics, events: events as Prisma.InputJsonValue, usage } });
     await markInterviewEnded(organisationId, sessionId, endStatus, new Date(endedAt), tx);
     await queueRecordingStitch(tx, organisationId, sessionId);
+    await queueScoring(tx, organisationId, sessionId);
   }, { timeout: 20_000 });
   // The watchdog closes the room if this fails.
   await closeInterviewRoom(interview.roomName).catch(() => {});

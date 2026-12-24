@@ -2,6 +2,11 @@
 provider = "gemini"
 model = "gemini-3.1-flash-lite"
 
+# Scores the finished transcript against the rubric, after the call.
+[scorer]
+provider = "gemini"
+model = "gemini-3.1-flash-lite"
+
 # Live interview roles. First candidates only: the recorded provider check
 # (scripts/voice-check.py) confirms or replaces each model and the voice.
 # Prices are list prices read on 2026-12-08 (docs/research); the dev profile

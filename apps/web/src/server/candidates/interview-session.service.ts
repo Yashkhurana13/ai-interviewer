@@ -33,3 +33,10 @@ export async function markMissedSessions(tx: Prisma.TransactionClient) {
   await tx.interviewSession.updateMany({ where: { status: "Not started", deletedAtUtc: null, invitation: { expiresAtUtc: { lte: new Date() } } },
     data: { status: "Missed", endedAtUtc: new Date() } });
 }
+
+// What scoring needs to find the rubric this interview was pinned to.
+export async function scoringSession(organisationId: string, sessionId: string, tx: Prisma.TransactionClient) {
+  const session = await tx.interviewSession.findFirst({ where: { id: sessionId, organisationId, deletedAtUtc: null },
+    select: { rubricVersionId: true, candidate: { select: { roleId: true } } } });
+  return session && { rubricVersionId: session.rubricVersionId, roleId: session.candidate.roleId };
+}
