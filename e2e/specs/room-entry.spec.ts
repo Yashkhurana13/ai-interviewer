@@ -5,7 +5,7 @@ import { ConnectionQuality, LeaveRequest_Action, SignalResponse } from '@livekit
 import { test, expect } from '../fixtures/room';
 import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { standInInterviewer } from '../fixtures/interviewer';
-import { admittedCandidate } from '../fixtures/admitted';
+import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
 import { interviewPlan } from '../../tests/plans/fixture';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -16,14 +16,6 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 // New; closest devices.spec.ts ends at the /room address. admission.test.ts owns the access rules.
 // LiveKit is real. Hardware and the planner are the only fakes. Captions belong to the speaking agent.
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
-
-// The dev server can send a hot reload at any moment, which redraws the server page under the room.
-// A built app has none, so these tests drop that one message.
-const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, socket => {
-  socket.connectToServer().onMessage(message => {
-    if (!message.toString().includes('serverComponentChanges')) socket.send(message);
-  });
-});
 
 async function noSeriousViolations(page: Page) {
   await page.evaluate(async () => {

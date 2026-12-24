@@ -23,3 +23,11 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
     { headers: { ...headers, 'Content-Type': 'application/pdf' }, data: resumePdf() })).ok()).toBe(true);
   return { url: url as string, candidateId: candidateId as string, sessionId: sessionId as string, room: `int-${sessionId}` };
 }
+
+// The dev server can send a hot reload at any moment, which redraws the server page under the room.
+// A built app has none, so these tests drop that one message.
+export const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, socket => {
+  socket.connectToServer().onMessage(message => {
+    if (!message.toString().includes('serverComponentChanges')) socket.send(message);
+  });
+});

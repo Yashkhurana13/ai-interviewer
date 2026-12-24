@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures/room';
-import { admittedCandidate } from '../fixtures/admitted';
+import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
 import { standInInterviewer } from '../fixtures/interviewer';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -19,16 +19,19 @@ test('Build now closing screen follows the interviewer ending the call and saves
   const stranger = await browser.newContext();
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
+    await withoutHotReload(candidate);
     const { url, sessionId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     await buildPlans();
     const page = await candidate.newPage(), done = new URL(url).pathname + '/done';
     await page.goto(url + '/room');
     await expect(page.getByRole('status').filter({ hasText: 'Waiting for the interviewer to join' })).toBeVisible();
-    // Before the end there is no closing screen to fill in.
-    await page.goto(url + '/done');
-    await expect(page.getByRole('heading', { name: 'Your interview has not ended', exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Go back to the interview', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Waiting for the interviewer to join' })).toBeVisible();
+    // Before the end there is no closing screen to fill in: a second tab is sent back to the interview.
+    const early = await candidate.newPage();
+    await early.goto(url + '/done');
+    await expect(early.getByRole('heading', { name: 'Your interview has not ended', exact: true })).toBeVisible();
+    await expect(early.getByRole('link', { name: 'Go back to the interview', exact: true })).toHaveAttribute('href', new URL(url).pathname + '/room');
+    await expect(early.getByRole('button', { name: 'Request deletion of my data' })).toHaveCount(0);
+    await early.close();
 
     // The interviewer's spoken words appear as captions, and each new line replaces the last.
     interviewer = await standInInterviewer(browser, app.baseURL, livekit, room);
@@ -54,8 +57,8 @@ test('Build now closing screen follows the interviewer ending the call and saves
 
     await expect(page.getByRole('heading', { name: 'Thank you, Meera', exact: true })).toBeVisible();
     const until = new Date(Date.parse(endedAt) + 90 * 86_400_000).toISOString().slice(0, 10);
-    // The length is the time since this candidate joined, a few seconds here.
-    await expect(page.getByText(/^Your interview is complete\. It took 00:\d\d\. You can close this tab\.$/)).toBeVisible();
+    // The length is the time since this candidate joined: seconds here, longer on a slow machine.
+    await expect(page.getByText(/^Your interview is complete\. It took \d\d:\d\d\. You can close this tab\.$/)).toBeVisible();
     await expect(page.getByText('A person at Screenly reviews your interview and makes the decision.')).toBeVisible();
     await expect(page.getByText(`for 90 days, until ${until}, then delete them`)).toBeVisible();
     await expect(page.getByRole('link', { name: 'owner@example.test' })).toHaveAttribute('href', /^mailto:owner@example\.test/);
@@ -123,6 +126,7 @@ test('Build now live controls, a rejoin and the candidate\'s own Stop reach the 
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
+    await withoutHotReload(candidate);
     const { url, candidateId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     await buildPlans();
     const page = await candidate.newPage();
@@ -162,7 +166,7 @@ test('Build now live controls, a rejoin and the candidate\'s own Stop reach the 
     await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
     await page.getByRole('link', { name: 'See what happens next and your data choices', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Thank you, Meera', exact: true })).toBeVisible();
-    await expect(page.getByText(/^Your interview has ended\. It took 00:\d\d\. You can close this tab\.$/)).toBeVisible();
+    await expect(page.getByText(/^Your interview has ended\. It took \d\d:\d\d\. You can close this tab\.$/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Request deletion of my data', exact: true })).toBeVisible();
   } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
 });
