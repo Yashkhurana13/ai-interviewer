@@ -96,7 +96,7 @@
     }
   ],
   "land": {
-    "rounds": 0,
+    "rounds": 1,
     "stop": null
   },
   "review": {
@@ -191,7 +191,7 @@
     "last_finding_number": 7,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -206,13 +206,21 @@
     {
       "at": "2026-12-24T20:10:13.804214+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-24T20:10:17.674743+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "cef26e59ee2fd7348371602d6454af625739ea4b",
-    "keys": {},
-    "round": null
+    "close": "4a50f2c0-f8c7-45ff-8b51-be84ded850df",
+    "head": "a2275b5be2579c3a6022b844e6f7d067b2ca903d",
+    "keys": {
+      "the open P0 expire scorecard quotes with their source transcript in apps/web/src/server/scoring/scoring.service.ts": 1,
+      "the open P0 not done: every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered in apps/web/src/server/scoring/scoring.service.ts": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "worker": "claude"
