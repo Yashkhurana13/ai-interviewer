@@ -10,3 +10,9 @@ name = "worker"
 dockerfile = "apps/agent/Dockerfile"
 expose = "internal"
 command = "python -m jobs.runner"
+
+[[service]]
+name = "interviewer"
+dockerfile = "apps/agent/Dockerfile"
+expose = "internal"
+command = "python -m interviewer.entrypoint start"

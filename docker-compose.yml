@@ -38,6 +38,25 @@ services:
     command: ['redis-server', '--save', '', '--appendonly', 'no']
     ports:
       - '127.0.0.1:6379:6379'
+  # The spoken interviewer. It needs real provider keys, so it starts only when asked:
+  # docker compose --profile voice up -d interviewer
+  interviewer:
+    profiles: ['voice']
+    build:
+      context: .
+      dockerfile: apps/agent/Dockerfile
+    command: ['python', '-m', 'interviewer.entrypoint', 'dev']
+    network_mode: host
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Mount a Google service-account file here; it is never part of the image or the repository.
+      GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-tts.json
+    volumes:
+      - ${GOOGLE_TTS_CREDENTIALS_FILE:-/dev/null}:/run/secrets/google-tts.json:ro
+    depends_on:
+      - livekit
   minio:
     image: proto-minio:2025-10-15
     build:

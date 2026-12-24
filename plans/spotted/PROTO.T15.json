@@ -1,0 +1,136 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/agent/interviewer/backchannel.py\tSilero's trailing silence counts toward the listening clip's speech minimum\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/backchannel.py",
+      "line": 51,
+      "text": "Silero's trailing silence counts toward the listening clip's speech minimum",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/interviewer/entrypoint.py\tA failed synthesis can save an entire unspoken question as heard\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 36,
+      "text": "A failed synthesis can save an entire unspoken question as heard",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/interviewer/entrypoint.py\tListening clips erase candidate words when the candidate resumes their answer\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 54,
+      "text": "Listening clips erase candidate words when the candidate resumes their answer",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/interviewer/entrypoint.py\tNot done: A real 15-minute LiveKit interview saves the full timestamped transcript once at the end\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 157,
+      "text": "Not done: A real 15-minute LiveKit interview saves the full timestamped transcript once at the end",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/interviewer/entrypoint.py\tTranscript timestamps capture processing time instead of speech boundaries\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 34,
+      "text": "Transcript timestamps capture processing time instead of speech boundaries",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/tests/test_backchannel.py\tTest: Listening clip audio stays out of the live interview transcript\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/tests/test_backchannel.py",
+      "line": 102,
+      "text": "Test: Listening clip audio stays out of the live interview transcript",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/agent/tests/test_voice.py\tTest: Cut-off replies keep only the words that were played\tPROTO/T15",
+      "kind": "bug",
+      "path": "apps/agent/tests/test_voice.py",
+      "line": 167,
+      "text": "Test: Cut-off replies keep only the words that were played",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tscripts/voice-check.py\tExercise the microphone echo guard in the recorded check\tPROTO/T15",
+      "kind": "bug",
+      "path": "scripts/voice-check.py",
+      "line": 122,
+      "text": "Exercise the microphone echo guard in the recorded check",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tscripts/voice-check.py\tKeep provider-check results when a speech request fails\tPROTO/T15",
+      "kind": "bug",
+      "path": "scripts/voice-check.py",
+      "line": 110,
+      "text": "Keep provider-check results when a speech request fails",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tExercise the microphone echo guard in the recorded check",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 101,
+      "text": "Exercise the microphone echo guard in the recorded check",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tFollow-up: Count Hindi words in transcription accuracy",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 49,
+      "text": "Follow-up: Count Hindi words in transcription accuracy",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tFollow-up: Price recorded transcription at the batch rate",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 128,
+      "text": "Follow-up: Price recorded transcription at the batch rate",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
