@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/interviews/end.service.ts\tStore one authoritative end status when the candidate stops during closing\tPROTO/T16",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/end.service.ts",
+      "line": 34,
+      "text": "Store one authoritative end status when the candidate stops during closing",
+      "from": "blocking",
+      "item": "PROTO/T16",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/interviews/lifecycle.test.ts\tTest: each way an interview can end stores its one end status\tPROTO/T16",
+      "kind": "bug",
+      "path": "tests/interviews/lifecycle.test.ts",
+      "line": 25,
+      "text": "Test: each way an interview can end stores its one end status",
+      "from": "blocking",
+      "item": "PROTO/T16",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/candidates/closing.service.ts\ta deletion request is only recorded here; acting on it (and deleting the transcript on request or withdrawn consent) is the deletion-requests part.",
+      "kind": "edge",
+      "path": "apps/web/src/server/candidates/closing.service.ts",
+      "line": 28,
+      "text": "a deletion request is only recorded here; acting on it (and deleting the transcript on request or withdrawn consent) is the deletion-requests part.",
+      "from": "worker",
+      "item": "PROTO/T16",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tapps/agent/interviewer/entrypoint.py\tthe repeat and moment lines are fixed English text; a later part may want them from the plan's language.",
+      "kind": "improve",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 95,
+      "text": "the repeat and moment lines are fixed English text; a later part may want them from the plan's language.",
+      "from": "worker",
+      "item": "PROTO/T16",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
