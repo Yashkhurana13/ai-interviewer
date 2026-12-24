@@ -8,9 +8,290 @@
     "head": null,
     "start": "fc6a743ee4119705fc306de7fa0b035d42519e86"
   },
+  "known": [
+    {
+      "area": "entrypoint() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 5,
+      "harm": 4,
+      "line": 157,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: A real 15-minute LiveKit interview saves the full timestamped transcript once at the end",
+      "work": 3
+    },
+    {
+      "area": "RoomAudio.speak() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 36,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "A failed synthesis can save an entire unspoken question as heard",
+      "work": 2
+    },
+    {
+      "area": "GuardedMicrophone.__anext__() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 4,
+      "harm": 4,
+      "line": 54,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Listening clips erase candidate words when the candidate resumes their answer",
+      "work": 3
+    },
+    {
+      "area": "Backchannel.speech_stopped() in apps/agent/interviewer/backchannel.py",
+      "file": "apps/agent/interviewer/backchannel.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 51,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Silero's trailing silence counts toward the listening clip's speech minimum",
+      "work": 2
+    },
+    {
+      "area": "RoomAudio.speak() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 34,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Transcript timestamps capture processing time instead of speech boundaries",
+      "work": 2
+    },
+    {
+      "area": "test_a_cut_off_reply_keeps_only_the_words_that_were_played.run() in apps/agent/tests/test_voice.py",
+      "file": "apps/agent/tests/test_voice.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 167,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Cut-off replies keep only the words that were played",
+      "work": 2
+    },
+    {
+      "area": "test_voice_activity_during_a_clip_is_ignored_and_clips_stay_out_of_the_transcript.run() in apps/agent/tests/test_backchannel.py",
+      "file": "apps/agent/tests/test_backchannel.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 102,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Listening clip audio stays out of the live interview transcript",
+      "work": 2
+    },
+    {
+      "area": "main() in scripts/voice-check.py",
+      "file": "scripts/voice-check.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 110,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keep provider-check results when a speech request fails",
+      "work": 2
+    },
+    {
+      "area": "main() in scripts/voice-check.py",
+      "file": "scripts/voice-check.py",
+      "gain": 4,
+      "harm": 3,
+      "line": 122,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Exercise the microphone echo guard in the recorded check",
+      "work": 2
+    },
+    {
+      "area": "words() in scripts/voice-check.py",
+      "file": "scripts/voice-check.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 49,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Count Hindi words in transcription accuracy",
+      "work": 1
+    },
+    {
+      "area": "main() in scripts/voice-check.py",
+      "file": "scripts/voice-check.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 128,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Price recorded transcription at the batch rate",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "f3d7685a670988eba950be1410614247972cfdc26663009295948143ed3cfc7c",
+    "changed": "8b7701012e3c73d2aa49488d877b98b10ead850eced91980f1d6636326648990",
+    "commit": "892c5db90dbed1d0528701fd730dd14865668db8",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "10": 10,
+      "11": 11,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7,
+      "8": 8,
+      "9": 9
+    },
+    "findings": [
+      {
+        "body": "chunk 1/2:\n\nGain 5, Work 3, Harm 4\nRaise: Not done.\nThe live entrypoint finishes setup after asking the opening question. It disables disconnect-driven closure and wires no booked-end timer, room lifecycle handler, or shutdown callback to finalize the interview. If the candidate goes quiet through the scheduled end or leaves and never returns, there is no further answer to trigger controller work and no LiveKit job path that drains pending turns and submits the transcript. This worker-side gap remains even if the web endpoint is supplied separately.\nCase: normal use - the candidate stops talking before the booked end.",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 5,
+        "harm": 4,
+        "line": 157,
+        "priority": "P1",
+        "title": "Not done: A real 15-minute LiveKit interview saves the full timestamped transcript once at the end",
+        "work": 3
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 4, Work 2, Harm 4\nRaise: Data loss.\n`RoomAudio.speak` assumes the full text played whenever `handle.interrupted` is false. LiveKit 1.9.7 can finish a speech handle after the synthesis task fails before playback, with no assistant message added and no candidate interruption. The adapter then returns the full question as `Heard` to the controller. Require evidence of playback before returning heard text for the opening and subsequent replies.\nCase: normal use - Google TTS exhausts its retries before producing audio for a question. [Pinned LiveKit speech task](https://raw.githubusercontent.com/livekit/agents/44e0703/livekit-agents/livekit/agents/voice/agent_activity.py)",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 36,
+        "priority": "P1",
+        "title": "A failed synthesis can save an entire unspoken question as heard",
+        "work": 2
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 4, Work 3, Harm 4\nRaise: Data loss.\nThe microphone wrapper replaces every frame with silence during the clip and the 300 ms tail, including frames that contain genuine candidate speech on headphones where there is no clip echo. When a candidate resumes after a thinking pause while a clip is playing, the first words of the continuation cannot reach STT or the saved transcript. The guard needs to suppress clip echo while preserving candidate speech as evidence.\nCase: normal use - the candidate resumes speaking during a mid-answer listening sound.",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 4,
+        "harm": 4,
+        "line": 54,
+        "priority": "P1",
+        "title": "Listening clips erase candidate words when the candidate resumes their answer",
+        "work": 3
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 3, Work 2, Harm 3\nRaise: Functional.\n`Backchannel.speech_stopped` measures the elapsed time between callback arrivals. The worker uses Silero's defaults, which wait about 550 ms of silence before reporting speech end and about 50 ms before reporting speech start. A 300 ms utterance can therefore count as roughly 800 ms and qualify for a clip if the turn is still open. The timing test drives its clock straight to the stop callback, so it excludes the silence the real worker counts. Use the speech-boundary timestamps carried by LiveKit's state events.\nCase: normal use - a candidate starts with a short phrase and pauses to think. [Silero VAD defaults](https://docs.livekit.io/agents/logic/turns/vad/) \u00b7 [LiveKit speech timestamp](https://docs.livekit.io/reference/python/livekit/agents/voice/index.html#UserStateChangedEvent)",
+        "file": "apps/agent/interviewer/backchannel.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 51,
+        "priority": "P1",
+        "title": "Silero's trailing silence counts toward the listening clip's speech minimum",
+        "work": 2
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 3, Work 2, Harm 3\nRaise: Functional.\n`RoomAudio.speak` sets the reply start before `say()` can synthesize or play its first frame. The candidate end at line 76 is recorded only after LiveKit has finished endpointing and called the turn hook. These offsets put evidence timestamps ahead of the spoken question and after the spoken answer. They also make a reply delay derived from those transcript boundaries appear shorter than the delay the candidate heard. Use the actual speech and playout boundaries for transcript timestamps.\nCase: normal use - the candidate finishes an answer and waits while TTS generates the next question. [Pinned LiveKit playout metrics](https://raw.githubusercontent.com/livekit/agents/44e0703/livekit-agents/livekit/agents/voice/agent_activity.py)",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 34,
+        "priority": "P1",
+        "title": "Transcript timestamps capture processing time instead of speech boundaries",
+        "work": 2
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 3, Work 2, Harm 3\nRaise: Test.\nThe fake speech handle supplies a transcript that has already been cut at the expected word, so the test passes without interrupting any playback. The locked LiveKit release can advance its estimated transcript past the actual audio when a reply reads out a number, and `commonprefix` preserves the extra words in that case. Drive an interruption through the real voice session and assert the stored text against the audio the playback fixture delivered.\nCase: normal use - a candidate interrupts a technical question while the voice is reading a number. [LiveKit 1.9.7 transcript synchronization report](https://github.com/livekit/agents/issues/9466)",
+        "file": "apps/agent/tests/test_voice.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 167,
+        "priority": "P1",
+        "title": "Test: Cut-off replies keep only the words that were played",
+        "work": 2
+      },
+      {
+        "body": "chunk 1/2:\n\nGain 3, Work 2, Harm 3\nRaise: Test.\nThe clip test emits `user_state_changed` on a fake voice session. It never sends audio through STT or commits a turn, so its empty-transcript assertion cannot detect clip audio entering the transcript. The microphone test sets `deaf_until` itself and installs the wrapper directly. Both tests would still pass if the production entrypoint stopped installing the microphone guard. Exercise a triggered clip and audio input together through the worker's production wiring.\nCase: normal use - a candidate uses speakers and the clip feeds back into their microphone.",
+        "file": "apps/agent/tests/test_backchannel.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 102,
+        "priority": "P1",
+        "title": "Test: Listening clip audio stays out of the live interview transcript",
+        "work": 2
+      },
+      {
+        "body": "chunk 2/2:\n\nGain 4, Work 2, Harm 3\nRaise: Functional. A terminal speech-provider error exits the sample loop before the report is written. If Google TTS times out on the last sample, the report loses every earlier result and never counts that sample in the advertised \u201cwith no audio\u201d total. The same problem affects both Deepgram recognition loops at lines 94 and 122. Record failed samples alongside successful measurements so a failed request cannot leave an earlier report looking current. [LiveKit TTS API](https://docs.livekit.io/reference/python/livekit/agents/tts/index.html)\nCase: normal use - a speech provider exhausts its retries during a multi-sample check.",
+        "file": "scripts/voice-check.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 110,
+        "priority": "P1",
+        "title": "Keep provider-check results when a speech request fails",
+        "work": 2
+      },
+      {
+        "body": "chunk 2/2:\n\nGain 4, Work 2, Harm 3\nRaise: Test. The echo probe submits each clip directly to batch STT. Removing the worker's microphone guard would leave the reported result unchanged, even if clip audio then entered the candidate transcript. The CLI also fixes playback gain at 0.6, so changing `BACKCHANNEL_VOLUME` has no effect on the check despite what the evidence document says. Feed the recorded input through the worker's guarded audio path at the configured level and report whether clip audio reaches the transcript.\nCase: normal use - tuning listening clips before the first volunteer interview.",
+        "file": "scripts/voice-check.py",
+        "gain": 4,
+        "harm": 3,
+        "line": 122,
+        "priority": "P1",
+        "title": "Exercise the microphone echo guard in the recorded check",
+        "work": 2
+      },
+      {
+        "body": "chunk 2/2:\n\nGain 2, Work 1, Harm 2\nThe ASCII-only tokenizer drops Hindi words written in Devanagari before calculating word error rate. If a reference contains an occasional Hindi word and Deepgram omits it, that deletion can produce a perfect reported score. Use Unicode-aware tokenization that preserves those words in both the reference and the transcript.",
+        "file": "scripts/voice-check.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 49,
+        "priority": "P2",
+        "title": "Follow-up: Count Hindi words in transcription accuracy",
+        "work": 1
+      },
+      {
+        "body": "chunk 2/2:\n\nGain 2, Work 1, Harm 2\nThe report applies the configured $0.0048/min streaming rate to every prerecorded Deepgram request. Deepgram lists prerecorded Nova-3 at a lower rate, so the report overstates the transcription component of the cost it labels as the cost of this check. [Deepgram pricing](https://deepgram.com/pricing)",
+        "file": "scripts/voice-check.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 128,
+        "priority": "P2",
+        "title": "Follow-up: Price recorded transcription at the batch rate",
+        "work": 1
+      }
+    ],
+    "id": "cbf31281-2d8c-4423-a657-0bac7d18c79e",
+    "last_finding_number": 11,
+    "status": "blocked"
+  },
   "round": 1,
   "stacked_on": "PROTO/T6",
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-19T16:16:14.050113+00:00",
@@ -20,6 +301,10 @@
       "at": "2026-12-24T09:38:23.788505+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T09:47:43.512367+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
