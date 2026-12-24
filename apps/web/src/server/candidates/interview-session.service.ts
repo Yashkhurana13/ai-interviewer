@@ -20,3 +20,16 @@ export async function markInterviewLeft(organisationId: string, sessionId: strin
   await tx.interviewSession.updateMany({ where: { id: sessionId, organisationId, deletedAtUtc: null, status: "In progress" },
     data: { status: "Left", endedAtUtc: new Date() } });
 }
+
+// The end the interviewer reported, or Failed from the watchdog. An end the candidate recorded first
+// stays; a transcript that arrives after the watchdog gave up replaces Failed.
+export async function markInterviewEnded(organisationId: string, sessionId: string, status: string, at: Date, tx: Prisma.TransactionClient) {
+  await tx.interviewSession.updateMany({ where: { id: sessionId, organisationId, deletedAtUtc: null,
+    status: { in: status === "Failed" ? ["In progress"] : ["In progress", "Failed"] } }, data: { status, endedAtUtc: at } });
+}
+
+// A candidate who never joined before the invitation ran out.
+export async function markMissedSessions(tx: Prisma.TransactionClient) {
+  await tx.interviewSession.updateMany({ where: { status: "Not started", deletedAtUtc: null, invitation: { expiresAtUtc: { lte: new Date() } } },
+    data: { status: "Missed", endedAtUtc: new Date() } });
+}

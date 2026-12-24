@@ -31,6 +31,9 @@ export async function claim() {
     await tx.$executeRaw`INSERT INTO jobs."Job" (type, "idempotencyKey")
       VALUES ('retention_sweep', 'retention_sweep:' || floor(extract(epoch FROM now()) / 86400)::text)
       ON CONFLICT ("idempotencyKey") DO NOTHING`;
+    await tx.$executeRaw`INSERT INTO jobs."Job" (type, "idempotencyKey")
+      VALUES ('no_show', 'no_show:' || floor(extract(epoch FROM now()) / 3600)::text)
+      ON CONFLICT ("idempotencyKey") DO NOTHING`;
     await tx.$executeRaw`UPDATE jobs."Job" SET "jobStatus"='failed', "lastError"='attempt_limit'
       WHERE attempts >= ${maximumAttempts} AND type<>${unlimitedType} AND
       ("jobStatus"='pending' OR ("jobStatus"='claimed' AND "claimExpiresAtUtc" <= now()))`;

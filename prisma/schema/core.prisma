@@ -14,6 +14,8 @@ model Organisation {
   interviewRecords Interview[]
   recordingSegments RecordingSegment[]
   recordings Recording[]
+  interviewResults InterviewResult[]
+  closingFeedback ClosingFeedback[]
   candidateRecords Candidate[]
   invitationRecords Invitation[]
   interviewSessionRecords InterviewSession[]

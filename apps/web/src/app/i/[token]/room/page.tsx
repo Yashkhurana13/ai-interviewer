@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import { AccessError } from "@/server/core/errors";
-import { configuration } from "@/server/core/config";
 import { readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
@@ -25,10 +24,10 @@ export default async function InterviewRoomPage({ params }: { params: Promise<{ 
   }
   const session = access.invite.session;
   if (!session || !hasCurrentConsent(session.consent)) return <Notice title="Review consent before you join"><p>Read the current provider notice and agree to both choices. Your camera and microphone stay off until then.</p><a className={link} href={`/i/${token}`}>Review consent</a></Notice>;
-  const contact = configuration().OWNER_EMAIL;
   if (session.endedAtUtc || !["Not started", "In progress"].includes(session.status)) return <Notice title="This interview has ended">
-    <p>Ask the person who invited you for a new link if you need another try. To delete your data, write to <a className="text-accent underline underline-offset-4" href={`mailto:${contact}?subject=Interview%20data%20deletion`}>{contact}</a>.</p>
+    <p>Thank you for your time. Ask the person who invited you for a new link if you need another try.</p>
+    <a className={link} href={`/i/${token}/done`}>See what happens next and your data choices</a>
   </Notice>;
   if (!session.resumeObjectKey) return <Notice title="Upload your resume first"><p>Your resume helps us plan the interview questions.</p><a className={link} href={`/i/${token}/resume`}>Upload resume</a></Notice>;
-  return <LiveRoom token={token} candidateName={access.invite.candidate.name} contact={contact} />;
+  return <LiveRoom token={token} candidateName={access.invite.candidate.name} />;
 }

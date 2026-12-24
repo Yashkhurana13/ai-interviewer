@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { interviewFixture } from './started-interview';
+
+// Contract: every interview ends with exactly one of Completed, Left, Dropped, Stopped, Failed or
+// Missed; no room pass is given after the booked end; the closing answers are saved for the
+// browser that took the interview.
+// Regression: an interview left "In progress" for ever when the interviewer dies, a room left open,
+// a candidate's own Stop overwritten, a transcript lost because the watchdog ran first, a pass
+// issued after time is up, a transcript kept past the retention period, or a closing answer saved
+// for someone else's interview.
+// New; closest admission.test.ts covers the start and the candidate's Stop only.
+test('each way an interview can end stores its one end status', async () => {
+  const fixture = await interviewFixture();
+  try {
+    const status = async (id: string) => (await fixture.session(id)).status;
+    const run = async (kind: string) => assert.equal((await fixture.job(kind, await fixture.claim(kind))).status, 200);
+
+    // What the interviewer reports is what is stored.
+    for (const [endStatus, endedReason] of [['Completed', 'time_up'], ['Dropped', 'candidate_dropped'], ['Stopped', 'abuse']]) {
+      const who = await fixture.start();
+      assert.equal((await fixture.push(who.sessionId, who.agentToken, fixture.body(who.sessionId, { endStatus, endedReason }))).status, 200);
+      assert.equal(await status(who.sessionId), endStatus);
+    }
+
+    // The candidate pressed Stop: Left is stored at once, and the interviewer's transcript still arrives.
+    const left = await fixture.start();
+    assert.equal((await fixture.candidate(left, 'session', { action: 'leave', sessionId: left.sessionId })).status, 200);
+    assert.equal(await status(left.sessionId), 'Left');
+    assert.equal((await fixture.push(left.sessionId, left.agentToken, fixture.body(left.sessionId, { endStatus: 'Left', endedReason: 'candidate_ended' }))).status, 200);
+    assert.equal(await status(left.sessionId), 'Left');
+    assert.equal((await fixture.result(left.sessionId)).endStatus, 'Left');
+
+    // No pass after the booked end, and no end push: the watchdog marks it Failed and closes the room.
+    const silent = await fixture.start();
+    const [watchdog] = await fixture.query(`SELECT "dueAtUtc" FROM jobs."Job" WHERE "idempotencyKey"=$1`, [`end_watchdog:${silent.sessionId}`]);
+    assert.equal(watchdog.dueAtUtc.getTime(), Date.parse(silent.endAtUtc) + 300_000);
+    await fixture.query(`UPDATE interviews."Interview" SET "endAtUtc"=now()-interval '6 minutes' WHERE "sessionId"=$1`, [silent.sessionId]);
+    const late = await fixture.candidate(silent, 'session', { action: 'join' });
+    assert.equal(late.status, 410);
+    assert.equal((await late.json()).data, null);
+    assert.equal(await status(silent.sessionId), 'In progress');
+    assert.equal(await fixture.rooms(silent.sessionId), 1);
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey"=$1`, [`end_watchdog:${silent.sessionId}`]);
+    await run('end_watchdog');
+    const failed = await fixture.session(silent.sessionId);
+    assert.equal(failed.status, 'Failed');
+    assert.ok(failed.endedAtUtc);
+    assert.equal(await fixture.rooms(silent.sessionId), 0);
+    assert.equal((await fixture.query(`SELECT 1 FROM jobs."Job" WHERE "idempotencyKey"=$1`, [`stitch_recording:${silent.sessionId}`])).length, 1);
+    // The transcript turned up after all (a slow retry): it is kept, and the interview is no longer Failed.
+    assert.equal((await fixture.push(silent.sessionId, silent.agentToken, fixture.body(silent.sessionId, { endStatus: 'Dropped', endedReason: 'candidate_dropped' }))).status, 200);
+    assert.equal(await status(silent.sessionId), 'Dropped');
+
+    // The watchdog leaves a reported interview alone.
+    const reported = await fixture.start();
+    assert.equal((await fixture.push(reported.sessionId, reported.agentToken, fixture.body(reported.sessionId))).status, 200);
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey"=$1`, [`end_watchdog:${reported.sessionId}`]);
+    await run('end_watchdog');
+    assert.equal(await status(reported.sessionId), 'Completed');
+
+    // Never joined before the invitation ran out: Missed. One that can still join is untouched.
+    const missed = await fixture.upload(), waiting = await fixture.upload();
+    await fixture.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval '1 minute' WHERE "candidateId"=$1`, [missed.candidateId]);
+    // The hourly job has already run in this hour, so queue the next one as the clock would.
+    await fixture.query(`INSERT INTO jobs."Job" (type, "idempotencyKey") VALUES ('no_show', 'no_show:next')`);
+    await run('no_show');
+    assert.equal(await status(missed.sessionId), 'Missed');
+    assert.equal(await status(waiting.sessionId), 'Not started');
+    assert.equal(await status(left.sessionId), 'Left');
+
+    // After the retention period the transcript is deleted; a younger one stays.
+    await fixture.query(`UPDATE interviews."InterviewResult" SET "endedAtUtc"=now()-interval '91 days', "startedAtUtc"=now()-interval '91 days',
+      "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [reported.sessionId]);
+    await fixture.query(`INSERT INTO jobs."Job" (type, "idempotencyKey") VALUES ('retention_sweep', 'retention_sweep:next')`);
+    await run('retention_sweep');
+    assert.equal(await fixture.result(reported.sessionId), undefined);
+    assert.ok(await fixture.result(left.sessionId));
+
+    // Closing answers: optional, repeatable, and only from the browser that took the interview.
+    const closing = (who: typeof left, body: Record<string, unknown>, cookie?: string) => fixture.candidate(who, 'closing', { sessionId: who.sessionId, ...body }, cookie);
+    const feedback = async () => (await fixture.query('SELECT rating, "deletionRequestedAtUtc" FROM candidates."ClosingFeedback" WHERE "sessionId"=$1', [left.sessionId]))[0];
+    assert.equal((await closing(left, { action: 'rate', rating: 4 }, reported.cookie)).status, 403);
+    assert.equal((await closing(left, { action: 'rate', rating: 6 })).status, 400);
+    assert.equal(await feedback(), undefined);
+    assert.equal((await closing(left, { action: 'rate', rating: 4 })).status, 200);
+    assert.equal((await closing(left, { action: 'delete' })).status, 200);
+    const asked = await feedback();
+    assert.equal(asked.rating, 4);
+    assert.ok(asked.deletionRequestedAtUtc);
+    assert.equal((await closing(left, { action: 'rate', rating: 2 })).status, 200);
+    assert.equal((await closing(left, { action: 'delete' })).status, 200);
+    assert.deepEqual(await feedback(), { rating: 2, deletionRequestedAtUtc: asked.deletionRequestedAtUtc });
+  } finally { await fixture.stop(); }
+});

@@ -60,7 +60,7 @@ function deviceError(name: string) {
   return "We could not use your microphone. Check it and your browser permissions, then try again.";
 }
 
-export function LiveRoom({ token, candidateName, contact }: { token: string; candidateName: string; contact: string }) {
+export function LiveRoom({ token, candidateName }: { token: string; candidateName: string }) {
   const room = useRef<Room | null>(null), media = useRef<MediaStream | null>(null);
   const attempt = useRef(0), sessionId = useRef("");
   const weakTimer = useRef<ReturnType<typeof setTimeout>>(undefined), fullVideo = useRef<MediaTrackConstraints | null>(null);
@@ -310,7 +310,8 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
   }, [phase, camera]);
 
   const offlineAlert = !online && <p role="alert" className="mb-4 flex items-center gap-2 text-destructive"><WifiOff className="size-4 shrink-0" aria-hidden="true" />You are offline. Reconnect to the internet. The interview clock keeps running.</p>;
-  const deletion = <p className="mt-3 text-muted-foreground">To delete your data, write to <a className="text-accent underline underline-offset-4" href={`mailto:${contact}?subject=Interview%20data%20deletion`}>{contact}</a>.</p>;
+  // The closing screen says what happens next and takes a deletion request.
+  const next = <Link className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/done`}>See what happens next and your data choices</Link>;
 
   const waiting = phase !== "live" && <main className="mx-auto max-w-[760px] px-6 py-12">
     {offlineAlert}
@@ -328,8 +329,8 @@ export function LiveRoom({ token, candidateName, contact }: { token: string; can
     </>}
     {phase === "dropped" && <><h1>You are disconnected</h1><p className="mb-4 text-muted-foreground">The interview clock keeps running. Rejoin to continue the same interview.</p><Button onClick={() => void join()}>Rejoin</Button></>}
     {phase === "elsewhere" && <><h1>This interview is open in another tab</h1><p className="mb-4 text-muted-foreground">Only one tab can be in the interview. Your camera and microphone are off here.</p><Button variant="secondary" onClick={() => void join()}>Use this tab</Button></>}
-    {phase === "left" && <><h1>You ended the interview</h1><p className="text-muted-foreground">Thank you. Your camera and microphone are off.</p>{deletion}</>}
-    {phase === "over" && <><h1>This interview has ended</h1><p className="text-muted-foreground">Thank you. Your camera and microphone are off.</p>{deletion}</>}
+    {phase === "left" && <><h1>You ended the interview</h1><p className="text-muted-foreground">Thank you. Your camera and microphone are off.</p>{next}</>}
+    {phase === "over" && <><h1>This interview has ended</h1><p className="text-muted-foreground">Thank you for your time. Your camera and microphone are off.</p>{next}</>}
   </main>;
 
   const reachable = !!agent && connection !== "reconnecting" && connection !== "lost";
