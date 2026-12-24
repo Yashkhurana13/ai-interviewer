@@ -55,12 +55,14 @@ test('a replaced connection, an unconfirmed upload and a failed join each keep o
     assert.equal(egresses.length, 1);
     // An earlier try started the egress of PA_0 and then failed to save it. Its report is repeated
     // after the candidate has reconnected: the egress that exists is saved, and nothing new starts.
+    // LiveKit lists a failed first try for the same file before it.
+    egresses.push({ egressId: 'EG_failed_try', roomName: `int-${who.sessionId}`, identity, filepath: key('seg-PA_0'), manifest: false, status: 'EGRESS_FAILED', bytes: 0 });
     egresses.push({ egressId: 'EG_unsaved', roomName: `int-${who.sessionId}`, identity, filepath: key('seg-PA_0'), manifest: false, status: 'EGRESS_ACTIVE', bytes: 0 });
     present.set(identity, 'PA_2');
     assert.equal((await joined('PA_0')).status, 200);
-    assert.equal(egresses.length, 2);
+    assert.equal(egresses.length, 3);
     assert.deepEqual((await segments()).map(item => item.egressId).sort(), ['EG_unsaved', egresses[0].egressId].sort());
-    egresses.pop();
+    egresses.splice(1);
 
     // Three more connections, so four egresses. LiveKit calls the first one failed although its file
     // was uploaded, has forgotten the second (file uploaded too), the third failed with no file, and the
@@ -73,6 +75,9 @@ test('a replaced connection, an unconfirmed upload and a failed join each keep o
     // The forgotten one was asked for five minutes before its file arrived.
     await query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=now()-interval '5 minutes' WHERE "egressId"=$1`, [forgotten.egressId]);
     await put(key('seg-PA_2')); await put(key('seg-PA_4')); await put(key('seg-PA_6'));
+    // Storage reports the second of the upload, which is earlier than half a second into it.
+    const second = (await f.storage.client.send(new HeadObjectCommand({ Bucket: 'resumes', Key: key('seg-PA_6') }))).LastModified!;
+    await query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=$2 WHERE "objectKey"=$1`, [key('seg-PA_6'), new Date(second.getTime() + 500)]);
     assert.equal((await session('leave')).status, 200);
 
     await query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type='stitch_recording' AND "jobStatus"='pending'`);

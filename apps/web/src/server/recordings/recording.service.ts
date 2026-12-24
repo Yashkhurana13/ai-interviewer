@@ -52,7 +52,9 @@ export async function handleRoomEvent(event: RoomEvent) {
     if (!event.connectionId || !connectionId.test(event.connectionId)) return;
     const objectKey = `${folder(room.sessionId)}seg-${event.connectionId}.mp4`;
     // If an earlier try started this connection's egress and then failed to save it, use that one.
-    const started = (await listRoomRecordings(room.roomName)).find(item => item.objectKey === objectKey);
+    // A try that failed can be listed before the one that replaced it, so a working one is looked for first.
+    const mine = (await listRoomRecordings(room.roomName)).filter(item => item.objectKey === objectKey);
+    const started = mine.find(item => item.state !== "failed") ?? mine[0];
     if (started && started.state !== "failed") return saveSegment(tx, room, started);
     // A late or repeated report can be about a connection that has since been replaced. Egress records
     // by identity, so starting it now would record the newer connection a second time.
