@@ -1,0 +1,37 @@
+# Provider check: dev profile
+
+Status: **not measured yet.** The check needs the three dev-profile keys and
+consenting volunteers' test speech. The owner has put both after the interview
+flow is complete. Nothing below is a measurement.
+
+## What is ready
+
+- `scripts/voice-check.py` runs the check and rewrites this file with the
+  numbers. Its header says how to run it and what the test speech must be.
+- The first candidates it will measure are in `config/providers.dev.toml`:
+  Deepgram `nova-3` (`en-IN`) for speech to text, Gemini `gemini-3.1-flash-lite`
+  for every live model role, and Google `en-IN-Wavenet-D` for the voice.
+- The prices in that file are list prices read on 2026-12-08
+  (`docs/research/2026-12-08-provider-costs-per-interview.md`).
+
+## What the check reports
+
+| Measure | How |
+|---|---|
+| Indian-English transcription | Word error rate of the real transcriber against the words that were read |
+| Reply start | End-of-turn wait, plus the talker model's time, plus the voice's time to first sound |
+| Echo | Whether the transcriber hears words when a listening clip plays into it at `BACKCHANNEL_VOLUME` |
+| Cost | Measured speech seconds, model tokens and spoken characters at list price |
+
+## Still open until it runs
+
+- The models and the voice are candidates, not choices. The decision record
+  for the demo providers is written after the numbers exist.
+- The listening clips and acknowledgement clips are placeholders. They are
+  re-recorded in the chosen voice after the check.
+- Whether `gemini-3.1-flash-lite` answers the one-word judge within its 8-token
+  limit and 800 ms timeout is unknown. If it cannot, the judge falls back to
+  "no cross-question", which is safe but loses cross-questions.
+- The consent notice still says provider regions need confirmation.
+- Echo through a real loudspeaker and microphone, and a full 15-minute call,
+  belong to the real volunteer interview.

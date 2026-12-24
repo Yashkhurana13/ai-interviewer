@@ -1,3 +1,39 @@
 [planner]
 provider = "gemini"
 model = "gemini-3.1-flash-lite"
+
+# Live interview roles. First candidates only: the recorded provider check
+# (scripts/voice-check.py) confirms or replaces each model and the voice.
+# Prices are list prices read on 2026-12-08 (docs/research); the dev profile
+# runs inside free tiers and credit, so they measure cost rather than bill it.
+[stt]
+provider = "deepgram"
+model = "nova-3"
+language = "en-IN"
+usd_per_minute = 0.0048
+
+[tts]
+provider = "google"
+voice = "en-IN-Wavenet-D"
+language = "en-IN"
+usd_per_million_characters = 4.0
+
+[llm.talker]
+model = "gemini-3.1-flash-lite"
+usd_per_million_input = 0.25
+usd_per_million_output = 1.5
+
+[llm.judge]
+model = "gemini-3.1-flash-lite"
+usd_per_million_input = 0.25
+usd_per_million_output = 1.5
+
+[llm.frontier]
+model = "gemini-3.1-flash-lite"
+usd_per_million_input = 0.25
+usd_per_million_output = 1.5
+
+[llm.summariser]
+model = "gemini-3.1-flash-lite"
+usd_per_million_input = 0.25
+usd_per_million_output = 1.5
