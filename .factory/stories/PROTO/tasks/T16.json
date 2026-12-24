@@ -110,7 +110,15 @@
   ],
   "land": {
     "rounds": 1,
-    "stop": null
+    "stop": {
+      "at": "2026-12-24T14:40:53.938110+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "apps/web/src/app/i/[token]/done/page.tsx",
+      "reason": "Owner delegated this call: one more round. The fix is small: closing access obeys invitation expiry again and the cookie keeps its old lifetime; after expiry the page shows only the owner contact.",
+      "wait_id": "f5a51683-ccac-4695-8ce1-bd14969146b5",
+      "worker_round": 2
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -125,8 +133,8 @@
     "last_finding_number": 8,
     "status": "clean"
   },
-  "round": 3,
-  "status": "waiting for checks",
+  "round": 4,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-24T10:42:55.442914+00:00",
@@ -170,6 +178,11 @@
     {
       "at": "2026-12-24T15:16:45.129184+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-24T15:42:16.328312+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -182,12 +195,10 @@
     "worker_round": 2
   },
   "stuck": {
-    "close": "b25a7443-4cb4-4037-8e67-8d3556e0494d",
-    "head": "efa22893a25f11bcc0c1b0251fb8f21c2fba6213",
-    "keys": {
-      "the open P0 not done: consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan. in apps/web/src/app/i/[token]/done/page.tsx": 1
-    },
-    "round": 2
+    "close": "613aa767-e202-4d1d-89b9-d4ffb62bae26",
+    "head": "a5280d465b6c06149b06f3db40df78368d60988d",
+    "keys": {},
+    "round": 3
   },
   "touch_ids": [
     "8bb76f625b01aeacdcd820da"
