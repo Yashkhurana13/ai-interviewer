@@ -1,0 +1,20 @@
+# LiveKit Egress writes one recording file per candidate connection (decision 0012).
+# Local use only: these are the throwaway values of docker-compose.yml.
+# On the server, give Egress its own copy of this file with the real keys (for example through
+# EGRESS_CONFIG_BODY). Never commit those values.
+api_key: local-livekit
+api_secret: local-only-change-me-use-32-characters
+ws_url: ws://127.0.0.1:7880
+# LiveKit and Egress find each other through Redis. It holds no interview data.
+redis:
+  address: 127.0.0.1:6379
+# The web app sends only a file path. The storage keys stay here, so they never travel in a request.
+# The bucket is private: no public policy, and the app reads files through short-lived signed links.
+storage:
+  s3:
+    access_key: local-resume
+    secret: local-only-change-me
+    region: us-east-1
+    endpoint: http://127.0.0.1:9000
+    bucket: resumes
+    force_path_style: true

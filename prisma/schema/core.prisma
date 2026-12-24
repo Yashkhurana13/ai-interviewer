@@ -12,6 +12,8 @@ model Organisation {
   deletedBy           Account? @relation("OrganisationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
   interviewPlans InterviewPlan[]
   interviewRecords Interview[]
+  recordingSegments RecordingSegment[]
+  recordings Recording[]
   candidateRecords Candidate[]
   invitationRecords Invitation[]
   interviewSessionRecords InterviewSession[]

@@ -1,0 +1,47 @@
+// One file per candidate connection, written by LiveKit Egress to private storage.
+model RecordingSegment {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  // The candidates module owns the session, so there is no foreign key to it.
+  sessionId String @db.Uuid
+  egressId String @unique(map: "RecordingSegment_egressId_key")
+  // Private storage key. It holds only the session id and a counter.
+  objectKey String
+  startedAtUtc DateTime? @db.Timestamptz(3)
+  endedAtUtc DateTime? @db.Timestamptz(3)
+  sizeBytes BigInt?
+  segmentStatus String @default("recording")
+  @@index([organisationId], map: "idx_RecordingSegment_organisationId_fk")
+  @@index([sessionId], map: "idx_RecordingSegment_sessionId_fk")
+  @@schema("recordings")
+}
+
+// The joined file for one interview. With recordingStatus segments_only the segments are played in order.
+model Recording {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  sessionId String @db.Uuid
+  objectKey String?
+  durationSeconds Int
+  // Silences between connections: where each falls in the joined file and how long it was. Never queried.
+  gaps Json @db.JsonB
+  recordingStatus String
+  @@unique([organisationId, sessionId], map: "Recording_session_key")
+  @@index([organisationId], map: "idx_Recording_organisationId_fk")
+  @@index([sessionId], map: "idx_Recording_sessionId_fk")
+  @@schema("recordings")
+}
+
+// LiveKit can send a webhook twice. A stored event id makes the second one do nothing.
+model LivekitEvent {
+  id String @id
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  @@index([createdAtUtc], map: "idx_LivekitEvent_createdAtUtc")
+  @@schema("recordings")
+}

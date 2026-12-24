@@ -88,3 +88,14 @@ export async function perform(receipt: Receipt, type: string,
     await tx.job.update({ where: { id: receipt.id }, data: { jobStatus: 'completed', lastError: null } });
   }, { timeout: 55_000 });
 }
+
+// For a handler that works outside the web service (joining recording files on the runner's disk):
+// checks the claim, gives it the time that work needs and returns the payload without completing the job.
+export async function holdClaim(receipt: Receipt, type: string, seconds: number) {
+  const rows = await database().$queryRaw<{ payload: unknown }[]>`UPDATE jobs."Job"
+    SET "claimExpiresAtUtc"=now() + ${seconds} * interval '1 second'
+    WHERE id=${receipt.id}::uuid AND "claimToken"=${receipt.claimToken}::uuid AND type=${type}
+    AND "jobStatus"='claimed' AND "claimExpiresAtUtc">now() RETURNING payload`;
+  if (!rows[0]) throw new AccessError('ACCESS_DENIED', 'This job claim has expired. Poll for work again.', 409);
+  return rows[0].payload;
+}

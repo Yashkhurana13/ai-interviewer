@@ -22,7 +22,8 @@ export async function livekitServer() {
   const name = `proto-livekit-${randomUUID()}`, key = `test-${randomUUID()}`, secret = randomUUID() + randomUUID();
   const signal = await freePort(), tcp = await freePort(), udp = await freeUdpPort();
   execFileSync('docker', ['run', '--detach', '--rm', '--name', name,
-    '-e', `LIVEKIT_KEYS=${key}: ${secret}`, '-e', `LIVEKIT_CONFIG=${readFileSync('ops/livekit.yaml', 'utf8')}`,
+    // ops/livekit.yaml names a webhook address, and LiveKit will not start without the key that signs for it.
+    '-e', `LIVEKIT_KEYS=${key}: ${secret}`, '-e', `LIVEKIT_WEBHOOK_API_KEY=${key}`, '-e', `LIVEKIT_CONFIG=${readFileSync('ops/livekit.yaml', 'utf8')}`,
     '-p', `127.0.0.1:${signal}:7880`, '-p', `127.0.0.1:${tcp}:${tcp}`, '-p', `127.0.0.1:${udp}:${udp}/udp`,
     'livekit/livekit-server:v1.14.1', '--node-ip', '127.0.0.1', '--rtc.tcp_port', String(tcp), '--udp-port', String(udp)], { stdio: 'pipe' });
   const dispose = () => { execFileSync('docker', ['stop', name], { stdio: 'pipe' }); };
