@@ -5,7 +5,7 @@
   "done_when": "A review no longer finds: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
   "fix_kind": "mechanical",
   "fix_kind_explicit": true,
-  "human_touches": 1,
+  "human_touches": 2,
   "kind": "fix",
   "known": [
     {
@@ -89,7 +89,7 @@
   },
   "round": 2,
   "stacked_on": "PROTO/T12",
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-23T23:35:42.902704+00:00",
@@ -129,12 +129,23 @@
       "at": "2026-12-24T07:08:02.932257+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-24T07:08:22.430371+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-24T07:08:02.932257+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "apps/web/src/server/recordings/recording.service.ts",
-    "wait_id": "a38f5bf0-86e1-41e5-81c4-35cfaa93b614"
+    "reason": "Owner delegated this call: one more round. Both findings are one-line repairs.",
+    "wait_id": "a38f5bf0-86e1-41e5-81c4-35cfaa93b614",
+    "worker_round": 2
   },
   "stuck": {
     "close": "c6ee0396-cc97-454d-9a06-5899060ca154",
@@ -143,10 +154,11 @@
     "round": 1
   },
   "touch_ids": [
-    "00fe3e7c67eeca1007ae5acc"
+    "00fe3e7c67eeca1007ae5acc",
+    "abbc26788de31a6c40b39a94"
   ],
   "touch_tracking": true,
-  "touches": 1,
+  "touches": 2,
   "why": "Review findings split from PROTO/T12: Preserve uploaded segments when LiveKit cannot confirm completion (apps/web/src/server/recordings/recording.service.ts:78); A retried join webhook can record the replacement connection twice (apps/web/src/server/recordings/recording.service.ts:56); Keep fallback segments through the interview's retention deadline (apps/web/src/server/recordings/recording.service.ts:108)",
   "worker": "claude"
 }
