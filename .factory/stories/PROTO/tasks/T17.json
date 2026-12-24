@@ -2,12 +2,197 @@
   "accounting_since": "2026-12-24T19:55:55.734566+00:00",
   "branch": "task/PROTO-T17",
   "human_touches": 0,
+  "known": [
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 5,
+      "harm": 3,
+      "line": 56,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 96,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Expire scorecard quotes with their source transcript",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 54,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keep legitimate descriptions of AI prompts from failing the entire scorecard",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/scoring/scoring.service.ts",
+      "file": "apps/web/src/server/scoring/scoring.service.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 32,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Module tables: scoring reads InterviewResult directly",
+      "work": 2
+    },
+    {
+      "area": "tests/scoring/scorecard.test.ts",
+      "file": "tests/scoring/scorecard.test.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 69,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: an ended interview becomes one validated scorecard, partial when it did not complete",
+      "work": 2
+    },
+    {
+      "area": "tests/scoring/recommendation.test.ts",
+      "file": "tests/scoring/recommendation.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 25,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: the recommendation follows the weighted score at each boundary",
+      "work": 1
+    },
+    {
+      "area": "tests/scoring/scorecard.test.ts",
+      "file": "tests/scoring/scorecard.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 44,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    }
+  ],
   "land": {
     "rounds": 0,
     "stop": null
   },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "34245fd4c377b4748a4b3de532d0bd2f071f89314208e1e17581af71fc06834c",
+    "changed": "12eaa45fc388c786488586b65033d34f71db5ba590cdc9937e36b1091fdd5188",
+    "commit": "858d37b54ea48ae1d943fff38b3028ae2c4184e4",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 2, Harm 3\nRaise: Not done. Item 5 requires that \u201cevery interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered.\u201d The scoring request never uses the saved topic results or maps asked topics to rubric competencies. Validation accepts any mix of scored and unscored competencies for a partial call as long as at least one has a valid quote. An early departure can therefore get scores for unasked topics or lose scores for topics it covered. Both errors change the weighted result. Derive the reached set from the saved topic results and the session's pinned plan, then enforce it before saving.\nCase: normal use - a candidate leaves after the technical section and the scorer assigns a projects score using a real quote from the technical section.",
+        "file": "apps/web/src/server/scoring/scoring.service.ts",
+        "gain": 5,
+        "harm": 3,
+        "line": 56,
+        "priority": "P1",
+        "title": "Not done: Every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 4\nRaise: Security. The sweep passes the same cutoff to transcript and scorecard cleanup, but this predicate ages the scorecard from when the background job wrote it. A delayed scorecard can survive the sweep that removes its transcript and retain verbatim candidate answers beyond the transcript's retention period. The test at tests/scoring/scorecard.test.ts:137 backdates only the scorecard, so it cannot catch the mismatch. Use the transcript's expiration for the scorecard as well.\nCase: normal use - a queued scoring job completes after a provider outage and its scorecard is still too young when the source transcript expires.",
+        "file": "apps/web/src/server/scoring/scoring.service.ts",
+        "gain": 4,
+        "harm": 4,
+        "line": 96,
+        "priority": "P1",
+        "title": "Expire scorecard quotes with their source transcript",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The classifier prompt at line 17 asks for a positive result whenever a candidate line contains instructions aimed at an AI. A candidate describing their work can quote a prompt they gave another model and satisfy that rule. The positive result permanently stores `scoring_failed` for the whole interview before evaluating any answers. Narrow the classification to instructions directed at this scoring workflow.\nCase: normal use - an AI engineering candidate quotes the prompt they used to make a model return structured output.",
+        "file": "apps/web/src/server/scoring/scoring.service.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 54,
+        "priority": "P1",
+        "title": "Keep legitimate descriptions of AI prompts from failing the entire scorecard",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 2 (floor: module tables)\nRaise: Gate. The scoring service queries `InterviewResult` through Prisma even though the interviews module owns that table. This bypasses the required public service boundary for reading the transcript and topic results. Read the scoped result through the interviews service, as scoring already does for session and rubric data through their owning services.\nCase: normal use - every scoring job reads the saved interview result.",
+        "file": "apps/web/src/server/scoring/scoring.service.ts",
+        "gain": 4,
+        "harm": 2,
+        "line": 32,
+        "priority": "P1",
+        "title": "Module tables: scoring reads InterviewResult directly",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Test. The partial fixture changes the end status and makes the fake model return `null` for one competency. It never establishes which topics were asked, so the test passes when production ignores topic coverage. The injection case at line 107 sends the ordinary transcript and forces the fake classifier's verdict. The outage case at line 116 returns malformed JSON immediately, leaving the required provider-timeout behavior untested. Exercise actual topic mappings, an instruction in the pushed transcript and a provider request that times out.\nCase: normal use - the scoring suite passes even though an unreached competency can affect a partial score.",
+        "file": "tests/scoring/scorecard.test.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 69,
+        "priority": "P1",
+        "title": "Test: an ended interview becomes one validated scorecard, partial when it did not complete",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Test. The nearest case below 3.0 is 2.85 and the nearest below 4.0 is 3.85. A regression that rounds the value used for the recommendation to one decimal place while preserving the raw returned score passes all these assertions. Add the required 2.99 case and a value just below 4.0 that would round up.\nCase: normal use - a completed interview just below a cutoff receives a stronger recommendation after premature rounding.",
+        "file": "tests/scoring/recommendation.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 25,
+        "priority": "P1",
+        "title": "Test: the recommendation follows the weighted score at each boundary",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate. The only proof listed for item 2 reads a persisted scorecard from Postgres. It would still pass if recruiter access were unrestricted or expired invitations were accepted. The entry also omits the closest-test choice. Name the existing endpoint proofs for owner-only access and expired invitations if they exist, and keep this integration test as the persistence proof.\nCase: normal use - reviewing the covered item using its sole listed proof.",
+        "file": "tests/scoring/scorecard.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 44,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      }
+    ],
+    "id": "7de34d7f-1f5f-4203-bdd2-456c6351a28b",
+    "last_finding_number": 7,
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-24T19:55:55.730712+00:00",
@@ -17,6 +202,10 @@
       "at": "2026-12-24T19:56:19.716563+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T20:10:13.804214+00:00",
+      "step": "review"
     }
   ],
   "stuck": {

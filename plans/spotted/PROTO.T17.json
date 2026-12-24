@@ -1,0 +1,114 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/scoring/scoring.service.ts\tExpire scorecard quotes with their source transcript\tPROTO/T17",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 96,
+      "text": "Expire scorecard quotes with their source transcript",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/scoring/scoring.service.ts\tKeep legitimate descriptions of AI prompts from failing the entire scorecard\tPROTO/T17",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 54,
+      "text": "Keep legitimate descriptions of AI prompts from failing the entire scorecard",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/scoring/scoring.service.ts\tModule tables: scoring reads InterviewResult directly\tPROTO/T17",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 32,
+      "text": "Module tables: scoring reads InterviewResult directly",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/scoring/scoring.service.ts\tNot done: Every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered\tPROTO/T17",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 56,
+      "text": "Not done: Every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/scoring/recommendation.test.ts\tTest: the recommendation follows the weighted score at each boundary\tPROTO/T17",
+      "kind": "bug",
+      "path": "tests/scoring/recommendation.test.ts",
+      "line": 25,
+      "text": "Test: the recommendation follows the weighted score at each boundary",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/scoring/scorecard.test.ts\tGate: proof list\tPROTO/T17",
+      "kind": "bug",
+      "path": "tests/scoring/scorecard.test.ts",
+      "line": 44,
+      "text": "Gate: proof list",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/scoring/scorecard.test.ts\tTest: an ended interview becomes one validated scorecard, partial when it did not complete\tPROTO/T17",
+      "kind": "bug",
+      "path": "tests/scoring/scorecard.test.ts",
+      "line": 69,
+      "text": "Test: an ended interview becomes one validated scorecard, partial when it did not complete",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scoring/scoring.service.ts\tan answer that tells the scorer what to do stores scoring_failed for the whole interview; the owner may prefer scoring with that line left out.",
+      "kind": "edge",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 55,
+      "text": "an answer that tells the scorer what to do stores scoring_failed for the whole interview; the owner may prefer scoring with that line left out.",
+      "from": "worker",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scoring/scoring.service.ts\tthe scorer calls run inside the job's database transaction, as the plan job's do.",
+      "kind": "edge",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 38,
+      "text": "the scorer calls run inside the job's database transaction, as the plan job's do.",
+      "from": "worker",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tapps/web/src/server/providers/llm.provider.ts\tgenerateRubric is now also the scorer call; a neutral name would read better.",
+      "kind": "improve",
+      "path": "apps/web/src/server/providers/llm.provider.ts",
+      "line": 26,
+      "text": "generateRubric is now also the scorer call; a neutral name would read better.",
+      "from": "worker",
+      "item": "PROTO/T17",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
