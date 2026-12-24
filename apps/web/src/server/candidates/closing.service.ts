@@ -2,13 +2,13 @@ import type { z } from "zod";
 import { database } from "@/server/core/database";
 import { retentionDays } from "@/server/jobs/config";
 import type { closingInput } from "./candidate.contract";
-import { requireClosingAccess } from "./candidate-access.service";
+import { requireCandidateAccess } from "./candidate-access.service";
 
 // What the closing screen shows. `bookedEnd` is the interview's fixed end time, if it started:
 // once that has passed the interview is over for the candidate, whether or not the interviewer has reported.
 export async function readClosing(token: string, browserSecret: string | undefined,
     bookedEnd: (organisationId: string, sessionId: string) => Promise<Date | null>) {
-  const { invite, session } = await requireClosingAccess(token, browserSecret);
+  const { invite, session } = await requireCandidateAccess(token, browserSecret);
   const { organisationId, id: sessionId } = session;
   const feedback = await database().closingFeedback.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
   const booked = await bookedEnd(organisationId, sessionId), started = session.startedAtUtc;
@@ -24,7 +24,7 @@ export async function readClosing(token: string, browserSecret: string | undefin
 
 // Both answers are optional and can be sent again. A deletion request keeps its first time.
 export async function saveClosing(input: z.infer<typeof closingInput>, browserSecret: string | undefined) {
-  const { session } = await requireClosingAccess(input.token, browserSecret, input.sessionId);
+  const { session } = await requireCandidateAccess(input.token, browserSecret, input.sessionId);
   const { organisationId, id: sessionId } = session, where = { organisationId_sessionId: { organisationId, sessionId } };
   if (input.action === "rate") await database().closingFeedback.upsert({ where, create: { organisationId, sessionId, rating: input.rating }, update: { rating: input.rating } });
   else {

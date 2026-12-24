@@ -23,7 +23,7 @@ export default async function ClosingPage({ params }: { params: Promise<{ token:
       <p className="text-muted-foreground">Check your connection and reload this page to try again.</p>
       <a className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/done`}>Reload this page</a></main>;
     return <main className="mx-auto max-w-[760px] px-6 py-12"><h1>This page is unavailable</h1>
-      <p className="text-muted-foreground">Open it in the browser you used for the interview. To ask about your data or have it deleted, write to {write}.</p></main>;
+      <p className="text-muted-foreground">Your invite link has expired, or this is not the browser you used for the interview. To ask about your data or have it deleted, write to {write}.</p></main>;
   }
   if (!closing.ended) return <main className="mx-auto max-w-[760px] px-6 py-12"><h1>Your interview has not ended</h1>
     <a className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/room`}>Go back to the interview</a></main>;

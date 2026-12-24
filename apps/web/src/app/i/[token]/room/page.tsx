@@ -33,5 +33,5 @@ export default async function InterviewRoomPage({ params }: { params: Promise<{ 
     <a className={link} href={`/i/${token}/done`}>See what happens next and your data choices</a>
   </Notice>;
   if (!session.resumeObjectKey) return <Notice title="Upload your resume first"><p>Your resume helps us plan the interview questions.</p><a className={link} href={`/i/${token}/resume`}>Upload resume</a></Notice>;
-  return <LiveRoom token={token} candidateName={access.invite.candidate.name} />;
+  return <LiveRoom token={token} candidateName={access.invite.candidate.name} contact={contact} />;
 }

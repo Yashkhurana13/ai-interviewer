@@ -100,15 +100,17 @@ test('each way an interview can end stores its one end status', async () => {
     assert.equal((await closing(left, { action: 'delete' })).status, 200);
     assert.deepEqual(await feedback(), { rating: 2, deletionRequestedAtUtc: asked.deletionRequestedAtUtc });
 
-    // After the invitation has run out the closing screen still works in that browser, and any
-    // other browser is still told where to write about its data, with nothing of the interview.
+    // After the invitation has run out the link opens nothing, in any browser: no answers are taken,
+    // and the page only says where to write about the data.
     await fixture.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval '1 day' WHERE "candidateId"=$1`, [left.candidateId]);
     assert.equal((await fixture.candidate(left, 'session', { action: 'join' })).status, 403);
-    assert.equal((await closing(left, { action: 'rate', rating: 5 })).status, 200);
-    assert.match(await page(left), /We have your deletion request/);
-    const stranger = await page({ token: left.token });
-    assert.match(stranger, /This page is unavailable/);
-    assert.match(stranger, new RegExp(`mailto:${fixture.env.OWNER_EMAIL}`));
-    assert.doesNotMatch(stranger, /Meera|deletion request/);
+    assert.equal((await closing(left, { action: 'rate', rating: 5 })).status, 403);
+    assert.equal((await feedback()).rating, 2);
+    for (const who of [left, { token: left.token }]) {
+      const expired = await page(who);
+      assert.match(expired, /This page is unavailable/);
+      assert.match(expired, new RegExp(`mailto:${fixture.env.OWNER_EMAIL}`));
+      assert.doesNotMatch(expired, /Meera|deletion request/);
+    }
   } finally { await fixture.stop(); }
 });

@@ -60,7 +60,7 @@ function deviceError(name: string) {
   return "We could not use your microphone. Check it and your browser permissions, then try again.";
 }
 
-export function LiveRoom({ token, candidateName }: { token: string; candidateName: string }) {
+export function LiveRoom({ token, candidateName, contact }: { token: string; candidateName: string; contact: string }) {
   const room = useRef<Room | null>(null), media = useRef<MediaStream | null>(null);
   const attempt = useRef(0), sessionId = useRef("");
   const weakTimer = useRef<ReturnType<typeof setTimeout>>(undefined), fullVideo = useRef<MediaTrackConstraints | null>(null);
@@ -311,7 +311,8 @@ export function LiveRoom({ token, candidateName }: { token: string; candidateNam
 
   const offlineAlert = !online && <p role="alert" className="mb-4 flex items-center gap-2 text-destructive"><WifiOff className="size-4 shrink-0" aria-hidden="true" />You are offline. Reconnect to the internet. The interview clock keeps running.</p>;
   // The closing screen says what happens next and takes a deletion request.
-  const next = <Link className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/done`}>See what happens next and your data choices</Link>;
+  const next = <><Link className="mt-4 inline-block text-accent underline underline-offset-4" href={`/i/${token}/done`}>See what happens next and your data choices</Link>
+    <p className="mt-3 text-muted-foreground">To ask about your data or have it deleted, write to <a className="underline underline-offset-4" href={`mailto:${contact}?subject=Interview%20data`}>{contact}</a>.</p></>;
 
   const waiting = phase !== "live" && <main className="mx-auto max-w-[760px] px-6 py-12">
     {offlineAlert}

@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { configuration } from "@/server/core/config";
 import { AccessError, apiError } from "@/server/core/errors";
-import { retentionDays } from "@/server/jobs/config";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { interviewInput } from "@/server/interviews/interview.contract";
 import { joinInterview, leaveInterview } from "@/server/interviews/interview.service";
@@ -17,10 +16,9 @@ export async function POST(request: Request) {
     const reply = (result: unknown) => Response.json({ success: true, data: result, error: null }, { headers: { "Cache-Control": "no-store" } });
     if (data.action === "leave") return reply(await leaveInterview(data.token, secret, data.sessionId));
     const { accessUntil, ...pass } = await joinInterview(data.token, secret);
-    // The browser keeps its access so a dropped candidate can come back, and afterwards for as long as
-    // the interview's data is kept, so the closing screen and its deletion request stay reachable.
+    // The browser keeps its access as long as the server does, so a dropped candidate can come back.
     if (secret) jar.set(admissionCookie(data.token.split(".")[0]), secret, { httpOnly: true, sameSite: "lax", path: "/",
-      secure: new URL(configuration().AUTH_URL).protocol === "https:", expires: new Date(new Date(accessUntil).getTime() + retentionDays() * 86_400_000) });
+      secure: new URL(configuration().AUTH_URL).protocol === "https:", expires: accessUntil });
     return reply(pass);
   } catch (error) { return apiError(error); }
 }
