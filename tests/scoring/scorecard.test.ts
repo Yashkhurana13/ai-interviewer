@@ -27,7 +27,7 @@ const transcript = [
 const summary = { covered: [], claims: [], weakAnswers: [], openThreads: [] };
 const topics = (go: string, reliability: string) => [{ id: 'Go', status: go, crossUsed: 0, summary }, { id: 'Reliability', status: reliability, crossUsed: 0, summary }];
 const names = rubric.competencies.map(item => item.name);
-const scored = (scores: (number | null)[], evidence = [{ seq: 2, quote: 'idempotent retries' }]) => ({ competencies: names.map((name, index) =>
+const scored = (scores: (number | null)[], evidence = [{ seq: 2, quote: 'idempotent retries' }]) => ({ summary: 'Clear on retries and measurement.', competencies: names.map((name, index) =>
   ({ name, score: scores[index], reason: scores[index] === null ? 'Not reached.' : 'Concrete example.', evidence: scores[index] === null ? [] : evidence })) });
 
 test('an ended interview becomes one validated scorecard, partial when it did not complete', async () => {
@@ -50,6 +50,7 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     const saved = await card(complete.sessionId);
     assert.deepEqual([saved.scoreStatus, saved.partial, saved.overallScore, saved.recommendation, saved.failureReason], ['scored', false, 4, 'Strong yes', null]);
     assert.deepEqual(saved.areaScores, { technical: 4, projects: 4, communication: 4 });
+    assert.equal(saved.summary, 'Clear on retries and measurement.');
     assert.deepEqual(saved.competencyScores.map((item: { name: string; area: string; weight: number; score: number }) => [item.name, item.area, item.weight, item.score]),
       rubric.competencies.map(item => [item.name, item.area, item.weight, 4]));
     assert.deepEqual(saved.competencyScores[0].evidence, [
@@ -95,8 +96,8 @@ test('an ended interview becomes one validated scorecard, partial when it did no
       ['a score of 3.5', scored([3.5, 4, 4])],
       ['a score with no evidence', scored([4, 4, 4], [])],
       ['an unscored competency in a completed call', scored([4, 4, null])],
-      ['a competency left out', { competencies: scored([4, 4, 4]).competencies.slice(1) }],
-      ['a competency scored twice', { competencies: [...scored([4, 4, 4]).competencies.slice(0, 2), scored([4, 4, 4]).competencies[0]] }],
+      ['a competency left out', { ...scored([4, 4, 4]), competencies: scored([4, 4, 4]).competencies.slice(1) }],
+      ['a competency scored twice', { ...scored([4, 4, 4]), competencies: [...scored([4, 4, 4]).competencies.slice(0, 2), scored([4, 4, 4]).competencies[0]] }],
       ['an extra field', { ...scored([4, 4, 4]), recommendation: 'Strong yes' }],
       // A real answer, but on a topic the interview never reached.
       ['a quote from a topic that was skipped', scored([5, 5, 5], [{ seq: 7, quote: 'error budgets' }]), early],

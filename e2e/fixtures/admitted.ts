@@ -3,15 +3,20 @@ import { expect } from '@playwright/test';
 import { resumePdf } from './resume-data';
 
 // A candidate who has consented and uploaded a resume, for a role with an approved plan.
-export async function admittedCandidate(owner: BrowserContext, candidate: BrowserContext, baseURL: string) {
+export async function admittedCandidate(owner: BrowserContext, candidate: BrowserContext, baseURL: string, again?: { role: string; candidateId: string }) {
   const api = baseURL + '/api/v1/roles', headers = { Origin: baseURL };
-  const created = await owner.request.post(api, { headers, data: { title: 'Backend Engineer', seniority: 'SDE 2', durationSeconds: 900, jobDescription: 'Build reliable services.' } });
-  expect(created.status()).toBe(201);
-  const role = (await created.json()).data.id;
-  for (const [suffix, data] of [['/plans', {}], ['/plans/approve', { action: 'approve', version: 1 }]] as const) {
-    expect((await owner.request.post(`${api}/${role}${suffix}`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
+  let role = again?.role;
+  if (!role) {
+    const created = await owner.request.post(api, { headers, data: { title: 'Backend Engineer', seniority: 'SDE 2', durationSeconds: 900, jobDescription: 'Build reliable services.' } });
+    expect(created.status()).toBe(201);
+    role = (await created.json()).data.id as string;
+    for (const [suffix, data] of [['/plans', {}], ['/plans/approve', { action: 'approve', version: 1 }]] as const) {
+      expect((await owner.request.post(`${api}/${role}${suffix}`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
+    }
   }
-  const invited = await owner.request.post(`${api}/${role}/candidates`, { headers, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+  // A new link for the same person starts their next attempt.
+  const invited = again ? await owner.request.post(`${api}/${role}/candidates/${again.candidateId}/invitations`, { headers, data: {} })
+    : await owner.request.post(`${api}/${role}/candidates`, { headers, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
   expect(invited.status()).toBe(201);
   const { url, candidateId } = (await invited.json()).data;
   const token = new URL(url).pathname.split('/').at(-1)!;
@@ -21,7 +26,7 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
     data: { action: 'accept', token, sessionId, version: disclosure.version, recording: true, processing: true } })).ok()).toBe(true);
   expect((await candidate.request.post(`${baseURL}/api/v1/candidate/resume?token=${token}`,
     { headers: { ...headers, 'Content-Type': 'application/pdf' }, data: resumePdf() })).ok()).toBe(true);
-  return { url: url as string, candidateId: candidateId as string, sessionId: sessionId as string, room: `int-${sessionId}` };
+  return { role, token, url: url as string, candidateId: candidateId as string, sessionId: sessionId as string, room: `int-${sessionId}` };
 }
 
 // The dev server can send a hot reload at any moment, which redraws the server page under the room.

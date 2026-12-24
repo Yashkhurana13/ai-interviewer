@@ -9,5 +9,5 @@ const topic = z.object({ id: z.string(), status: z.enum(["done", "skipped", "par
 // which topics were reached. Null when there is none, or it has been deleted.
 export async function readInterviewResult(organisationId: string, sessionId: string, tx: Prisma.TransactionClient) {
   const saved = await tx.interviewResult.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
-  return saved && { endStatus: saved.endStatus, transcript: z.array(line).parse(saved.transcript), topics: z.array(topic).parse(saved.topics) };
+  return saved && { endStatus: saved.endStatus, startedAtUtc: saved.startedAtUtc, endedAtUtc: saved.endedAtUtc, transcript: z.array(line).parse(saved.transcript), topics: z.array(topic).parse(saved.topics) };
 }

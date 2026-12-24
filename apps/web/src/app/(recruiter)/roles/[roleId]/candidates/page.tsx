@@ -7,6 +7,7 @@ import { readRole } from "@/server/roles/service";
 import { latestPlan } from "@/server/plans/draft.service";
 import { candidatePath, candidateQuery } from "@/server/candidates/candidate.contract";
 import { listCandidates } from "@/server/candidates/candidates.service";
+import { listScoreSummaries } from "@/server/scoring/scorecard-query.service";
 import { Button } from "@/components/ui/button";
 import { LocalTime } from "@/components/recruiter-shell";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
@@ -16,11 +17,12 @@ export const metadata = { title: "Candidates · Screenly" };
 export default async function CandidatesPage({ params, searchParams }: { params: Promise<{ roleId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const path = candidatePath.safeParse(await params), { invite, ...filters } = await searchParams;
   const query = candidateQuery.safeParse(filters);
-  let role, plan, result;
+  let role, plan, result, scores: Awaited<ReturnType<typeof listScoreSummaries>> | undefined;
   try {
     const principal = await requirePrincipal();
     if (path.success) role = await readRole(principal, path.data.roleId);
     if (role && query.success) { [plan, result] = await Promise.all([latestPlan(role), listCandidates(role, query.data)]); }
+    if (role && result) scores = await listScoreSummaries(role.organisationId, result.items.flatMap(item => item.session ? [item.session.id] : []));
   } catch (error) {
     if (error instanceof AccessError && error.status === 401) redirect("/sign-in");
     return <><h1>Candidates unavailable</h1><p role="alert" className="mb-4 text-muted-foreground">{error instanceof AccessError ? error.message : "We could not load the candidates. Return to Roles and try again."}</p><Link className="underline" href="/roles">Back to Roles</Link></>;
@@ -40,12 +42,13 @@ export default async function CandidatesPage({ params, searchParams }: { params:
       const invitation = candidate.invitation;
       const invitationStatus = invitation?.usedAtUtc ? "Opened" : invitation?.revokedAtUtc ? "Cancelled" : invitation && invitation.expiresAtUtc <= new Date() ? "Expired" : "Link created";
       const status = candidate.session?.status ?? "Not started", ended = !["Not started", "In progress"].includes(status);
+      const score = candidate.session && scores?.get(candidate.session.id);
       const attention = ["Expired", "Cancelled"].includes(invitationStatus) || ["Left", "Dropped", "Stopped", "Failed", "Missed"].includes(status);
       return <TableRow key={candidate.id}><TableCell className="max-w-[240px] py-1"><p className="break-words font-medium">{candidate.name}</p><p className="break-all text-xs text-muted-foreground">{candidate.email}</p>{candidate.attempts > 0 && <p className="text-xs text-muted-foreground">Attempt {candidate.attempts} of {candidate.attempts}</p>}</TableCell>
         <TableCell><span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs ${attention ? "text-warning" : "text-muted-foreground"}`}><CircleDashed size={12} aria-hidden="true" />{invitationStatus}</span></TableCell>
-        <TableCell><span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs ${status === "Completed" ? "text-success" : attention ? "text-warning" : "text-muted-foreground"}`}>{status === "Completed" ? <CircleCheck size={12} aria-hidden="true" /> : ended ? <CircleX size={12} aria-hidden="true" /> : <CircleDashed size={12} aria-hidden="true" />}{status}</span></TableCell>
+        <TableCell><span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs ${status === "Completed" ? "text-success" : attention ? "text-warning" : "text-muted-foreground"}`}>{status === "Completed" ? <CircleCheck size={12} aria-hidden="true" /> : ended ? <CircleX size={12} aria-hidden="true" /> : <CircleDashed size={12} aria-hidden="true" />}{ended ? <Link className="underline" href={`${base}/${candidate.id}/scorecard`} aria-label={`${status}: scorecard for ${candidate.name}`}>{status}</Link> : status}</span></TableCell>
         <TableCell className="text-muted-foreground">{candidate.session?.startedAtUtc ? <LocalTime value={candidate.session.startedAtUtc.toISOString()} /> : "—"}</TableCell><TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted-foreground">{candidate.session?.startedAtUtc && candidate.session.endedAtUtc ? `${Math.max(0, Math.round((candidate.session.endedAtUtc.getTime() - candidate.session.startedAtUtc.getTime()) / 60000))} min` : "—"}</TableCell>
-        {["Technical", "Projects", "Communication"].map(area => <TableCell className="whitespace-nowrap text-right text-muted-foreground" key={area}>—</TableCell>)}<TableCell className="text-xs text-muted-foreground">{status === "Missed" ? "No transcript" : "—"}</TableCell><TableCell><NewLink roleId={role.id} candidate={candidate} disabled={disabled} /></TableCell>
+        {(["technical", "projects", "communication"] as const).map(area => { const value = score?.areaScores[area] ?? null; return <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted-foreground" key={area}>{value === null ? "—" : `${value.toFixed(1)} / 5`}</TableCell>; })}<TableCell className="text-xs text-muted-foreground">{score?.recommendation ?? (score?.partial ? "Partial" : status === "Missed" ? "No transcript" : "—")}</TableCell><TableCell><NewLink roleId={role.id} candidate={candidate} disabled={disabled} /></TableCell>
       </TableRow>;
     })}</TableBody></Table></div>}
     <div className="mt-4 flex flex-wrap justify-between gap-4 text-xs text-muted-foreground"><p>{result.total > 10000 ? "More than 10,000 candidates" : `${result.total} ${result.total === 1 ? "candidate" : "candidates"}`}</p><nav aria-label="Candidate pages" className="flex gap-4">{result.hasPrevious && result.items[0] && <Link className="underline" href={cursor(result.items[0], "previous")}>Previous</Link>}{result.hasNext && result.items.at(-1) && <Link className="underline" href={cursor(result.items.at(-1)!, "next")}>Next</Link>}</nav></div>
