@@ -1,0 +1,21 @@
+// One row per started interview: its room, the server-owned deadline and the hashed agent token.
+model Interview {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  // The candidates module owns the session, so there is no foreign key to it.
+  sessionId String @db.Uuid
+  roomName String
+  endAtUtc DateTime @db.Timestamptz(3)
+  agentTokenHash String
+  // Provider profile and the prompt and model versions sent to the agent. No personal data.
+  versions Json @db.JsonB
+  @@unique([organisationId, sessionId], map: "Interview_session_key")
+  @@index([organisationId], map: "idx_Interview_organisationId_fk")
+  @@index([sessionId], map: "idx_Interview_sessionId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Interview_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("interviews")
+}

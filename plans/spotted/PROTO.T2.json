@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/components/ui/sidebar.tsx\tshadcn: Sidebar is hand-built under components/ui instead of the shadcn Sidebar\tPROTO/T2",
+      "kind": "bug",
+      "path": "apps/web/src/components/ui/sidebar.tsx",
+      "line": 9,
+      "text": "shadcn: Sidebar is hand-built under components/ui instead of the shadcn Sidebar",
+      "from": "blocking",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/roles.spec.ts\tNot done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.\tPROTO/T2",
+      "kind": "bug",
+      "path": "e2e/specs/roles.spec.ts",
+      "line": 21,
+      "text": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "from": "blocking",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tplans/PROTO.md\tCI refuses the story approval because it does not match the current plan text.",
+      "kind": "bug",
+      "path": "plans/PROTO.md",
+      "line": 34,
+      "text": "CI refuses the story approval because it does not match the current plan text.",
+      "from": "worker",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/app/api/v1/roles/route.ts\tStandard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
+      "kind": "edge",
+      "path": "apps/web/src/app/api/v1/roles/route.ts",
+      "line": 19,
+      "text": "Standard: role create accepts no Idempotency-Key, so a retried save can make a duplicate role",
+      "from": "review",
+      "item": "PROTO/T2",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

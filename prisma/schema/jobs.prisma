@@ -1,0 +1,18 @@
+// System queue: no personal content belongs in errors or idempotency keys.
+model Job {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  type String
+  idempotencyKey String @unique
+  payload Json @default("{}") @db.JsonB
+  jobStatus String @default("pending")
+  attempts Int @default(0)
+  dueAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  claimToken String? @db.Uuid
+  claimExpiresAtUtc DateTime? @db.Timestamptz(3)
+  lastError String?
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  @@index([jobStatus, dueAtUtc], map: "idx_Job_due")
+  @@index([jobStatus, claimExpiresAtUtc], map: "idx_Job_stale")
+  @@schema("jobs")
+}

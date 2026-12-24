@@ -1,53 +1,91 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
-import { encode } from 'next-auth/jwt';
-import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
-import { signInWithGoogle } from '../../e2e/api/google.ts';
+import { execFileSync } from 'node:child_process';
+import { createEnvironment, startApp, ownerPassword } from '../../e2e/fixtures/app.mjs';
+import { sessionCookie } from '../../e2e/api/session.ts';
 
-// Gate: real HTTP must refuse forged, cross-organisation and removed access.
-// Regression: trusting headers, session role or cached membership grants private records.
-// New, closest none. Database writes below emulate removal by an operator, since team administration is explicitly later work.
-// No production test seam: Google alone is replaced at its HTTP boundary.
-test('Google sign-in restricts recruiter access and reloads membership at the real account endpoint', async () => {
+// Contract change: Google admission is replaced by fixed env credentials and a seven-day signed cookie.
+// Extend this endpoint test: it already owns membership, organisation and restart checks.
+// Credible regressions: accepting a forged/expired cookie, leaking a password, or retaining a Google route.
+// Browser tests own keyboard/theme/session lifecycle; this real HTTP/database boundary owns access rules.
+// No production seam. The independent test signer creates claims unavailable through owner login.
+test('Single env owner login restricts recruiter access and refuses invalid sessions at real endpoints', async () => {
   const fixture = await createEnvironment();
   let app: Awaited<ReturnType<typeof startApp>> | undefined;
-  let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   try {
-    browser = await chromium.launch();
+    // Use the operator's actual script, then prove its output works at the real login endpoint.
+    const hash = execFileSync(process.execPath, ['scripts/hash-password.mjs'], { input: ownerPassword, encoding: 'utf8' }).trim();
+    assert.match(hash, /^\$argon2id\$v=19\$/);
+    fixture.env.OWNER_PASSWORD_HASH = hash;
+    // A missing room setting stops the start and names itself, not the first candidate's interview.
+    await assert.rejects(startApp({ ...fixture.env, LIVEKIT_API_KEY: '' }), /LIVEKIT_API_KEY/);
     app = await startApp(fixture.env);
     const endpoint = () => `${app!.baseURL}/api/v1/account`;
-    for (const headers of [{}, { 'x-account-id': 'owner@example.test', 'x-organisation-id': fixture.env.ORGANISATION_ID },
-      { cookie: 'authjs.session-token=forged.owner.identity' }]) {
+    const login = (body: unknown, origin = app!.baseURL) => fetch(`${app!.baseURL}/api/auth/login`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(body),
+    });
+    const credentials = { email: fixture.env.OWNER_EMAIL, password: ownerPassword };
+    for (const headers of [{}, { 'x-account-id': credentials.email, 'x-organisation-id': fixture.env.ORGANISATION_ID },
+      { cookie: 'screenly.session=forged.owner.identity' }]) {
       const response = await fetch(endpoint(), { headers });
       assert.equal(response.status, 401);
       assert.equal((await response.json()).error.code, 'SIGN_IN_REQUIRED');
     }
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    await page.goto(`${app.baseURL}/sign-in`);
-    await signInWithGoogle(page);
-    const permitted = await context.request.get(endpoint());
-    assert.equal(permitted.status(), 200, await permitted.text());
+    for (const body of [{ ...credentials, email: 'unlisted@example.test' }, { ...credentials, password: 'wrong-password' }]) {
+      const response = await login(body);
+      assert.equal(response.status, 401);
+      assert.equal(response.headers.get('set-cookie'), null);
+      assert.equal((await response.json()).error.message, 'Email or password is incorrect. Check both and try again.');
+    }
+    for (const body of [{ email: credentials.email }, { ...credentials, password: '' }, { ...credentials, organisationId: 'forged' }]) {
+      const response = await login(body);
+      assert.equal(response.status, 400);
+      assert.equal(response.headers.get('set-cookie'), null);
+      assert.equal((await response.json()).error.message, 'Enter a valid email and your password, then try again.');
+    }
+    assert.equal((await login(credentials, 'https://other.example')).status, 403);
+    const signedIn = await login(credentials);
+    assert.equal(signedIn.status, 200);
+    const loginText = await signedIn.text();
+    assert.equal(loginText.includes(ownerPassword), false);
+    assert.equal(loginText.includes(hash), false);
+    const setCookie = signedIn.headers.get('set-cookie')!;
+    assert.match(setCookie, /Max-Age=604800/i);
+    assert.match(setCookie, /HttpOnly/i);
+    assert.match(setCookie, /SameSite=lax/i);
+    assert.match(setCookie, /Path=\//i);
+    const cookie = setCookie.split(';')[0];
+    const permitted = await fetch(endpoint(), { headers: { cookie } });
+    assert.equal(permitted.status, 200);
     const account = (await permitted.json()).data;
     assert.equal(account.email, fixture.env.OWNER_EMAIL);
     assert.equal(account.organisation.id, fixture.env.ORGANISATION_ID);
     assert.equal(account.role, 'admin');
     assert.equal('googleSubject' in account, false);
-    // A signed session belonging to another organisation still has no access here.
+    const [payload, signature] = cookie.slice(cookie.indexOf('=') + 1).split('.');
+    for (const invalid of [sessionCookie(fixture.env.AUTH_SECRET, account.id, Math.floor(Date.now() / 1000) - 1),
+      sessionCookie('a-different-signing-secret', account.id), `screenly.session=${payload}.${signature[0] === 'a' ? 'b' : 'a'}${signature.slice(1)}`,
+      cookie.replace(payload, Buffer.from(JSON.stringify({ sub: account.id, exp: 9999999999 })).toString('base64url'))]) {
+      assert.equal((await fetch(endpoint(), { headers: { cookie: invalid } })).status, 401);
+    }
+    // A correctly signed identity belonging to another organisation still has no access here.
     const foreignId = '019b28c0-0000-7000-8000-000000000099';
     await fixture.database.query(`INSERT INTO core."Organisation" (id,name) VALUES ('019b28c0-0000-7000-8000-000000000098','Other organisation')`);
     await fixture.database.query(`INSERT INTO core."Account" (id,email) VALUES ($1,'other@example.test')`, [foreignId]);
     await fixture.database.query(`INSERT INTO core."AccountOrganisation" ("organisationId","accountId",role,"createdByAccountId","modifiedByAccountId")
       VALUES ('019b28c0-0000-7000-8000-000000000098',$1,'admin',$1,$1)`, [foreignId]);
-    const foreign = await encode({ secret: fixture.env.AUTH_SECRET, salt: 'authjs.session-token', token: { sub: foreignId } });
-    const otherOrganisation = await fetch(endpoint(), { headers: { cookie: `authjs.session-token=${foreign}` } });
-    assert.equal(otherOrganisation.status, 403);
-    // Persistence survives an app-process restart, with the same signed cookie.
-    const oldURL = app.baseURL;
+    assert.equal((await fetch(endpoint(), { headers: { cookie: sessionCookie(fixture.env.AUTH_SECRET, foreignId) } })).status, 403);
+    for (const path of ['/api/auth/callback/google', '/api/auth/signin/google', '/api/auth/providers', '/api/auth/session']) {
+      for (const method of ['GET', 'POST']) assert.equal((await fetch(`${app.baseURL}${path}`, { method })).status, 404);
+    }
+    assert.equal((await fetch(`${app.baseURL}/api/auth/logout`, { method: 'POST', headers: { cookie, Origin: 'https://other.example' } })).status, 403);
+    const signedOut = await fetch(`${app.baseURL}/api/auth/logout`, { method: 'POST', headers: { cookie, Origin: app.baseURL } });
+    assert.equal(signedOut.status, 200);
+    assert.match(signedOut.headers.get('set-cookie')!, /screenly\.session=;.*Max-Age=0/i);
+    // Persistence survives a process restart, with the same signed session.
+    const previousOutput = app.output();
     await app.stop();
     app = await startApp(fixture.env);
-    const cookie = (await context.cookies(oldURL)).map(value => `${value.name}=${value.value}`).join('; ');
     const persisted = await fetch(endpoint(), { headers: { cookie } });
     assert.equal(persisted.status, 200);
     assert.equal((await persisted.json()).data.id, account.id);
@@ -55,7 +93,21 @@ test('Google sign-in restricts recruiter access and reloads membership at the re
     const removed = await fetch(endpoint(), { headers: { cookie } });
     assert.equal(removed.status, 403);
     assert.equal((await removed.json()).error.code, 'ACCESS_DENIED');
-    await context.close();
-  } catch (error) { console.error(app?.output()); throw error; }
-  finally { await browser?.close(); await app?.stop(); await fixture.dispose(); }
+    const deniedPage = await (await fetch(`${app.baseURL}/sign-in`, { headers: { cookie } })).text();
+    assert.match(deniedPage, /Access unavailable/);
+    assert.match(deniedPage, /Sign out/);
+    assert.equal((await login(credentials)).status, 401);
+    let limited: Response | undefined;
+    for (let attempt = 0; attempt < 11; attempt++) {
+      limited = await login({ ...credentials, password: 'wrong-password' });
+      if (limited.status === 429) break;
+    }
+    assert.equal(limited!.status, 429);
+    assert.equal(limited!.headers.get('retry-after'), '60');
+    assert.equal((await limited!.json()).error.message, 'Too many sign-in attempts. Wait one minute and try again.');
+    const output = previousOutput + app.output();
+    assert.equal(output.includes(ownerPassword), false);
+    assert.equal(output.includes(hash), false);
+    assert.equal(output.includes('wrong-password'), false);
+  } finally { await app?.stop(); await fixture.dispose(); }
 });

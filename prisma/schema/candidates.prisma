@@ -1,0 +1,130 @@
+model Candidate {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account @relation("CandidateCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("CandidateModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("CandidateDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_Candidate_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_Candidate_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Candidate_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Candidate_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Candidate_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  roleId String @db.Uuid
+  name String
+  email String
+  invitations Invitation[]
+  sessions InterviewSession[]
+  history CandidateHistory[]
+  @@unique([organisationId, id], map: "Candidate_organisationId_id_key")
+  @@index([roleId], map: "idx_Candidate_roleId_fk")
+  @@index([organisationId, roleId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Candidate_roleId", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("candidates")
+}
+
+model Invitation {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account @relation("InvitationCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("InvitationModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("InvitationDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_Invitation_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_Invitation_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Invitation_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Invitation_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Invitation_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  candidateId String @db.Uuid
+  candidate Candidate @relation(fields: [organisationId, candidateId], references: [organisationId, id], onDelete: Restrict)
+  rubricVersionId String @db.Uuid
+  secretHash String
+  expiresAtUtc DateTime @db.Timestamptz(3)
+  revokedAtUtc DateTime? @db.Timestamptz(3)
+  usedAtUtc DateTime? @db.Timestamptz(3)
+  session InterviewSession?
+  @@unique([organisationId, id], map: "Invitation_organisationId_id_key")
+  @@index([candidateId], map: "idx_Invitation_candidateId_fk")
+  @@index([rubricVersionId], map: "idx_Invitation_rubricVersionId_fk")
+  @@index([organisationId, candidateId, createdAtUtc(sort: Desc), id(sort: Desc)], map: "idx_Invitation_candidateId", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("candidates")
+}
+
+model InterviewSession {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String? @db.Uuid
+  modifiedByAccountId String? @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account? @relation("InterviewSessionCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account? @relation("InterviewSessionModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("InterviewSessionDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_InterviewSession_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_InterviewSession_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_InterviewSession_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_InterviewSession_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_InterviewSession_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  // Candidates have no account; their admission has no recruiter actor.
+  candidateId String @db.Uuid
+  candidate Candidate @relation(fields: [organisationId, candidateId], references: [organisationId, id], onDelete: Restrict)
+  invitationId String @db.Uuid
+  @@unique([organisationId, invitationId], map: "InterviewSession_organisationId_invitationId_key")
+  @@index([invitationId], map: "idx_InterviewSession_invitationId_fk")
+  invitation Invitation @relation(fields: [organisationId, invitationId], references: [organisationId, id], onDelete: Restrict)
+  rubricVersionId String @db.Uuid
+  browserSecretHash String
+  consent Json? @db.JsonB
+  resumeObjectKey String?
+  // Untrusted personal text. Never return it from candidate/recruiter HTTP endpoints.
+  resumeUploadedAtUtc DateTime? @db.Timestamptz(3)
+  @@index([resumeUploadedAtUtc], map: "idx_InterviewSession_resumeUploadedAtUtc")
+  resumeText String?
+  status String @default("Not started")
+  startedAtUtc DateTime? @db.Timestamptz(3)
+  endedAtUtc DateTime? @db.Timestamptz(3)
+  @@index([candidateId], map: "idx_InterviewSession_candidateId_fk")
+  @@index([rubricVersionId], map: "idx_InterviewSession_rubricVersionId_fk")
+  @@index([organisationId, candidateId, createdAtUtc(sort: Desc), id(sort: Desc)], map: "idx_InterviewSession_candidateId", where: raw("\"deletedAtUtc\" IS NULL"))
+  @@schema("candidates")
+}
+
+model CandidateHistory {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String? @db.Uuid
+  modifiedByAccountId String? @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  createdBy Account? @relation("CandidateHistoryCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account? @relation("CandidateHistoryModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("CandidateHistoryDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  @@index([organisationId], map: "idx_CandidateHistory_organisationId_fk")
+  @@index([createdByAccountId], map: "idx_CandidateHistory_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_CandidateHistory_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_CandidateHistory_deletedByAccountId_fk")
+  @@index([organisationId, updatedAtUtc(sort: Desc), id(sort: Desc)], map: "idx_CandidateHistory_list", where: raw("\"deletedAtUtc\" IS NULL"))
+  candidateId String @db.Uuid
+  candidate Candidate @relation(fields: [organisationId, candidateId], references: [organisationId, id], onDelete: Restrict)
+  action String
+  snapshot Json @db.JsonB
+  @@index([candidateId], map: "idx_CandidateHistory_candidateId_fk")
+  @@schema("candidates")
+}

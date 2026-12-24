@@ -6,9 +6,14 @@
       "order": 1
     },
     {
-      "key": "SCHED",
-      "title": "Schedule interviews by email",
+      "key": "DSYS",
+      "title": "Design system on shadcn",
       "order": 2
+    },
+    {
+      "key": "SCHED",
+      "title": "Scheduled interviews and rejoin",
+      "order": 3
     }
   ]
 }

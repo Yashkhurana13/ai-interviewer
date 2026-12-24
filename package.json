@@ -15,13 +15,14 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "test": "node scripts/check.mjs",
-    "test:core": "tsx --test tests/core/access.test.ts",
+    "test:core": "tsx --test tests/core/access.test.ts tests/roles/access.test.ts tests/plans/draft.test.ts tests/plans/approval.test.ts tests/candidates/invitations.test.ts tests/candidates/consent.test.ts tests/candidates/resume.test.ts tests/interviews/admission.test.ts",
     "test:browser": "playwright test",
     "typecheck": "npm run typecheck --workspace @proto/web"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "argon2": "0.45.2",
     "pg": "8.16.3",
     "zod": "^4.6.7"
   },

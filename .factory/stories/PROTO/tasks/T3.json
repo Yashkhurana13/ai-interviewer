@@ -1,0 +1,231 @@
+{
+  "branch": "task/PROTO-T3",
+  "known": [
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "gain": 5,
+      "harm": 4,
+      "line": 19,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "An authenticated HEAD request can create a draft and bypass the Origin check",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/providers/profiles.ts",
+      "file": "apps/web/src/server/providers/profiles.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 19,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "A missing profile setting silently sends job descriptions to the test-data-only provider",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "file": "apps/web/src/app/api/v1/roles/[roleId]/plans/route.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 12,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "The Origin check rejects valid same-origin requests on a loopback address",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/plans/draft.service.ts",
+      "file": "apps/web/src/server/plans/draft.service.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 43,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/generate-draft.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/generate-draft.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 23,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Draft completion removes the keyboard control without announcing the result",
+      "work": 2
+    },
+    {
+      "area": "prisma/migrations/03-plans/migration.sql",
+      "file": "prisma/migrations/03-plans/migration.sql",
+      "gain": 4,
+      "harm": 4,
+      "line": 18,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Module foreign key: RoleRubricVersion \u2192 Role",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/plans/draft.service.ts",
+      "file": "apps/web/src/server/plans/draft.service.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 41,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Every create, and every action with a side effect (send, pay, notify), accepts an Idempotency-Key",
+      "work": 2
+    },
+    {
+      "area": "tests/plans/draft.test.ts",
+      "file": "tests/plans/draft.test.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 40,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: draft.test.ts does not prove the production timeout or profile switch",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/draft-plan.spec.ts",
+      "file": "e2e/specs/draft-plan.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 31,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: the draft plans endpoints lack recruiter access tests",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/page.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/plan/page.tsx",
+      "gain": 4,
+      "harm": 2,
+      "line": 58,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: functional check",
+      "work": 1
+    },
+    {
+      "area": "e2e/specs/draft-plan.spec.ts",
+      "file": "e2e/specs/draft-plan.spec.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 9,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "docs/design/PROTO/SCREENS.md",
+      "file": "docs/design/PROTO/SCREENS.md",
+      "gain": 4,
+      "harm": 1,
+      "line": 30,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: the prototype image and screen inventory refresh is outside the draft task",
+      "work": 1
+    },
+    {
+      "area": "apps/web/package.json",
+      "file": "apps/web/package.json",
+      "gain": 4,
+      "harm": 1,
+      "line": 23,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Moving part: smol-toml",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "a7036c5c5d1451331e99728c57867c7e2472be37605a8296a6c18c8e53e110fb",
+    "changed": "0aa1b0541f9897af00756484099dbe3f72ad219dc5423423769eb4d24e35a350",
+    "commit": "0df5ae5babc7d7ba3ebf358cbbdcdb6db58ac62d",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5818a802-49d5-4538-bb75-f225b36c1bdd",
+    "last_finding_number": 13,
+    "status": "clean"
+  },
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-10T16:02:16.889229+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-10T16:33:15.242675+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-10T16:48:43.622042+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-10T16:48:43.654282+00:00",
+      "round": null,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-10T16:56:23.328284+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": null,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-10T17:00:25.706595+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-10T17:22:42.034896+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-10T16:48:43.654282+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "apps/web/src/server/plans/draft.service.ts",
+    "reason": "The user chose one more review after fixing invalid Gemini key handling and verifying timeout recovery and draft recovery after an app restart.",
+    "wait_id": "628856b7-f55b-4b6a-91ed-16ac2944035a",
+    "worker_round": null
+  }
+}

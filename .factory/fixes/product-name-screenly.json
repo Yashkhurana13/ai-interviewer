@@ -1,0 +1,78 @@
+{
+  "base": "0ee0d8ac90206ad98fd14cdc0e1d8a113d2b9c9e",
+  "branch": "fix/product-name-screenly",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a256d0-f592-7e21-9f65-9707f70b6193",
+    "head": null,
+    "start": "39c861bb5756f11310bba7751ff7d5c10e96ab2a"
+  },
+  "done_when": "PRODUCT.md, DESIGN.md, docs/product/BRIEF.md, docs/product/CONSTITUTION.md, docs/architecture/HLD.md, docs/architecture/LLD-stage-1.md and README.md (if present) call the product Screenly, with one note in PRODUCT.md and BRIEF.md that Screenly is a provisional working name until the owner secures a domain; the repo and package names, decision records, research notes and docs/context files are unchanged; no code changes.",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "99bfea94650d64e60d0dadeb414576ebe626783173ca91ec8a104e009d65adcb",
+    "changed": "8ef8e1eb48dc0c52f4e3b64a37036957baffd94f49bf9baa50b2f92f9f9e8c16",
+    "commit": "0a1960f5c5f805c50471cb6b4a4dd37499947704",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "37f94a19-0891-4398-88da-d107d9c3b694",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
+  "reviewer": "claude",
+  "round": 4,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-08T18:00:54.885358+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-08T18:01:04.068678+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:06:07.855099+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:07:24.579724+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T18:14:22.389163+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:15:23.462288+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T18:24:45.473989+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T18:25:47.920648+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "423df3e5-5478-43ac-925b-d366fa873087",
+    "head": "86df1c95a48458464accab9ace8ec040b7e4869c",
+    "keys": {},
+    "round": 3
+  },
+  "why": "The product has no name in its docs; the owner chose Screenly as the working name on 2026-12-08",
+  "worker": "codex"
+}

@@ -1,0 +1,32 @@
+model RoleRubricVersion {
+  interviewPlans InterviewPlan[]
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  roleId String @db.Uuid
+  version Int @default(1)
+  plan Json @db.JsonB
+  providerProfile String
+  plannerModel String
+  promptHash String
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  deletedAtUtc DateTime? @db.Timestamptz(3)
+  createdByAccountId String @db.Uuid
+  modifiedByAccountId String @db.Uuid
+  deletedByAccountId String? @db.Uuid
+  approvedAtUtc DateTime? @db.Timestamptz(3)
+  approvedByAccountId String? @db.Uuid
+
+
+  createdBy Account @relation("RubricCreator", fields: [createdByAccountId], references: [id], onDelete: Restrict)
+  modifiedBy Account @relation("RubricModifier", fields: [modifiedByAccountId], references: [id], onDelete: Restrict)
+  deletedBy Account? @relation("RubricDeleter", fields: [deletedByAccountId], references: [id], onDelete: Restrict)
+  approvedBy Account? @relation("RubricApprover", fields: [approvedByAccountId], references: [id], onDelete: Restrict)
+
+  @@unique([organisationId, roleId, version])
+  @@index([createdByAccountId], map: "idx_Rubric_createdByAccountId_fk")
+  @@index([modifiedByAccountId], map: "idx_Rubric_modifiedByAccountId_fk")
+  @@index([deletedByAccountId], map: "idx_Rubric_deletedByAccountId_fk")
+  @@index([approvedByAccountId], map: "idx_Rubric_approvedByAccountId_fk")
+  @@schema("roles")
+}

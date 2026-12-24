@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as pollDelay } from 'node:timers/promises';
 import pg from 'pg';
+import { hash } from 'argon2';
 import { run } from '../e2e/fixtures/app.mjs';
 
 const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
@@ -29,9 +30,14 @@ try {
   } finally { await pool.end(); }
   const env = { ...process.env, TEST_DATABASE_URL: databaseURL, DATABASE_URL: databaseURL,
     AUTH_URL: 'http://localhost:3000', AUTH_SECRET: randomUUID() + randomUUID(),
-    AUTH_GOOGLE_ID: 'build-placeholder', AUTH_GOOGLE_SECRET: 'build-placeholder',
+    OWNER_PASSWORD_HASH: await hash(randomUUID()),
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'Build check',
-    OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test', NEXT_TELEMETRY_DISABLED: '1' };
+    OWNER_EMAIL: 'owner@example.test', APP_ENV: 'test',
+    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'build-check', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
+  // The recording join test runs real ffmpeg. CI runners do not all carry it; a developer installs it once.
+  if (process.env.CI) await run('bash', ['-c', 'command -v ffmpeg > /dev/null || (sudo apt-get update --quiet && sudo apt-get install --yes --no-install-recommends ffmpeg)'], env);
+  await run('uv', ['sync', '--frozen', '--directory', 'apps/agent'], env);
+  await run('uv', ['run', '--frozen', '--directory', 'apps/agent', 'pytest'], env);
   await run(npm, ['run', 'build'], env);
   await run(npm, ['run', 'typecheck'], env);
   // Nightly includes the actual Edge channel. PRs use desktop Chromium as the brief requires.
@@ -40,6 +46,7 @@ try {
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
+  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/privacy/retention.test.ts', 'tests/recordings/segments.test.ts'], env);
   await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });

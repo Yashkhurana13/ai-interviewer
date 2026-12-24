@@ -1,0 +1,93 @@
+{
+  "base": "771acf8d0af963158965be73ff924b4481a296e6",
+  "branch": "task/PROTO-T10",
+  "chat": {
+    "approval": "c80a27946be09b2c27524e19233bc04af2ad81b8afd0bf431c926a52c3fdcc4f",
+    "claude": null,
+    "conversation": "01a28f34-e8ee-74c1-ae86-6df62fb1e63a",
+    "head": null,
+    "start": "ab4503207ebe5815e988ca229354dea1c416953f"
+  },
+  "known": [
+    {
+      "area": "apps/web/src/server/plans/interview-plan.service.ts",
+      "file": "apps/web/src/server/plans/interview-plan.service.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 51,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: Done-when 4 \u2014 real 15-minute LiveKit interview following the generated plan",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "80ad82661fce09d6849e878e23208d38fdeb1c6a9dcd74f86f2bd6ed662e942e",
+    "changed": "1b44c0c2d5655b683e3a31272e1564d3876b0de1067b568a0230536d8e59eaf9",
+    "commit": "8a8765b24b29487f1d81117c38cfc84c9a1ef30d",
+    "dismissals": [
+      {
+        "because": "known: below the bar (live with)",
+        "carried": true,
+        "finding": 1
+      }
+    ],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1
+    },
+    "findings": [
+      {
+        "body": "Gain 2, Work 1, Harm 1\nThis is carried from round 1 and is still unchanged. This branch delivers the per-candidate plan that item 4's interview will follow. It builds the plan, validates it against the interview length and the must-cover topics, stores it with model and prompt versions, and exposes `readInterviewPlan` (line 51) for dispatch.\n\nThe rest of item 4 needs code from other parts that this branch cannot supply:\n- the live LiveKit call with the judge, talker and cross-question flow (T14, T15, T16);\n- interruptions, repeats and rejoin (T16);\n- saving the transcript once at the end (T16);\n- the real 15-minute call (T21).\n\nCheck: the T16/T21 end-to-end call evidence. Owner: Anusha-1103 (agent parts) and the owner (T21).",
+        "file": "apps/web/src/server/plans/interview-plan.service.ts",
+        "gain": 2,
+        "harm": 1,
+        "line": 51,
+        "priority": "P2",
+        "title": "Later: Done-when 4 \u2014 real 15-minute LiveKit interview following the generated plan",
+        "work": 1
+      }
+    ],
+    "id": "44b1edde-2ffa-4f6d-a313-4d69d66bcc5d",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
+  "round": 2,
+  "stacked_on": "PROTO/T7",
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-19T16:48:46.773125+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-19T16:48:58.574175+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T17:07:17.340633+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-19T17:28:34.783287+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-19T17:30:13.203630+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "0e76b820-11a1-4016-9912-052514f7c6e8",
+    "head": "14546cdd1e1a564401929d57dd4fa882ea4ef0f0",
+    "keys": {},
+    "round": 1
+  },
+  "tool": "codex",
+  "worker": "codex"
+}

@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/web/src/components/device-check.tsx\tFollow-up: a silent or wrong microphone leaves the volunteer with no next action",
+      "kind": "edge",
+      "path": "apps/web/src/components/device-check.tsx",
+      "line": 180,
+      "text": "Follow-up: a silent or wrong microphone leaves the volunteer with no next action",
+      "from": "review",
+      "item": "PROTO/T8",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

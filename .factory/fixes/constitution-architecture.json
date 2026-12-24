@@ -1,0 +1,73 @@
+{
+  "base": "08acf52dc24ae43d2ed7cdf3048444bbda39a6c8",
+  "branch": "fix/constitution-architecture",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a25674-9aa1-7eb1-ae69-40769a855b28",
+    "head": null,
+    "start": "dde42b76cd4ed4804304978ef00e6dca7baeecba"
+  },
+  "done_when": "CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+  "fix_kind": "mechanical",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "docs/product/CONSTITUTION.md",
+      "file": "docs/product/CONSTITUTION.md",
+      "gain": 4,
+      "harm": 2,
+      "line": 90,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "e695d4035bdb7216f4d8acd1b73362f8f26104b2cd94f07fbe5dc45b4a27f689",
+    "changed": "2a93185ebdd001b7c5c0b34043f63c57a345bb48243774d2f230954792571b62",
+    "commit": "c500d547a8daa8a6b86d188babfe26bba322828d",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "dcc93fea-9377-4113-b1be-509623ab7e09",
+    "last_finding_number": 1,
+    "status": "clean"
+  },
+  "reviewer": "claude",
+  "round": 1,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-08T16:19:02.104476+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-08T16:20:00.644694+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-08T16:20:11.156459+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-08T16:23:37.239147+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "0968100f-cee4-4968-be9a-cd3fe894c2dc",
+    "head": "25cd5cad39a49fe6121dc2933d2d039df4a48309",
+    "keys": {},
+    "round": null
+  },
+  "why": "Align the constitution with decisions 0011 to 0013",
+  "worker": "codex"
+}

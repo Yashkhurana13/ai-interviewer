@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocs/product/CONSTITUTION.md\tNot done: CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013\tconstitution-architecture",
+      "kind": "bug",
+      "path": "docs/product/CONSTITUTION.md",
+      "line": 90,
+      "text": "Not done: CONSTITUTION.md Capacity, Network, Messages, agent task and architecture lines match decisions 0011-0013",
+      "from": "blocking",
+      "item": "constitution-architecture",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

@@ -4,3 +4,9 @@ dockerfile = "Dockerfile"
 port = 3000
 health = "/health"
 expose = "main"
+
+[[service]]
+name = "worker"
+dockerfile = "apps/agent/Dockerfile"
+expose = "internal"
+command = "python -m jobs.runner"
