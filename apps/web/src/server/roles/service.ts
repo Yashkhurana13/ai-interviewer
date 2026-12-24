@@ -47,3 +47,9 @@ export async function createRole(principal: Principal, input: RoleInput) {
     return role;
   });
 }
+
+// Only authenticated internal jobs call this with identity from the admitted session.
+export async function readPlanningRole(organisationId: string, id: string, tx: Prisma.TransactionClient) {
+  return tx.role.findFirst({ where: { organisationId, id, deletedAtUtc: null, status: { not: 'closed' } },
+    select: { jobDescription: true, durationSeconds: true } });
+}

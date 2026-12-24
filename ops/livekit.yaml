@@ -1,0 +1,17 @@
+# Self-hosted LiveKit server for the interview room (docs/architecture/HLD.md).
+# API keys come from the LIVEKIT_KEYS environment variable, never from this file.
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  # Local use. On the public server set this to true and put port 7880 behind TLS (wss).
+  use_external_ip: false
+room:
+  # Only the web app creates rooms, so a room pass alone cannot open one.
+  auto_create: false
+# Recording: the server tells the web app when a candidate connects and when a recording file is
+# finished. The reports are signed with the API key named in LIVEKIT_WEBHOOK_API_KEY.
+# Local address. On the public server set the web app's own HTTPS address.
+webhook:
+  urls:
+    - http://host.docker.internal:3000/api/internal/livekit/webhook

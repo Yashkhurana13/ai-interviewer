@@ -16,7 +16,10 @@ test('Build now candidate list and expiring invite work in both themes with keyb
     const id = (await created.json()).data.id, path = `${app.baseURL}/roles/${id}/candidates`;
     const api = `${app.baseURL}/api/v1/roles/${id}`;
     await page.goto(app.baseURL + '/roles');
-    await page.getByRole('link', { name: 'Candidates for Backend Engineer' }).press('Enter');
+    // Other journeys can leave roles with the same title in this worker's database.
+    await page.getByRole('link', { name: 'Candidates for Backend Engineer' })
+      .and(page.locator(`[href="/roles/${id}/candidates"]`)).press('Enter');
+    await expect(page).toHaveURL(path);
     await expect(page.getByRole('heading', { name: 'No candidates yet' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Invite candidate', exact: true })).toBeDisabled();
     await expect(page.getByRole('status').filter({ hasText: 'Approve the latest plan' })).toBeVisible();

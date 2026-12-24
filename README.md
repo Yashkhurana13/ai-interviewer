@@ -63,6 +63,32 @@ For migration drift checks, create a separate empty shadow database and set `SHA
 
 Database timestamps use UTC. This part has no date fields on screen. Local Postgres data remains in the Docker volume when you stop the service with `docker compose down`.
 
+## Private resumes
+
+Set the `S3_*` values in `.env` to a private S3-compatible bucket. Keep public access off.
+The app accepts PDF files up to 10 MB after consent. It checks the file bytes and
+extracts selectable text on the server. Encrypted, malformed and image-only PDFs
+are refused with a correction message. The file stays in private storage; extracted
+text stays in Postgres. Downloads require candidate or role access and expire after
+60 seconds. Each interview attempt keeps one accepted resume.
+
+For local use, load `.env` as shown above, then run `docker compose up -d --build minio`.
+This builds the pinned MinIO source. Create the private bucket once with the installed SDK:
+
+```sh
+node --input-type=module <<'JS'
+import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
+const client = new S3Client({ endpoint: process.env.S3_ENDPOINT, region: process.env.S3_REGION,
+  forcePathStyle: true, credentials: { accessKeyId: process.env.S3_ACCESS_KEY_ID,
+    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY } });
+try { await client.send(new CreateBucketCommand({ Bucket: process.env.S3_BUCKET })); }
+finally { client.destroy(); }
+JS
+```
+
+The resume checks start disposable MinIO storage and test actual private file access.
+Device checks and retention/deletion jobs are built in later parts.
+
 ## Background jobs
 
 Set `JOB_WORKER_SECRET` to at least 32 random characters in both the web and worker
@@ -108,3 +134,26 @@ The secret permits only job endpoints and is never sent by a browser.
 The full `npm test` entry also installs locked Python test packages, runs pytest,
 and checks a real Python runner against the running web API and disposable
 Postgres. Wider checks run in pull request CI.
+
+## Recordings
+
+Each candidate connection is recorded to its own file in the private bucket, at
+`rec/<session id>/seg-<connection id>.mp4`. LiveKit Egress writes the files; the web app only names the path.
+Start the local services with `docker compose up -d redis livekit egress`. Egress needs Linux host
+networking to reach LiveKit's local media ports. Its storage keys are in `ops/egress.yaml`.
+Redis is there only so LiveKit can hand recording requests to Egress; it stores no interview data.
+
+LiveKit reports to `POST /api/internal/livekit/webhook`. The web app accepts a report only when the
+LiveKit API secret signed it, and acts on each report id once. A candidate joining starts a file
+only while their consent is current. `ops/livekit.yaml` holds the report address; set
+`LIVEKIT_WEBHOOK_API_KEY` to the name of the API key wherever that file is used.
+
+When an interview ends, a `stitch_recording` job is queued. The worker asks the web app what to
+join; the web app first compares its rows with LiveKit's own list, so a lost report loses no file.
+The worker downloads the segments through signed links that last 15 minutes, joins them with
+`ffmpeg`, uploads one file and reports its length and the gaps between connections. If the join
+fails, the segments stay the recording. The worker needs `ffmpeg` installed; its image has it. It
+still has no database or storage keys.
+
+The daily sweep deletes segment files, joined files and their rows `RETENTION_DAYS` after they were
+made (90 by default).

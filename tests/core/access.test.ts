@@ -17,6 +17,8 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     const hash = execFileSync(process.execPath, ['scripts/hash-password.mjs'], { input: ownerPassword, encoding: 'utf8' }).trim();
     assert.match(hash, /^\$argon2id\$v=19\$/);
     fixture.env.OWNER_PASSWORD_HASH = hash;
+    // A missing room setting stops the start and names itself, not the first candidate's interview.
+    await assert.rejects(startApp({ ...fixture.env, LIVEKIT_API_KEY: '' }), /LIVEKIT_API_KEY/);
     app = await startApp(fixture.env);
     const endpoint = () => `${app!.baseURL}/api/v1/account`;
     const login = (body: unknown, origin = app!.baseURL) => fetch(`${app!.baseURL}/api/auth/login`, {

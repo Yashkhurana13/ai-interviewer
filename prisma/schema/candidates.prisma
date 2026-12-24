@@ -89,6 +89,11 @@ model InterviewSession {
   rubricVersionId String @db.Uuid
   browserSecretHash String
   consent Json? @db.JsonB
+  resumeObjectKey String?
+  // Untrusted personal text. Never return it from candidate/recruiter HTTP endpoints.
+  resumeUploadedAtUtc DateTime? @db.Timestamptz(3)
+  @@index([resumeUploadedAtUtc], map: "idx_InterviewSession_resumeUploadedAtUtc")
+  resumeText String?
   status String @default("Not started")
   startedAtUtc DateTime? @db.Timestamptz(3)
   endedAtUtc DateTime? @db.Timestamptz(3)

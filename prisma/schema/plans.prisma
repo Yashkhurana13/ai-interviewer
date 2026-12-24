@@ -1,4 +1,5 @@
 model RoleRubricVersion {
+  interviewPlans InterviewPlan[]
   id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
   organisationId String @db.Uuid
   roleId String @db.Uuid
