@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/scoring/scorecard-query.service.ts\tFunctional: Associate evidence with the question it answers\tPROTO/T18",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scorecard-query.service.ts",
+      "line": 39,
+      "text": "Functional: Associate evidence with the question it answers",
+      "from": "blocking",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/scoring/scorecard-query.service.ts\tNot done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.\tPROTO/T18",
+      "kind": "bug",
+      "path": "apps/web/src/server/scoring/scorecard-query.service.ts",
+      "line": 31,
+      "text": "Not done: The Build now screens from decision 0010 work in light and dark themes with keyboard access and clear error states.",
+      "from": "blocking",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/scorecard.spec.ts\tTest: Build now scorecard shows saved evidence, a partial result and each unfinished state, by keyboard in both themes\tPROTO/T18",
+      "kind": "bug",
+      "path": "e2e/specs/scorecard.spec.ts",
+      "line": 162,
+      "text": "Test: Build now scorecard shows saved evidence, a partial result and each unfinished state, by keyboard in both themes",
+      "from": "blocking",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scoring/scorecard-query.service.ts\ta scoring job that has used all its retries still reads as \"Scoring is not finished\"; the page cannot tell it from a job that is waiting.",
+      "kind": "edge",
+      "path": "apps/web/src/server/scoring/scorecard-query.service.ts",
+      "line": 31,
+      "text": "a scoring job that has used all its retries still reads as \"Scoring is not finished\"; the page cannot tell it from a job that is waiting.",
+      "from": "worker",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scoring/scoring.service.ts\tNot done: every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+      "kind": "edge",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 70,
+      "text": "Not done: every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
+      "from": "review",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tapps/web/src/server/plans/interview-plan.contract.ts\tplan topics still name no rubric competency, so Not reached is the scoring model's call within the code's limits.",
+      "kind": "improve",
+      "path": "apps/web/src/server/plans/interview-plan.contract.ts",
+      "line": 5,
+      "text": "plan topics still name no rubric competency, so Not reached is the scoring model's call within the code's limits.",
+      "from": "worker",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
