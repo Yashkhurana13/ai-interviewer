@@ -76,10 +76,12 @@ test('Build now closing screen follows the interviewer ending the call and saves
       await expect(scale.getByRole('radio', { name, exact: true })).toBeFocused();
     }
     await expect(scale.getByRole('radio', { name: '4', exact: true })).toBeChecked();
-    await candidate.setOffline(true);
+    // A lost connection for this one request. Taking the whole browser offline also drops the dev
+    // server's reload channel, which reloads the page a little later and loses what was chosen.
+    await page.route('**/api/v1/candidate/closing', route => route.abort('internetdisconnected'));
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Check your connection and try again.' })).toBeVisible();
-    await candidate.setOffline(false);
+    await page.unroute('**/api/v1/candidate/closing');
     await send.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Your feedback is saved.' })).toBeVisible();
 
