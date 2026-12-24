@@ -58,11 +58,11 @@ export default async function ScorecardPage({ params, searchParams }: { params: 
       <p className="text-muted-foreground">Screenly scored only what the interview covered. Competencies it did not reach show Not reached, area and overall scores are partial, and there is no recommendation.</p></div></section>}
     <section aria-label="Result" className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="rounded-lg bg-accent-soft p-5"><h2 className="mb-2 text-sm font-normal text-muted-foreground">Recommendation</h2>
-        <p className={`mb-2 flex items-center gap-2 text-2xl font-semibold ${shown.recommendation === "Strong yes" ? "text-success" : shown.recommendation ? "" : "text-muted-foreground"}`}>{shown.recommendation === "Strong yes" && <CircleCheck size={20} aria-hidden="true" />}{shown.recommendation ?? "No recommendation"}</p>
+        <p className={`mb-2 flex items-center gap-2 text-2xl font-medium ${shown.recommendation === "Strong yes" ? "text-success" : shown.recommendation ? "" : "text-muted-foreground"}`}>{shown.recommendation === "Strong yes" && <CircleCheck size={20} aria-hidden="true" />}{shown.recommendation ?? "No recommendation"}</p>
         <p className="text-xs text-muted-foreground">{shown.recommendation ? rules[shown.recommendation] : "Only completed interviews get a recommendation. Use New link on the candidate list to start a new attempt."}</p></div>
       {areaNames.map(([key, name]) => { const score = shown.areaScores[key] ?? null, some = shown.competencies.filter(item => item.area === key);
         return <div className={card} key={key} role="group" aria-label={`${name} score`}><div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="mb-0 text-sm font-normal text-muted-foreground">{name}</h2>{partial && score !== null && <span className={`${pill} text-warning`}>Partial</span>}</div>
-          <p className="mb-2 whitespace-nowrap"><span className="text-2xl font-semibold tabular-nums">{score === null ? "—" : one(score)}</span><span className="text-muted-foreground"> / 5</span></p>
+          <p className="mb-2 whitespace-nowrap"><span className="text-2xl font-medium tabular-nums">{score === null ? "—" : one(score)}</span><span className="text-muted-foreground"> / 5</span></p>
           <p className="break-words text-xs text-muted-foreground">{score === null ? "Not reached" : some.filter(item => item.score !== null).map(item => item.name).join(", ")}</p></div>; })}
     </section>
     {shown.summary && <section className={`${card} mb-6`}><h2 className="mb-2 text-base font-medium">Summary</h2><p className="max-w-3xl break-words">{shown.summary}</p></section>}
