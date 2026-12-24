@@ -50,13 +50,15 @@ export async function handleRoomEvent(event: RoomEvent) {
     // LiveKit gives every connection its own id, and the file is named after it. A rejoin is a new
     // connection and gets a new file, even while the file of the one before is still being closed.
     if (!event.connectionId || !connectionId.test(event.connectionId)) return;
-    // A late or repeated report can be about a connection that has since been replaced. Egress records
-    // by identity, so starting it now would record the newer connection a second time.
-    if (await roomConnectionId(room.roomName, event.identity) !== event.connectionId) return;
     const objectKey = `${folder(room.sessionId)}seg-${event.connectionId}.mp4`;
     // If an earlier try started this connection's egress and then failed to save it, use that one.
-    const started = (await listRoomRecordings(room.roomName)).find(item => item.objectKey === objectKey && item.state !== "failed");
-    await saveSegment(tx, room, started ?? await startCandidateRecording(room.roomName, event.identity, objectKey));
+    const started = (await listRoomRecordings(room.roomName)).find(item => item.objectKey === objectKey);
+    if (started && started.state !== "failed") return saveSegment(tx, room, started);
+    // A late or repeated report can be about a connection that has since been replaced. Egress records
+    // by identity, so starting it now would record the newer connection a second time.
+    // What an earlier try did start for that connection is still saved, so its file can be found.
+    if (await roomConnectionId(room.roomName, event.identity) !== event.connectionId) return started && saveSegment(tx, room, started);
+    await saveSegment(tx, room, await startCandidateRecording(room.roomName, event.identity, objectKey));
   }, { timeout: 20_000 });
 }
 
@@ -75,9 +77,10 @@ async function reconcileSegments(tx: Tx, room: Room) {
   // LiveKit can report a failure after the file was uploaded, and it forgets an egress after a while.
   // The file in storage decides: with one, the segment is kept. Where LiveKit gave no times, the row's
   // creation (the moment recording was asked for) and the upload stand in for the start and the end.
+  // Storage gives the upload time in whole seconds, so the end is taken as the end of that second.
   for (const row of await tx.recordingSegment.findMany({ where: { sessionId: room.sessionId, organisationId: room.organisationId, segmentStatus: { in: ["recording", "failed"] } } })) {
     const storedAt = await privateObjectStoredAt(row.objectKey);
-    const startedAtUtc = row.startedAtUtc ?? row.createdAtUtc, endedAtUtc = row.endedAtUtc ?? storedAt;
+    const startedAtUtc = row.startedAtUtc ?? row.createdAtUtc, endedAtUtc = row.endedAtUtc ?? (storedAt && new Date(storedAt.getTime() + 1000));
     const usable = storedAt !== undefined && endedAtUtc !== undefined && endedAtUtc > startedAtUtc;
     await tx.recordingSegment.update({ where: { id: row.id }, data: usable ? { segmentStatus: "ended", startedAtUtc, endedAtUtc } : { segmentStatus: "failed" } });
   }

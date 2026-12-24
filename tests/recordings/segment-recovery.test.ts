@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { AccessToken } from 'livekit-server-sdk';
 import { livekitServer } from '../../e2e/fixtures/livekit';
 import { planningFixture } from '../plans/planning-fixture';
@@ -53,17 +53,26 @@ test('a replaced connection, an unconfirmed upload and a failed join each keep o
     present.delete(identity);
     assert.equal((await joined('PA_3')).status, 200);
     assert.equal(egresses.length, 1);
+    // An earlier try started the egress of PA_0 and then failed to save it. Its report is repeated
+    // after the candidate has reconnected: the egress that exists is saved, and nothing new starts.
+    egresses.push({ egressId: 'EG_unsaved', roomName: `int-${who.sessionId}`, identity, filepath: key('seg-PA_0'), manifest: false, status: 'EGRESS_ACTIVE', bytes: 0 });
+    present.set(identity, 'PA_2');
+    assert.equal((await joined('PA_0')).status, 200);
+    assert.equal(egresses.length, 2);
+    assert.deepEqual((await segments()).map(item => item.egressId).sort(), ['EG_unsaved', egresses[0].egressId].sort());
+    egresses.pop();
 
-    // Two more connections, so three egresses. LiveKit calls the first one failed although its file
-    // was uploaded, has forgotten the second (file uploaded too), and the third failed with no file.
-    for (const sid of ['PA_4', 'PA_5']) { present.set(identity, sid); assert.equal((await joined(sid)).status, 200); }
+    // Three more connections, so four egresses. LiveKit calls the first one failed although its file
+    // was uploaded, has forgotten the second (file uploaded too), the third failed with no file, and the
+    // fourth is a short one it has also forgotten: its file arrived in the second it was asked for.
+    for (const sid of ['PA_4', 'PA_5', 'PA_6']) { present.set(identity, sid); assert.equal((await joined(sid)).status, 200); }
     const times: [string, string] = ['2020-01-01T10:00:00.000Z', '2020-01-01T10:05:00.000Z'];
     Object.assign(egresses[0], { status: 'EGRESS_FAILED', times });
     egresses[2].status = 'EGRESS_FAILED';
-    const [forgotten] = egresses.splice(1, 1);
+    const [forgotten] = egresses.splice(1, 1); egresses.pop();
     // The forgotten one was asked for five minutes before its file arrived.
     await query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=now()-interval '5 minutes' WHERE "egressId"=$1`, [forgotten.egressId]);
-    await put(key('seg-PA_2')); await put(key('seg-PA_4'));
+    await put(key('seg-PA_2')); await put(key('seg-PA_4')); await put(key('seg-PA_6'));
     assert.equal((await session('leave')).status, 200);
 
     await query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type='stitch_recording' AND "jobStatus"='pending'`);
@@ -71,12 +80,16 @@ test('a replaced connection, an unconfirmed upload and a failed join each keep o
     assert.equal(planned.status, 200, await planned.clone().text());
     const plan = (await planned.json()).data as { segments: { url: string; startedAtUtc: string; endedAtUtc: string }[] };
     const rows = await segments(), row = (name: string) => rows.find(item => item.objectKey === key(name));
-    assert.deepEqual([row('seg-PA_2').segmentStatus, row('seg-PA_4').segmentStatus, row('seg-PA_5').segmentStatus], ['ended', 'ended', 'failed']);
-    assert.deepEqual(plan.segments.map(item => new URL(item.url).pathname), [`/resumes/${key('seg-PA_2')}`, `/resumes/${key('seg-PA_4')}`]);
+    assert.deepEqual(['seg-PA_0', 'seg-PA_2', 'seg-PA_4', 'seg-PA_5', 'seg-PA_6'].map(name => row(name).segmentStatus), ['failed', 'ended', 'ended', 'failed', 'ended']);
+    assert.deepEqual(plan.segments.map(item => new URL(item.url).pathname), [`/resumes/${key('seg-PA_2')}`, `/resumes/${key('seg-PA_4')}`, `/resumes/${key('seg-PA_6')}`]);
     assert.deepEqual([plan.segments[0].startedAtUtc, plan.segments[0].endedAtUtc], times);
     // Without LiveKit's times, the request and the upload bound the forgotten segment.
     assert.equal(plan.segments[1].startedAtUtc, row('seg-PA_4').createdAtUtc.toISOString());
-    assert.ok(Date.parse(plan.segments[1].endedAtUtc) > Date.parse(plan.segments[1].startedAtUtc));
+    // Storage tells the upload time in whole seconds; the end is the end of that second.
+    const uploaded = async (name: string) => (await f.storage.client.send(new HeadObjectCommand({ Bucket: 'resumes', Key: key(name) }))).LastModified!.getTime() + 1000;
+    assert.equal(Date.parse(plan.segments[1].endedAtUtc), await uploaded('seg-PA_4'));
+    assert.equal(Date.parse(plan.segments[2].endedAtUtc), await uploaded('seg-PA_6'));
+    assert.ok(plan.segments.every(item => Date.parse(item.endedAtUtc) > Date.parse(item.startedAtUtc)));
 
     // The runner could not join the files, after an earlier try had already uploaded a joined file.
     await put(key('recording'));
@@ -91,7 +104,7 @@ test('a replaced connection, an unconfirmed upload and a failed join each keep o
     // One segment is past the retention period and the other is not: the recording stays whole.
     await query(`UPDATE recordings."RecordingSegment" SET "createdAtUtc"=now()-interval '91 days' WHERE "objectKey"=$1`, [key('seg-PA_2')]);
     await sweep();
-    assert.deepEqual(await held(), [3, 1, true, true]);
+    assert.deepEqual(await held(), [5, 1, true, true]);
     // At the recording's own date everything goes together, the leftover joined file included.
     await query(`UPDATE recordings."Recording" SET "createdAtUtc"=now()-interval '91 days' WHERE "sessionId"=$1`, [who.sessionId]);
     await sweep();
