@@ -14,7 +14,7 @@
       "gain": 3,
       "harm": 4,
       "line": 55,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -27,7 +27,7 @@
       "gain": 2,
       "harm": 4,
       "line": 81,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -50,46 +50,20 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "d9b90368b6338117999ed49c0ee738215b04e59d45b5662ae61049f5a30b55eb",
-    "changed": "f26c537a2d05daf7d32c5666ca87b842cbbcb3d6f052b488f5d57d3ab3983fd9",
-    "commit": "5be5d899dd4b423979130dd8c24feb6a9b715ab6",
+    "branch_diff": "0b213b5af40019e1971f4b9a5c7ff14a233ea3c6346ab4b1ddbb83367d9ff793",
+    "changed": "48473726ad66f458659a4946109128f654876da27cd9eb8725948d9bbb79a3a4",
+    "commit": "7856551a01ad4a1ddb00ffce205cadfe3d85015c",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 1,
-      "2": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 2, Work 1, Harm 4\nRaise: Data loss\nCase: rare - an egress fails, a retry starts a replacement for the same connection, and saving that replacement fails before the join report is retried again.\nThe lookup now accepts the first matching object key. LiveKit does not guarantee listing order, so an older failed attempt can hide the replacement. After a reconnect, the handler saves the failed attempt\u2019s metadata, which can leave stitching with the wrong timestamps once LiveKit forgets the replacement. While the connection is still current, the same lookup can start another writer for the same object key. Prefer a nonfailed match and use a failed match only as the fallback. The regression test supplies a single match. [LiveKit\u2019s room egress listing](https://github.com/livekit/livekit/blob/master/pkg/service/redisstore.go#L392-L418)",
-        "file": "apps/web/src/server/recordings/recording.service.ts",
-        "gain": 2,
-        "harm": 4,
-        "line": 55,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Preserve an already-started segment when its join webhook is retried",
-        "work": 1
-      },
-      {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Test\nCase: normal use - the integration test crosses a clock-second boundary between creating the segment row and uploading the file.\nThe correction handles whole-second storage timestamps, but the proof at tests/recordings/segment-recovery.test.ts:75 uploads PA_6 after two other objects and leaves its row timestamp to wall-clock timing. If PA_6 lands in a later second, the assertions still pass with a broken implementation that rejects uploads whose raw Last-Modified precedes the row timestamp before applying the correction. Set the row timestamp to a fractional instant within the second returned by HEAD so every run exercises the required case.",
-        "file": "apps/web/src/server/recordings/recording.service.ts",
-        "gain": 3,
-        "harm": 3,
-        "line": 83,
-        "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Preserve short uploaded segments when LiveKit has no timestamps",
-        "work": 1
-      }
-    ],
-    "id": "91a64567-8994-4499-9ba7-58821631688e",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "9114a177-70dc-4a5e-884f-2cd02c9a8f8b",
     "last_finding_number": 3,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
   "stacked_on": "PROTO/T12",
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-23T23:35:42.902704+00:00",
@@ -141,6 +115,10 @@
       "at": "2026-12-24T07:09:43.119263+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-24T07:10:25.368857+00:00",
+      "step": "review"
     }
   ],
   "stop": {
