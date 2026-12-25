@@ -161,45 +161,19 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "b2fbd230a6a4c1b78598331af465b534ac2c660c50e2fb80d085b6a19062433c",
-    "changed": "ca649c444334313e85524b3e2fc6524ff042457324fd14e9a04a35a4f1cc916f",
-    "commit": "b3fd8be4ebc992e7c1f8311694684ba252588141",
+    "branch_diff": "1ff03ba1ee08d78e57c376f3ae7d6455708725a7e81287d3cf3759036ff1e299",
+    "changed": "ac8fb17286c9f4e58886dfb08222ac27984a798525628b6952379611fbce036b",
+    "commit": "01d6a4079d8886b112006680a173f67283cf2778",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 10,
-      "2": 11
-    },
-    "findings": [
-      {
-        "body": "Gain 4, Work 1, Harm 3\nRaise: Gate. The new Space press selects the focused rating before the test checks it. The test now passes when ArrowRight moves focus without changing the selected rating, the failure described in the added comment. This workaround is unrelated to the scorecard repair. Keep the checked-state assertion immediately after the arrow-key sequence.\nCase: normal use - a candidate uses the arrow keys to choose a closing rating and submits it.",
-        "file": "e2e/specs/call-lifecycle.spec.ts",
-        "follow_up": "Named follow-up at the round limit",
-        "gain": 4,
-        "harm": 3,
-        "line": 85,
-        "priority": "P1",
-        "title": "Gate: Keep the closing rating\u2019s arrow-key selection check",
-        "work": 1
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate. The standard says, \u201cAll other test setup goes through the app's real APIs, including admin APIs, user APIs and webhooks.\u201d The new browser case writes the terminal status, attempt count and error directly to the job row. Its screen assertions therefore pass even if the queue never reaches that state during the browser journey. Use the queue API flow already exercised by the scoring access test to exhaust the job, then keep the new browser assertions.\nCase: normal use - the owner opens a scorecard after the scoring service exhausts its retries.",
-        "file": "e2e/specs/scorecard.spec.ts",
-        "follow_up": "Follow-up: new finding below P0 in a repair review",
-        "gain": 3,
-        "harm": 3,
-        "line": 176,
-        "priority": "P1",
-        "title": "Standard: All other test setup goes through the app's real APIs",
-        "work": 2
-      }
-    ],
-    "id": "be2b6bec-dbb4-4160-878b-b8320e0ef20d",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "b84f7813-2395-4bf3-93a0-3ba248065083",
     "last_finding_number": 11,
     "status": "clean"
   },
   "round": 10,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-24T21:26:39.262487+00:00",
@@ -278,6 +252,10 @@
       "at": "2026-12-25T04:42:00.141149+00:00",
       "round": 10,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T05:20:57.634104+00:00",
+      "step": "review"
     }
   ],
   "stop": {
