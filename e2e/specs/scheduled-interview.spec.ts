@@ -22,7 +22,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 test.use({ timezoneId: 'Asia/Kolkata', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 test('A booked interview from the email to the room, on the booked clock', async ({ browser, app, ownerState, mail, livekit, buildPlans, failingJobs, environment }, testInfo) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const owner = await browser.newContext({ storageState: ownerState }), candidate = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata' });
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
@@ -90,30 +90,35 @@ test('A booked interview from the email to the room, on the booked clock', async
     await expect(page.getByText('10 min', { exact: true })).toBeVisible();
     await accessible(page, 'wait-locked');
     await checkScreen(page, { name: 'Wait for a booked interview', path: link + '/wait' });
-    // A computer whose clock is an hour ahead, suddenly or from the start, does not open anything.
-    const wrong = await candidate.newPage(), ahead = () => wrong.clock.setSystemTime(Date.now() + 3_600_000);
+    // Offline, the page says so and stops promising; reconnected, it asks again.
+    await candidate.setOffline(true); await expect(page.getByRole('alert').filter({ hasText: 'You are offline.' })).toBeVisible();
+    await candidate.setOffline(false); await expect(page.getByText('You are offline.', { exact: false })).toHaveCount(0);
+    // A computer whose clock is changed does not open anything early, and does not keep Start locked either.
+    const wrong = await candidate.newPage(), clock = (hours: number) => wrong.clock.setSystemTime(Date.now() + hours * 3_600_000);
     await wrong.goto(link + '/wait');
-    const asked = wrong.waitForResponse(response => new URL(response.url()).pathname.endsWith('/wait') && response.ok());
-    await ahead(); await asked; // the page notices the jump and asks the server, which still says it is too early
+    await clock(1); await wrong.waitForTimeout(2500);
     await expect(wrong.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
     await wrong.reload(); await expect(wrong.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
-    await wrong.goto(link + '/check'); await expect(wrong).toHaveURL(link + '/wait'); await wrong.close();
-    await move(0.2); await page.reload();
+    await wrong.goto(link + '/check'); await expect(wrong).toHaveURL(link + '/wait');
+    await move(0.2); await page.reload(); await wrong.reload(); await clock(-1);
     await expect(start).toBeDisabled(); await expect(page.getByText('1 min', { exact: true })).toBeVisible();
     await expect(heading(page, 'Your interview is ready')).toBeVisible({ timeout: 25_000 });
     await expect(open).toBeVisible();
+    await expect(wrong.getByRole('link', { name: 'Start interview', exact: true })).toBeVisible({ timeout: 25_000 }); await wrong.close();
     await accessible(page, 'wait-unlocked');
 
-    // Three minutes late. The room was prepared with the booked end, and the interviewer waits in it.
-    const began = await move(-3); await buildPlans();
+    // Three minutes late.
+    await move(-3); await page.reload();
+    await expect(heading(page, 'You can still join')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Time left', exact: true })).toContainText('You have 12 minutes left');
+    await accessible(page, 'wait-late');
+    // Thirteen minutes late, so the call reaches its end here. The room was prepared with the booked end, and the interviewer waits in it.
+    const began = await move(-13); await buildPlans();
     const calls = async () => (await livekit.dispatches.listDispatch(`int-${sessionId}`)).filter(item => item.agentName === 'interviewer');
     const [call] = await calls();
     interviewer = await standInInterviewer(browser, app.baseURL, livekit, `int-${sessionId}`);
     expect(JSON.parse(call.metadata).endAt).toBe(new Date(began.getTime() + 900_000).toISOString());
     await page.reload();
-    await expect(heading(page, 'You can still join')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Time left', exact: true })).toContainText('You have 12 minutes left');
-    await accessible(page, 'wait-late');
     await press(open);
     await expect(page).toHaveURL(link + '/check');
     await expect(page.locator('li[aria-current=step]')).toContainText('Interview');
@@ -126,12 +131,12 @@ test('A booked interview from the email to the room, on the booked clock', async
     await press(page.getByRole('button', { name: 'Finish practice', exact: true }));
     await press(page.getByRole('button', { name: 'Start interview', exact: true }));
     await expect(page).toHaveURL(link + '/room');
-    // The clock counts to the booked end: more than three minutes are already gone. No second interviewer.
-    await expect(page.getByRole('timer')).toHaveText(/0[3-6]:\d\d \/ 15:00/);
+    // The clock counts to the booked end: more than thirteen minutes are already gone. No second interviewer.
+    await expect(page.getByRole('timer')).toHaveText(/1[34]:\d\d \/ 15:00/);
     expect((await calls()).map(item => item.id)).toEqual([call.id]);
-    await press(page.getByRole('button', { name: 'End interview', exact: true }));
-    await press(page.getByRole('dialog').getByRole('button', { name: 'End interview', exact: true }));
-    await expect(page.getByRole('link', { name: 'See what happens next and your data choices', exact: true })).toBeVisible();
+    // Nobody presses End. The booked end closes the call.
+    await expect(page.getByRole('link', { name: 'See what happens next and your data choices', exact: true })).toBeVisible({ timeout: 150_000 });
+    expect(Date.now()).toBeGreaterThanOrEqual(began.getTime() + 899_000); expect(Date.now()).toBeLessThan(began.getTime() + 940_000);
 
     // Not ready, then missed. This candidate is set up through the API; the screens are the subject.
     const second = await invite('Arjun'), token = new URL(second.link).pathname.split('/').at(-1)!, other = await candidate.newPage();
@@ -140,6 +145,11 @@ test('A booked interview from the email to the room, on the booked clock', async
     const opened = (await (await candidate.request.post(`${api}/candidate/consent`, { headers, data: { action: 'open', token } })).json()).data;
     expect((await candidate.request.post(`${api}/candidate/consent`, { headers, data: { action: 'accept', token, sessionId: opened.sessionId, version: opened.disclosure.version, recording: true, processing: true } })).ok()).toBe(true);
     expect((await candidate.request.post(`${api}/candidate/resume?token=${token}`, { headers: { ...headers, 'Content-Type': 'application/pdf' }, data: resumePdf() })).ok()).toBe(true);
+    // The time has come and the plan is still being built: Start stays locked, and the page changes by itself.
+    await move(-2, opened.sessionId); await other.goto(second.link);
+    await expect(heading(other, 'We are still preparing your interview')).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
+    await accessible(other, 'wait-preparing');
     // The planner answers with something unusable until the queue gives up. Only the waits between tries are skipped.
     planner.answer = 'unusable';
     try {
@@ -148,7 +158,6 @@ test('A booked interview from the email to the room, on the booked clock', async
         await environment.database.query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE "idempotencyKey"=$1 AND "jobStatus"='pending'`, [`build_plan:${opened.sessionId}`]);
       }
     } finally { planner.answer = 'plan'; }
-    await move(-2, opened.sessionId); await other.goto(second.link);
     await expect(heading(other, "We couldn't get the interview ready")).toBeVisible();
     await expect(other.getByRole('link', { name: 'Email the recruiter', exact: true })).toHaveAttribute('href', /^mailto:hiring@example\.test/);
     await accessible(other, 'wait-not-ready');

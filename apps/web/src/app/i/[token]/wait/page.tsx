@@ -8,7 +8,7 @@ import { rangeText, timeText, zoneText } from "@/server/core/time-zone";
 import { linkProblem, readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
-import { planUnavailable } from "@/server/plans/interview-plan-query.service";
+import { planProgress } from "@/server/plans/interview-plan-query.service";
 import { countdown, missedBooking, waitState } from "@/server/scheduling/wait";
 import { LinkProblem } from "../book/link-problem";
 import { BookedSteps } from "../book/steps";
@@ -40,12 +40,15 @@ export default async function WaitPage({ params }: { params: Promise<{ token: st
     if (!session.resumeObjectKey) redirect(`/i/${token}/resume`);
   }
   const { INTERVIEW_REPLY_TO: recruiter } = configuration(), at = (moment: Date) => timeText(moment, zone);
-  const state = missed ? "missed" : phase !== "locked" && session.status === "Not started" && await planUnavailable(invite.organisationId, session.id) ? "not-ready" : phase;
+  // Joining needs the plan, so from the start on the page says when it is not there yet or will not come.
+  const plan = missed || phase === "locked" || session.status !== "Not started" ? "ready" : await planProgress(invite.organisationId, session.id);
+  const state = missed ? "missed" : plan === "failed" ? "not-ready" : plan === "building" ? "preparing" : phase;
   const time = `${rangeText(start, end, zone)} ${zoneText(start, zone)}`;
   const { badge, icon: Icon, tone, title, lead } = {
     locked: { badge: "You're all set", icon: Check, tone: "text-success", title: `Your interview is ready to start at ${at(start)}`, lead: minutes > 10 ? "You can wait here, or come back at your time. We'll email a reminder 10 minutes before." : "You can wait here." },
     unlocked: { badge: "It's time", icon: Check, tone: "bg-accent-soft text-accent", title: "Your interview is ready", lead: "Start when you are ready. First comes a 2-minute device check." },
     late: { badge: `Started at ${at(start)}`, icon: Clock, tone: "text-warning", title: "You can still join", lead: `Your interview started ${plural(ago)} ago.` },
+    preparing: { badge: "Almost ready", icon: Clock, tone: "text-warning", title: "We are still preparing your interview", lead: "It is built from your resume and usually takes a few minutes. Keep this tab open: Start unlocks by itself." },
     "not-ready": { badge: "Can't start", icon: AlertCircle, tone: "text-destructive", title: "We couldn't get the interview ready", lead: "Sorry. This is a problem on our side." },
     missed: { badge: "Missed", icon: X, tone: "text-warning", title: "This interview time has passed", lead: `Your time was ${time}.` },
   }[state as Exclude<typeof state, "over">];
@@ -73,12 +76,14 @@ export default async function WaitPage({ params }: { params: Promise<{ token: st
       <Clock className="mt-1 size-4 shrink-0 text-warning" aria-hidden="true" />
       <div><p className="font-medium">You have {plural(minutes)} left</p><p className="text-sm text-muted-foreground">The interview still ends at {at(end)} as booked. The interviewer fits its most important questions into the time left.</p></div>
     </section>}
-    {(state === "locked" || state === "unlocked" || state === "late") && <>
+    {(state === "locked" || state === "preparing" || state === "unlocked" || state === "late") && <>
+      <KeepCurrent startAt={start.toISOString()} endAt={end.toISOString()} serverNow={now.toISOString()} shown={`${phase}:${minutes}`} asking={state === "preparing"} />
       <section aria-label="Start" className={`${card} grid justify-items-center gap-3 text-center`}>
-        {state === "locked" ? <><p className="text-sm text-muted-foreground">Starts in</p><p className="text-3xl tabular-nums">{countdown(minutes)}</p>
+        {state === "locked" || state === "preparing" ? <>{state === "locked" && <><p className="text-sm text-muted-foreground">Starts in</p><p className="text-3xl tabular-nums">{countdown(minutes)}</p></>}
           <Button type="button" disabled aria-describedby="start-help"><Lock aria-hidden="true" />Start interview</Button></>
           : <Button asChild><a href={`/i/${token}/check`} aria-describedby="start-help">Start interview<ArrowRight aria-hidden="true" /></a></Button>}
         <p id="start-help" className="max-w-[400px] text-sm text-muted-foreground">{state === "locked" ? `Start unlocks at ${at(start)}. Keep this tab open and it unlocks by itself; there is no need to refresh.`
+          : state === "preparing" ? `The interview still ends at ${at(end)} as booked.`
           : state === "late" ? "The device check takes about 2 minutes and counts toward your remaining time." : `The interview ends at ${at(end)}.`}</p>
       </section>
       <section aria-labelledby="before" className={card}>
@@ -89,7 +94,6 @@ export default async function WaitPage({ params }: { params: Promise<{ token: st
           <li className="flex gap-3"><Mic className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />Use Chrome or Edge on a computer, in a quiet room. Headphones help.</li>
         </ul>
       </section>
-      <KeepCurrent startAt={start.toISOString()} endAt={end.toISOString()} serverNow={now.toISOString()} shown={`${phase}:${minutes}`} />
     </>}
   </main></>;
 }
