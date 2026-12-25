@@ -95,6 +95,10 @@
       "work": 2
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "55bc54f3bce8b5667f4170c5edf4c6c31548784014d38f0cefdf72bfe09d3a39",
@@ -187,7 +191,7 @@
     "last_finding_number": 7,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -202,13 +206,20 @@
     {
       "at": "2026-12-25T23:30:29.877383+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-25T23:30:34.677169+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "a4b8466070a607267bc389c9569a94ffc7756e16",
-    "keys": {},
-    "round": null
+    "close": "498b1f5d-7a24-4d68-8ad7-2c4a8aa9d975",
+    "head": "0ce25a50cf2a3d723258a0677d1df0ca2492d33f",
+    "keys": {
+      "the open P0 not done: evidence includes the complete browser journey with mocked providers in e2e/specs/complete-journey.spec.ts": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "worker": "claude"
