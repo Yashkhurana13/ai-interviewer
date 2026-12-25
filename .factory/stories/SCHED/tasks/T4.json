@@ -22,7 +22,7 @@
       "gain": 3,
       "harm": 3,
       "line": 58,
-      "outcome": "open",
+      "outcome": "fixed in round 3",
       "reason": "",
       "round": 1,
       "security": false,
@@ -127,32 +127,19 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "6159239c85cb1fa7f589233498344fa2e6faad2baa9d268d1de88887bc731550",
-    "changed": "874725001416735fdfa3ba96ee01fecaf36b6dc879881dffbda09b83b5621e5f",
-    "commit": "a7777aaae1fd324c11e6cb2504bc49fa15a133ee",
+    "branch_diff": "4e2ad31048f3b39e869a0fba0e60688467249b31cebbbc51bc89ad77f1ce6583",
+    "changed": "e226d92b72674a0da1a3e06734adebec0fd727233a6b4dfe5848e5c0b7e640b4",
+    "commit": "5beb7eac9f93bac3b39a27a2422ef46549087c87",
     "dismissals": [],
     "family": "codex",
-    "finding_numbers": {
-      "1": 2
-    },
-    "findings": [
-      {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - a candidate uses the pass issued by the booking flow to enter the prepared room.\nThe real worker test now proves that the interviewer joins and receives the booked deadline. It checks the candidate's first name, but never compares the worker's expected participant identity with the identity in the candidate's room pass. The HTTP join assertion only checks that the pass was issued, and the Python lifecycle test emits a fixture participant. A mismatch between dispatch and pass issuance can therefore pass both tests. Check the identity across the two boundaries or connect with the issued pass and observe the interviewer start.",
-        "file": "tests/scheduling/timeline.test.ts",
-        "gain": 3,
-        "harm": 3,
-        "line": 100,
-        "priority": "P1",
-        "title": "Test: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking",
-        "work": 2
-      }
-    ],
-    "id": "6ba61699-82dc-4dbc-9160-79698a0af256",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "55d17998-7172-43f3-b027-378ccd9d2d13",
     "last_finding_number": 9,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-25T19:40:00.026263+00:00",
@@ -192,6 +179,10 @@
       "at": "2026-12-25T20:07:51.318805+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T20:08:53.353576+00:00",
+      "step": "review"
     }
   ],
   "stop": {
