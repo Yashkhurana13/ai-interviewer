@@ -110,11 +110,18 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await checkScreen(page, { name: 'Candidate closing', path: url + '/done' });
 
     // The screen check loads the page afresh.
-    await live(ask);
-    await ask.press('Enter');
-    await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter');
+    // In CI the dev server has redrawn this page after the screen check, which puts the two-step
+    // request back to its first step. The request itself is saved once, so the two presses are
+    // repeated until the saved confirmation shows; each press has its own short limit.
     const received = page.getByRole('status').filter({ hasText: 'We have your deletion request.' });
-    await expect(received).toBeVisible();
+    await expect(async () => {
+      if (!await received.isVisible()) {
+        await live(ask);
+        await ask.press('Enter', { timeout: 3000 });
+        await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter', { timeout: 3000 });
+      }
+      await expect(received).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 90_000 });
     // Both answers are still there after a reload.
     await page.reload();
     await expect(received).toBeVisible();
