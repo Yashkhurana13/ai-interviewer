@@ -27,7 +27,10 @@ test('Private resume storage enforces server PDF limits, consent and candidate/t
     const headers = { Cookie: sessionCookie(fixture.env.AUTH_SECRET, owner), Origin: app.baseURL, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() };
     assert.equal((await fetch(app.baseURL + `/api/v1/roles/${role}/plans/approve`, { method: 'POST', headers, body: JSON.stringify({ action: 'approve', version: 1 }) })).status, 200);
     const issue = async (name: string) => {
-      const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers, body: JSON.stringify({ name, email: name + '@example.com' }) });
+      // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+      const added = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ name, email: name + '@example.com' }) });
+      assert.equal(added.status, 201);
+      const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates/${(await added.json()).data.candidateId}/invitations`, { method: 'POST', headers, body: '{}' });
       assert.equal(issued.status, 201);
       const invitation = (await issued.json()).data;
       const token = new URL(invitation.url).pathname.split('/').at(-1)!;

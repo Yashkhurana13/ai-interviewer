@@ -4,6 +4,7 @@ import { candidateSessions, deletionRequests, erasePerson, withdrawCandidate } f
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
 import type { requirePrincipal } from "@/server/core/principal";
+import { eraseCandidateEmails } from "@/server/email/delivery.service";
 import { closeInterviewRooms, eraseInterviews } from "@/server/interviews/end.service";
 import { enqueue, eraseSessionJobs } from "@/server/jobs/service";
 import { eraseSessionPlan } from "@/server/plans/interview-plan.service";
@@ -58,5 +59,7 @@ export async function eraseCandidate(tx: Prisma.TransactionClient, payload: unkn
     await eraseSessionPlan(organisationId, sessionId, tx);
   }
   await (keepAnonymous ? anonymiseScorecards : eraseScorecards)(sessionIds, tx);
+  // The encrypted link and the delivery status. A send that is still queued then finds nothing to send.
+  await eraseCandidateEmails(organisationId, candidateId, tx);
   await erasePerson(organisationId, candidateId, keepAnonymous, tx);
 }

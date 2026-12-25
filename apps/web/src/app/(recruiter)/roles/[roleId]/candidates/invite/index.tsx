@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Check, Copy, Link as LinkIcon, Plus } from "lucide-react";
+import { AlertCircle, Check, Copy, Link as LinkIcon, RotateCw, Send } from "lucide-react";
 import { candidateInput, type CandidateInput, type IssuedInvitation } from "@/server/candidates/candidate.contract";
 import { useOnline, LocalTime } from "@/components/recruiter-shell";
 import { Button } from "@/components/ui/button";
@@ -70,29 +70,66 @@ function InvitationPanel({ state, title, description, trigger, children, onOpenC
   </Sheet>;
 }
 
-export function InviteCandidate({ roleId, description, disabled, initialOpen = false }: { roleId: string; description: string; disabled: boolean; initialOpen?: boolean }) {
-  const state = useInvitation(`/api/v1/roles/${roleId}/candidates`, initialOpen && !disabled);
+// S1: the recruiter adds a candidate here and the app emails them their booking link.
+export function AddCandidate({ roleId, disabled, focus = false }: { roleId: string; disabled: boolean; focus?: boolean }) {
+  const router = useRouter(), online = useOnline();
   const form = useForm<CandidateInput>({ resolver: zodResolver(candidateInput), defaultValues: { name: "", email: "" } });
-  const dirty = form.formState.isDirty && !state.issued;
-  useEffect(() => {
-    if (!state.open || !dirty) return;
-    const leave = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener("beforeunload", leave); return () => window.removeEventListener("beforeunload", leave);
-  }, [state.open, dirty]);
-  function changeOpen(open: boolean) {
-    if (state.pending || (!open && dirty && !window.confirm("Discard these candidate details?"))) return;
-    if (open) form.reset(); state.changeOpen(open);
+  const [pending, setPending] = useState(false), [error, setError] = useState(""), [done, setDone] = useState("");
+  // One key per candidate entered: sending the same form again after a lost reply adds nobody twice.
+  const key = useRef("");
+  async function send(input: CandidateInput) {
+    if (pending || !online) return;
+    setPending(true); setError(""); setDone("");
+    key.current ||= crypto.randomUUID();
+    try {
+      const response = await fetch(`/api/v1/roles/${roleId}/candidates`, { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": key.current }, body: JSON.stringify(input) });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        const fields: { field: string; reason: string }[] = result.error?.details?.fieldErrors ?? [];
+        for (const item of fields) if (item.field === "name" || item.field === "email") form.setError(item.field, { message: item.reason });
+        setError(result.error?.message ?? "We could not add the candidate. Try again."); return;
+      }
+      key.current = ""; form.reset(); setDone(`${input.name} is added. Their booking email is being sent.`); router.refresh();
+    } catch { setError("We could not add the candidate. Check your connection, then try again."); }
+    finally { setPending(false); }
   }
-  return <InvitationPanel state={state} title="Invite a candidate" description={description} onOpenChange={changeOpen}
-    trigger={<Button size="sm" disabled={disabled || !state.online}><Plus aria-hidden="true" />Invite candidate</Button>}>
-    <Form {...form}><form noValidate className="mt-6 space-y-4" onSubmit={form.handleSubmit(state.create)}>
-      <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Name</FormLabel><FormControl><Input {...field} autoComplete="name" maxLength={200} disabled={state.pending} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={form.control} name="email" render={({ field }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} type="email" autoComplete="email" maxLength={254} disabled={state.pending} /></FormControl><FormMessage /></FormItem>} />
-      <div className="space-y-2"><Label htmlFor="invite-expiry">Link expiry</Label><Input id="invite-expiry" readOnly value="7 days after creation" /></div>
-      <p className="text-xs text-muted-foreground">The link is for this volunteer only. They can rejoin an admitted interview until its end time. A new link cancels an unused link; after an interview, it starts a new attempt.</p>
-      <div className="flex flex-wrap justify-end gap-2 pt-2"><Button type="button" variant="secondary" size="sm" disabled={state.pending} onClick={() => changeOpen(false)}>Cancel</Button><Button size="sm" disabled={disabled || state.pending || !state.online}><LinkIcon aria-hidden="true" />Create invite link</Button></div>
+  return <section aria-labelledby="add-candidate" className="mb-8 rounded-lg border border-border bg-card p-6" aria-busy={pending}>
+    <h2 id="add-candidate" className="mb-1 text-base font-medium">Add a candidate</h2>
+    <p className="mb-4 text-sm text-muted-foreground">We email them a link to book a time. The link works for 7 days and only for them.</p>
+    <Form {...form}><form noValidate className="grid items-start gap-4 md:grid-cols-[1fr_1fr_auto]" onSubmit={form.handleSubmit(send)} onChange={() => { if (done) setDone(""); }}>
+      <FormField control={form.control} name="name" render={({ field }) => <FormItem><FormLabel>Full name</FormLabel><FormControl><Input {...field} autoFocus={focus && !disabled} autoComplete="off" maxLength={200} disabled={disabled || pending} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={form.control} name="email" render={({ field }) => <FormItem><FormLabel>Email</FormLabel><FormControl><Input {...field} type="email" autoComplete="off" maxLength={254} disabled={disabled || pending} /></FormControl><FormMessage /></FormItem>} />
+      <Button size="sm" className="md:mt-5" disabled={disabled || pending || !online}><Send aria-hidden="true" />Send booking link</Button>
     </form></Form>
-  </InvitationPanel>;
+    {pending && <p role="status" className="mt-4 text-sm">Adding the candidate. Please wait.</p>}
+    {done && <p role="status" className="mt-4 flex items-start gap-2 text-sm"><Check size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{done}</p>}
+    {error && <p role="alert" className="mt-4 flex items-start gap-2 text-sm text-destructive"><AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />{error}</p>}
+  </section>;
+}
+
+// Sends a failed booking email again: same candidate, same link.
+export function RetryEmail({ roleId, candidate }: { roleId: string; candidate: { id: string; name: string } }) {
+  const router = useRouter(), online = useOnline();
+  const [pending, setPending] = useState(false), [error, setError] = useState("");
+  async function retry() {
+    setPending(true); setError("");
+    try {
+      const response = await fetch(`/api/v1/roles/${roleId}/candidates/${candidate.id}/invitation/retry`, { method: "POST", headers: { "Idempotency-Key": crypto.randomUUID() } });
+      const result = await response.json();
+      if (!response.ok || !result.success) setError(result.error?.message ?? "We could not retry. Try again.");
+      router.refresh();
+    } catch { setError("We could not retry. Check your connection, then try again."); }
+    finally { setPending(false); }
+  }
+  return <><Button size="sm" variant="secondary" disabled={pending || !online} onClick={retry} aria-label={`Retry the booking email for ${candidate.name}`}><RotateCw aria-hidden="true" />Retry</Button>
+    {error && <span role="alert" className="block text-xs text-destructive">{error}</span>}</>;
+}
+
+// While an email is being sent, reload the list so its row moves to Sent or Not sent without a manual reload.
+export function WatchQueued() {
+  const router = useRouter();
+  useEffect(() => { const timer = setInterval(() => router.refresh(), 3000); return () => clearInterval(timer); }, [router]);
+  return null;
 }
 
 export function NewLink({ roleId, candidate, disabled }: { roleId: string; candidate: { id: string; name: string }; disabled: boolean }) {

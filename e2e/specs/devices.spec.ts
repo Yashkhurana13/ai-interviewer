@@ -20,7 +20,9 @@ async function invitation(owner: BrowserContext, baseURL: string) {
   for (const [suffix, data] of [['/plans', {}], ['/plans/approve', { action: 'approve', version: 1 }]] as const) {
     expect((await owner.request.post(`${api}/${id}${suffix}`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
   }
-  const invite = await owner.request.post(`${api}/${id}/candidates`, { headers, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+  const added = await owner.request.post(`${api}/${id}/candidates`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+  // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+  const invite = await owner.request.post(`${api}/${id}/candidates/${(await added.json()).data.candidateId}/invitations`, { headers, data: {} });
   expect(invite.status()).toBe(201);
   return (await invite.json()).data.url as string;
 }

@@ -15,8 +15,10 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
     }
   }
   // A new link for the same person starts their next attempt.
-  const invited = again ? await owner.request.post(`${api}/${role}/candidates/${again.candidateId}/invitations`, { headers, data: {} })
-    : await owner.request.post(`${api}/${role}/candidates`, { headers, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+  const added = again ? null : await owner.request.post(`${api}/${role}/candidates`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+  if (added) expect(added.status()).toBe(201);
+  // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+  const invited = await owner.request.post(`${api}/${role}/candidates/${again?.candidateId ?? (await added!.json()).data.candidateId}/invitations`, { headers, data: {} });
   expect(invited.status()).toBe(201);
   const { url, candidateId } = (await invited.json()).data;
   const token = new URL(url).pathname.split('/').at(-1)!;

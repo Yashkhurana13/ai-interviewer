@@ -64,7 +64,7 @@ test('an interview starts once per invitation, with a scoped room pass and a con
 
     // A link that would run out mid-interview must last until it ends, or a dropped candidate is locked out.
     const invite = async (change: string) => (await query(`UPDATE candidates."Invitation" SET ${change}
-      WHERE "candidateId"=$1 RETURNING "expiresAtUtc"`, [first.candidateId]))[0].expiresAtUtc as Date;
+      WHERE "candidateId"=$1 AND "revokedAtUtc" IS NULL RETURNING "expiresAtUtc"`, [first.candidateId]))[0].expiresAtUtc as Date;
     await invite(`"expiresAtUtc"=now()+interval '5 minutes'`);
 
     // Two tabs starting at once share one session, one dispatch and one deadline.

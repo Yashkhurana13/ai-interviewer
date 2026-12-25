@@ -1,0 +1,26 @@
+// One email to a candidate: status for the recruiter, the mail service's receipt and the encrypted link.
+model EmailDelivery {
+  id String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  organisationId String @db.Uuid
+  createdAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  updatedAtUtc DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  organisation Organisation @relation(fields: [organisationId], references: [id], onDelete: Restrict)
+  kind String
+  // The candidates module owns these rows, so there are no foreign keys to them.
+  candidateId String @db.Uuid
+  invitationId String @db.Uuid
+  sessionId String? @db.Uuid
+  retryKey String
+  deliveryStatus String @default("queued")
+  failureReason String?
+  attempts Int @default(0)
+  linkCipher String?
+  linkExpiresAtUtc DateTime @db.Timestamptz(3)
+  providerReceipt String?
+  sentAtUtc DateTime? @db.Timestamptz(3)
+  @@unique([organisationId, retryKey], map: "EmailDelivery_retryKey_key")
+  @@index([organisationId], map: "idx_EmailDelivery_organisationId_fk")
+  @@index([organisationId, candidateId, createdAtUtc(sort: Desc), id(sort: Desc)], map: "idx_EmailDelivery_candidate")
+  @@index([linkExpiresAtUtc], map: "idx_EmailDelivery_linkExpiresAtUtc", where: raw("\"linkCipher\" IS NOT NULL"))
+  @@schema("email")
+}

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
+import { runJobs } from '../../e2e/fixtures/mail.mjs';
 import { sessionCookie } from '../../e2e/api/session.ts';
 import { rubric } from '../plans/fixture.ts';
 
@@ -25,10 +26,11 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
       await fixture.database.query('INSERT INTO core."Account" (id,email) VALUES ($1,$2)', [id, id + '@example.com']);
       await fixture.database.query('INSERT INTO core."AccountOrganisation" ("organisationId","accountId",role,"createdByAccountId","modifiedByAccountId") VALUES ($1,$2,\'recruiter\',$2,$2)', [organisation, id]);
     }
-    app = await startApp(fixture.env);
+    const jobSecret = crypto.randomUUID() + crypto.randomUUID(), env = { ...fixture.env, JOB_WORKER_SECRET: jobSecret };
+    app = await startApp(env);
     const ownerCookie = sessionCookie(fixture.env.AUTH_SECRET, owner);
-    const request = (path = '', method = 'GET', body?: unknown, cookie = ownerCookie, origin?: string) => fetch(app!.baseURL + `/api/v1/roles/${role}/candidates` + path, {
-      method, headers: { Cookie: cookie, Origin: origin ?? app!.baseURL, 'Content-Type': 'application/json' }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    const request = (path = '', method = 'GET', body?: unknown, cookie = ownerCookie, origin?: string, key = crypto.randomUUID()) => fetch(app!.baseURL + `/api/v1/roles/${role}/candidates` + path, {
+      method, headers: { Cookie: cookie, Origin: origin ?? app!.baseURL, 'Content-Type': 'application/json', ...(key ? { 'Idempotency-Key': key } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     const person = { name: 'Meera Pillai', email: 'meera@example.com' };
     assert.equal((await request('', 'POST', person)).status, 409);
@@ -37,7 +39,12 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     const issue = async (path = '', body: unknown = person) => {
       const response = await request(path, 'POST', body);
       assert.equal(response.status, 201, await response.clone().text());
-      return (await response.json()).data;
+      const data = (await response.json()).data;
+      if (path) return data;
+      // A new candidate's link is not in the reply. It reaches them by email, once the send job has run.
+      assert.deepEqual(Object.keys(data).sort(), ['candidateId', 'emailStatus', 'expiresAtUtc']); assert.equal(data.emailStatus, 'queued');
+      await runJobs(app!.baseURL, jobSecret);
+      return { ...data, url: fixture.mail.link((body as typeof person).email) as string };
     };
     const first = await issue();
     const other = await issue('', { name: 'Arjun Nair', email: 'arjun@example.com' });
@@ -54,6 +61,27 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     assert.equal(stored.rubricVersionId, (await fixture.database.query('SELECT id FROM roles."RoleRubricVersion" WHERE "roleId"=$1 AND "approvedAtUtc" IS NOT NULL', [role])).rows[0].id);
     assert.equal(new Date(stored.expiresAtUtc).getTime() - new Date(stored.createdAtUtc).getTime(), 7 * 86400000);
     assert.ok(!JSON.stringify(stored).includes(secret));
+    // Scheduling, Done when 2: the link exists in readable form only inside the email. The queue
+    // carries identifiers, the delivery log keeps the link encrypted, and the recruiter's list has neither.
+    const kept = JSON.stringify([(await fixture.database.query('SELECT * FROM jobs."Job"')).rows, (await fixture.database.query('SELECT * FROM email."EmailDelivery"')).rows, await (await request()).json()]);
+    assert.ok(!kept.includes(secret)); assert.ok(kept.includes(inviteId));
+    const mailed = fixture.mail.sent.filter((item: { to: string[] }) => item.to[0] === person.email);
+    assert.equal(mailed.length, 1); assert.ok(mailed[0].text.includes(first.url)); assert.ok(mailed[0].html.includes(first.url));
+    // The same request sent again (a double click, or a retry after a lost reply) adds nobody and emails nobody.
+    const key = crypto.randomUUID(), late = { name: 'Late Reply', email: 'late@example.com' };
+    const once = await request('', 'POST', late, ownerCookie, undefined, key), twice = await request('', 'POST', late, ownerCookie, undefined, key);
+    assert.deepEqual([once.status, twice.status], [201, 201]);
+    assert.equal((await once.json()).data.candidateId, (await twice.json()).data.candidateId);
+    // The same key for a different person is refused: it adds nobody.
+    assert.equal((await request('', 'POST', { name: 'Someone Else', email: 'else@example.com' }, ownerCookie, undefined, key)).status, 409);
+    assert.equal((await fixture.database.query('SELECT count(*)::int AS n FROM candidates."Candidate" WHERE email=$1', ['else@example.com'])).rows[0].n, 0);
+    await runJobs(app.baseURL, jobSecret);
+    assert.equal((await fixture.database.query('SELECT count(*)::int AS n FROM candidates."Candidate" WHERE email=$1', [late.email])).rows[0].n, 1);
+    assert.equal(fixture.mail.sent.filter((item: { to: string[] }) => item.to[0] === late.email).length, 1);
+    // A request without a retry key is refused, and the reply names what is missing.
+    const keyless = await fetch(app.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { Cookie: ownerCookie, Origin: app.baseURL, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '', email: 'nobody' }) });
+    assert.equal(keyless.status, 400);
+    assert.deepEqual((await keyless.json()).error.details.fieldErrors.map((item: { field: string }) => item.field).sort(), ['Idempotency-Key', 'email', 'name']);
     await denied(await admit(first, other.candidateId));
     await denied(await admit(first, first.candidateId, '', inviteId + '.' + 'f'.repeat(64)));
     const replacement = await issue(`/${first.candidateId}/invitations`, {});
@@ -78,7 +106,7 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     assert.equal(nextAdmission.status, 200);
     const nextSession = (await nextAdmission.json()).data;
     assert.notEqual(nextSession.sessionId, session.sessionId);
-    await app.stop(); app = await startApp(fixture.env);
+    await app.stop(); app = await startApp(env);
     const listResponse = await request(); assert.equal(listResponse.status, 200);
     const list = (await listResponse.json()).data;
     const row = list.items.find((item: { id: string }) => item.id === first.candidateId);
@@ -93,11 +121,11 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     // Exercise the list's real keyset boundary, not its SQL implementation.
     for (let index = 0; index < 24; index++) await issue('', { name: `Volunteer ${index}`, email: `volunteer${index}@example.com` });
     const firstPage = (await (await request()).json()).data;
-    assert.equal(firstPage.items.length, 25); assert.equal(firstPage.total, 27); assert.equal(firstPage.hasNext, true);
+    assert.equal(firstPage.items.length, 25); assert.equal(firstPage.total, 28); assert.equal(firstPage.hasNext, true);
     const cursor = (row: { id: string; updatedAtUtc: string }, direction: string) => '?' + new URLSearchParams({ cursorId: row.id, cursorTime: row.updatedAtUtc, direction });
     const secondPage = (await (await request(cursor(firstPage.items.at(-1), 'next'))).json()).data;
-    assert.equal(secondPage.items.length, 2); assert.equal(secondPage.hasNext, false);
-    assert.equal(new Set([...firstPage.items, ...secondPage.items].map(item => item.id)).size, 27);
+    assert.equal(secondPage.items.length, 3); assert.equal(secondPage.hasNext, false);
+    assert.equal(new Set([...firstPage.items, ...secondPage.items].map(item => item.id)).size, 28);
     const back = (await (await request(cursor(secondPage.items[0], 'previous'))).json()).data;
     assert.deepEqual(back.items.map((item: { id: string }) => item.id), firstPage.items.map((item: { id: string }) => item.id));
     for (const [cookie, status] of [['', 401], [ownerCookie + 'forged', 401], [sessionCookie(fixture.env.AUTH_SECRET, owner, 1), 401], [sessionCookie(fixture.env.AUTH_SECRET, foreign), 403], [sessionCookie(fixture.env.AUTH_SECRET, recruiter), 404]] as const) {

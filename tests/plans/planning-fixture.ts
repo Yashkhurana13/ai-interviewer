@@ -50,8 +50,11 @@ export async function planningFixture(initialPlan: unknown) {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     // Pass a candidate to issue that person a new link instead of adding someone.
     const upload = async (text?: string, existing?: string) => {
-      const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates` + (existing ? `/${existing}/invitations` : ''), { method: 'POST', headers: headers(),
-        body: JSON.stringify(existing ? {} : { name: 'Meera Pillai', email: `meera-${crypto.randomUUID()}@example.test` }) });
+      const candidates = app!.baseURL + `/api/v1/roles/${role}/candidates`;
+      const added = existing ? null : await fetch(candidates, { method: 'POST', headers: headers(), body: JSON.stringify({ name: 'Meera Pillai', email: `meera-${crypto.randomUUID()}@example.test` }) });
+      if (added) assert.equal(added.status, 201, await added.clone().text());
+      // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+      const issued = await fetch(`${candidates}/${existing ?? (await added!.json()).data.candidateId}/invitations`, { method: 'POST', headers: headers(), body: '{}' });
       assert.equal(issued.status, 201, await issued.clone().text());
       const link = (await issued.json()).data;
       const token = new URL(link.url).pathname.split('/').at(-1)!;

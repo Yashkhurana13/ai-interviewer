@@ -5,6 +5,10 @@ import { AccessError } from "@/server/core/errors";
 import type { requirePrincipal } from "@/server/core/principal";
 import type { readRole } from "@/server/roles/service";
 import { latestPlan } from "@/server/plans/draft.service";
+import type { Prisma } from "@/generated/prisma/client";
+import { deliveryForRetryKey, enqueueEmail } from "@/server/email/delivery.service";
+import { invitationEmail } from "@/server/email/templates";
+import { readInvitedRole } from "@/server/roles/service";
 import { invitationToken, type CandidateInput } from "./candidate.contract";
 
 type Principal = Awaited<ReturnType<typeof requirePrincipal>>;
@@ -15,11 +19,18 @@ const lifetime = 7 * 86400000;
 export const admissionCookie = (invitationId: string) => `screenly.candidate.${invitationId}`;
 const unavailable = () => new AccessError("ACCESS_DENIED", "This invite link is unavailable. Ask the person who invited you for a new link.", 403);
 
-export async function issueInvitation(principal: Principal, role: Role, person: CandidateInput | string) {
+// A new candidate is emailed their link: `retryKey` names the request, and a repeat of it returns the
+// first result without a second candidate or email. A candidate's id asks for a new link to copy, as before.
+export async function issueInvitation(principal: Principal, role: Role, person: CandidateInput | string, retryKey = "") {
   return database().$transaction(async tx => {
     // Share the plan editor's lock so issuing a link pins the approved version.
     const scope = `draft-rubric:${role.organisationId}:${role.id}`;
     await tx.$queryRaw`SELECT true FROM pg_advisory_xact_lock(hashtextextended(${scope}, 0))`;
+    const earlier = typeof person === "string" ? null : await deliveryForRetryKey(role.organisationId, retryKey, tx);
+    // A key names one request. Used again for someone else, it must not pass as that person's creation.
+    if (earlier && typeof person !== "string" && !await tx.candidate.findFirst({ where: { id: earlier.candidateId, organisationId: role.organisationId, roleId: role.id, email: person.email }, select: { id: true } }))
+      throw new AccessError("ACCESS_DENIED", "This retry key was already used for another candidate. Reload the page and try again.", 409);
+    if (earlier) return { candidateId: earlier.candidateId, expiresAtUtc: earlier.linkExpiresAtUtc.toISOString(), emailStatus: earlier.deliveryStatus };
     const plan = await latestPlan(role, tx);
     if (!plan?.approved || role.status === "closed") throw new AccessError("ACCESS_DENIED", "Approve the latest interview plan before creating an invite link.", 409);
     const audit = { organisationId: role.organisationId, createdByAccountId: principal.id, modifiedByAccountId: principal.id };
@@ -35,7 +46,11 @@ export async function issueInvitation(principal: Principal, role: Role, person: 
     const invitation = await tx.invitation.create({ data: { ...audit, candidateId: candidate.id, rubricVersionId: plan.id, secretHash: hash(secret), createdAtUtc: now, expiresAtUtc } });
     await tx.candidate.update({ where: { id: candidate.id, organisationId: role.organisationId }, data: { modifiedByAccountId: principal.id, updatedAtUtc: now } });
     await tx.candidateHistory.create({ data: { ...audit, candidateId: candidate.id, action: typeof person === "string" ? "link-created" : "created", snapshot: { invitationId: invitation.id, rubricVersionId: plan.id } } });
-    return { candidateId: candidate.id, url: new URL(`/i/${invitation.id}.${secret}`, configuration().AUTH_URL).href, expiresAtUtc: expiresAtUtc.toISOString() };
+    const url = new URL(`/i/${invitation.id}.${secret}`, configuration().AUTH_URL).href;
+    if (typeof person === "string") return { candidateId: candidate.id, url, expiresAtUtc: expiresAtUtc.toISOString() };
+    // The link leaves only by email. It is not returned, listed or logged.
+    await enqueueEmail(tx, "invite", { organisationId: role.organisationId, candidateId: candidate.id, invitationId: invitation.id }, retryKey, url, expiresAtUtc);
+    return { candidateId: candidate.id, expiresAtUtc: expiresAtUtc.toISOString(), emailStatus: "queued" };
   });
 }
 
@@ -63,4 +78,13 @@ export async function admitInvitation(token: string, expected: { roleId: string;
     await tx.candidateHistory.create({ data: { ...scope, action: "admitted", snapshot: { invitationId: id, sessionId: session.id } } });
     return { sessionId: session.id, expiresAtUtc: current.expiresAtUtc, browserSecret: binding };
   });
+}
+
+// The invitation email for a link, or null when that link can no longer be used: replaced by a new
+// link, expired, or its candidate or role gone. A delayed send must not deliver a dead link.
+export async function composeInvitationEmail(facts: { organisationId: string; invitationId: string; link: string; expiresAtUtc: Date }, tx: Prisma.TransactionClient) {
+  const invitation = await tx.invitation.findFirst({ where: { id: facts.invitationId, organisationId: facts.organisationId, deletedAtUtc: null, revokedAtUtc: null,
+    expiresAtUtc: { gt: new Date() }, candidate: { deletedAtUtc: null } }, select: { candidate: { select: { name: true, email: true, roleId: true } } } });
+  const role = invitation && await readInvitedRole(facts.organisationId, invitation.candidate.roleId);
+  return role ? invitationEmail(invitation.candidate, role, facts.link, facts.expiresAtUtc) : null;
 }

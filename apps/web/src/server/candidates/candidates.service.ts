@@ -1,5 +1,6 @@
 import { database } from "@/server/core/database";
 import { Prisma } from "@/generated/prisma/client";
+import { deliveryStatuses } from "@/server/email/delivery.service";
 import type { readRole } from "@/server/roles/service";
 import type { CandidateQuery } from "./candidate.contract";
 
@@ -31,8 +32,11 @@ export async function listCandidates(role: NonNullable<Awaited<ReturnType<typeof
           select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true } },
         _count: { select: { sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null } } } },
       } });
+  const emails = await deliveryStatuses(role.organisationId, rows.map(row => row.id));
   const more = rows.length > 25, items = rows.slice(0, 25).map(({ invitations, sessions, _count, ...candidate }) => ({
     ...candidate, invitation: invitations[0] ?? null, session: sessions[0] ?? null, attempts: _count.sessions,
+    // The latest booking email. Null for a candidate whose link was only ever copied by hand.
+    bookingEmail: emails.get(candidate.id) ?? null,
   }));
   if (previous) items.reverse();
   return { items, total: count.length, hasPrevious: previous ? more : Boolean(query.cursorId), hasNext: previous ? Boolean(query.cursorId) : more };

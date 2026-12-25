@@ -1,3 +1,4 @@
+import { mailServer } from './mail.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, cp, mkdir, symlink } from 'node:fs/promises';
@@ -64,6 +65,7 @@ export async function startApp(env) {
 export async function createEnvironment() {
   if (!process.env.TEST_DATABASE_URL) throw new Error('Use npm test to start disposable Postgres, or set TEST_DATABASE_URL to a disposable Postgres cluster.');
   const home = await mkdtemp(resolve(tmpdir(), 'proto-test-'));
+  const mail = await mailServer();
   const name = `proto_${randomUUID().replaceAll('-', '')}`;
   const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
   const url = new URL(process.env.TEST_DATABASE_URL);
@@ -73,14 +75,18 @@ export async function createEnvironment() {
     AUTH_SECRET: randomUUID() + randomUUID(), OWNER_PASSWORD_HASH: await hash(ownerPassword),
     ORGANISATION_ID: '019b28c0-0000-7000-8000-000000000001', ORGANISATION_NAME: 'PROTO test organisation', OWNER_EMAIL: ownerEmail, APP_ENV: 'test',
     // Checked at start-up. Tests that open rooms point these at their own LiveKit server.
-    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1' };
+    LIVEKIT_URL: 'ws://127.0.0.1:7880', LIVEKIT_API_KEY: 'test-key', LIVEKIT_API_SECRET: randomUUID(), NEXT_TELEMETRY_DISABLED: '1',
+    // Candidate email goes to a stand-in mail service (mail.mjs), never to a real inbox.
+    RESEND_API_URL: mail.url, RESEND_API_KEY: 'test-mail-key', RESEND_FROM: 'PROTO hiring <interviews@example.test>',
+    INTERVIEW_REPLY_TO: 'hiring@example.test', EMAIL_DELIVERY_KEY: randomUUID() + randomUUID() };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
   try {
     await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], env);
     await run(process.execPath, ['--import', 'tsx', 'prisma/seed.ts'], env);
-  } catch (error) { await database.end(); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
-  return { env, database, async dispose() {
+  } catch (error) { await mail.dispose(); await database.end(); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
+  return { env, database, mail, async dispose() {
+    await mail.dispose();
     await database.end();
     await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
     await admin.end();

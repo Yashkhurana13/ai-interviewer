@@ -34,7 +34,7 @@ printf '%s' "$owner_password" | npx tsx scripts/privacy.ts delete <candidateId> 
 
 What happens at once: the candidate's links and browser session stop working, a live interview room is closed, and the interviewer's saved copy of a live call is refused, which makes the interviewer discard its backup file.
 
-What the job then removes: the recording files and their records, the resume file and its text, the per-candidate interview plan, the transcript, the scorecard, the consent record, the closing answers, queued jobs for those interviews, and the name and email. The candidate no longer appears in the app. One row stays with the name "Deleted candidate", who deleted it and when.
+What the job then removes: the recording files and their records, the resume file and its text, the per-candidate interview plan, the transcript, the scorecard, the consent record, the closing answers, queued jobs for those interviews, the record of booking emails with its stored link, and the name and email. A booking email still waiting to be sent is not sent. The candidate no longer appears in the app. One row stays with the name "Deleted candidate", who deleted it and when.
 
 ## Close a role
 
@@ -46,7 +46,7 @@ The answer shows `candidates` and `anonymised`. Run the same command again until
 
 What happens at once: the role is closed, every candidate link for it stops working, no new link can be made, and live rooms are closed.
 
-What the job then does for each candidate: it removes the recording, the resume, the per-candidate plan, the consent record, and all free text (the transcript, the quotes, the scorer's reasons and summary, and the topic notes). Free text cannot be made anonymous safely, so it is erased. What stays is anonymous: the end status, the times, the scores and the recommendation, under the name "Anonymous candidate". The role, its history and its approved plan versions stay unchanged. A closed role cannot be opened again.
+What the job then does for each candidate: it removes the recording, the resume, the per-candidate plan, the consent record, the record of booking emails with its stored link, and all free text (the transcript, the quotes, the scorer's reasons and summary, and the topic notes). Free text cannot be made anonymous safely, so it is erased. What stays is anonymous: the end status, the times, the scores and the recommendation, under the name "Anonymous candidate". The role, its history and its approved plan versions stay unchanged. A closed role cannot be opened again.
 
 ## If it does not finish
 
