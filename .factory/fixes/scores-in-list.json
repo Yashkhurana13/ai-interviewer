@@ -1,0 +1,19 @@
+{
+  "accounting_since": "2026-12-25T23:06:44.212225+00:00",
+  "base": "aa0884f20e3874be5b9bd4b33d249a9f89e75cd6",
+  "branch": "fix/scores-in-list",
+  "done_when": "The candidate list shows a finished interview's three scores and its recommendation, says when scoring failed, and shows a dash when there is no score yet",
+  "fix_kind": "ui",
+  "fix_kind_explicit": true,
+  "human_touches": 0,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-25T23:06:44.206312+00:00",
+      "step": "start"
+    }
+  ],
+  "touch_tracking": true,
+  "why": "Show the scores in the candidate list"
+}
