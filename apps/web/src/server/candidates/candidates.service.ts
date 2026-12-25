@@ -37,3 +37,10 @@ export async function listCandidates(role: NonNullable<Awaited<ReturnType<typeof
   if (previous) items.reverse();
   return { items, total: count.length, hasPrevious: previous ? more : Boolean(query.cursorId), hasNext: previous ? Boolean(query.cursorId) : more };
 }
+
+// One candidate of a role with every interview attempt, oldest first. Null when the role has no such candidate.
+export async function candidateAttempts(role: NonNullable<Awaited<ReturnType<typeof readRole>>>, candidateId: string) {
+  return database().candidate.findFirst({ where: { id: candidateId, organisationId: role.organisationId, roleId: role.id, deletedAtUtc: null },
+    select: { id: true, name: true, sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "asc" }, { id: "asc" }],
+      select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true, rubricVersionId: true } } } });
+}

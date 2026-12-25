@@ -82,6 +82,14 @@
               },
               "mustCover": {
                 "type": "boolean"
+              },
+              "competencies": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
               }
             },
             "required": [
@@ -90,7 +98,8 @@
               "budgetSeconds",
               "openingQuestion",
               "probes",
-              "mustCover"
+              "mustCover",
+              "competencies"
             ],
             "additionalProperties": false
           },

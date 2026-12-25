@@ -27,7 +27,7 @@ const transcript = [
 const summary = { covered: [], claims: [], weakAnswers: [], openThreads: [] };
 const topics = (go: string, reliability: string) => [{ id: 'Go', status: go, crossUsed: 0, summary }, { id: 'Reliability', status: reliability, crossUsed: 0, summary }];
 const names = rubric.competencies.map(item => item.name);
-const scored = (scores: (number | null)[], evidence = [{ seq: 2, quote: 'idempotent retries' }]) => ({ competencies: names.map((name, index) =>
+const scored = (scores: (number | null)[], evidence = [{ seq: 2, quote: 'idempotent retries' }]) => ({ summary: 'Clear on retries and measurement.', competencies: names.map((name, index) =>
   ({ name, score: scores[index], reason: scores[index] === null ? 'Not reached.' : 'Concrete example.', evidence: scores[index] === null ? [] : evidence })) });
 
 test('an ended interview becomes one validated scorecard, partial when it did not complete', async () => {
@@ -50,6 +50,7 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     const saved = await card(complete.sessionId);
     assert.deepEqual([saved.scoreStatus, saved.partial, saved.overallScore, saved.recommendation, saved.failureReason], ['scored', false, 4, 'Strong yes', null]);
     assert.deepEqual(saved.areaScores, { technical: 4, projects: 4, communication: 4 });
+    assert.equal(saved.summary, 'Clear on retries and measurement.');
     assert.deepEqual(saved.competencyScores.map((item: { name: string; area: string; weight: number; score: number }) => [item.name, item.area, item.weight, item.score]),
       rubric.competencies.map(item => [item.name, item.area, item.weight, 4]));
     assert.deepEqual(saved.competencyScores[0].evidence, [
@@ -62,8 +63,8 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     const facts = JSON.parse(scoring.contents[0].parts[0].text);
     assert.deepEqual(facts.transcript, transcript.filter(item => item.kind !== 'filler').map(({ seq, speaker, text }) => ({ seq, speaker, text })));
     assert.deepEqual(facts.rubric.competencies, rubric.competencies);
-    assert.deepEqual(Object.keys(facts).sort(), ['everyCompetencyReached', 'rubric', 'transcript']);
-    assert.equal(facts.everyCompetencyReached, true);
+    assert.deepEqual(Object.keys(facts).sort(), ['notReached', 'rubric', 'transcript']);
+    assert.deepEqual(facts.notReached, []);
     for (const sent of [JSON.stringify(safety), JSON.stringify(scoring)]) assert.doesNotMatch(sent, /Mm-hmm|interrupted|startAt|2026-12-19|Meera|usage/);
 
     // Scoring again, or a repeated end push, leaves the one scorecard as it is.
@@ -72,17 +73,19 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     assert.equal((await fixture.query(`SELECT 1 FROM jobs."Job" WHERE type='score_interview' AND payload->>'sessionId'=$1`, [complete.sessionId])).length, 1);
     assert.deepEqual(await card(complete.sessionId), saved);
 
-    // Left before the second topic: scored on what was reached, marked partial, never recommended.
-    // The scorer is not shown the topic that was never reached.
+    // Left before the second topic, the one that tests Project depth: scored on the competencies the
+    // asked topic tests, marked partial, never recommended. The scorer is not shown the unreached topic
+    // and is told which competency was not reached.
     const early = { endStatus: 'Left', endedReason: 'candidate_ended', topics: topics('done', 'skipped') };
-    const partial = await end(scored([5, 5, null]), early);
+    const partial = await end(scored([5, null, 4]), early);
     assert.equal((await score()).status, 200);
     const part = await card(partial.sessionId);
-    assert.deepEqual([part.scoreStatus, part.partial, part.overallScore, part.recommendation], ['scored', true, 5, null]);
-    assert.deepEqual(part.areaScores, { technical: 5, projects: 5, communication: null });
-    assert.deepEqual([part.competencyScores[2].score, part.competencyScores[2].evidence], [null, []]);
+    // (60*5 + 15*4) / 75
+    assert.deepEqual([part.scoreStatus, part.partial, part.overallScore, part.recommendation], ['scored', true, 4.8, null]);
+    assert.deepEqual(part.areaScores, { technical: 5, projects: null, communication: 4 });
+    assert.deepEqual([part.competencyScores[1].name, part.competencyScores[1].score, part.competencyScores[1].evidence], ['Project depth', null, []]);
     const shown = JSON.parse(JSON.parse(fixture.model.requests[1]).contents[0].parts[0].text);
-    assert.deepEqual([shown.everyCompetencyReached, shown.transcript.map((item: { seq: number }) => item.seq)], [false, [1, 2, 4, 5]]);
+    assert.deepEqual([shown.notReached, shown.transcript.map((item: { seq: number }) => item.seq)], [['Project depth'], [1, 2, 4, 5]]);
     assert.doesNotMatch(fixture.model.requests.join(''), /error budgets/);
 
     // An answer that cannot be trusted is asked for once more, then the failure is stored as it is.
@@ -95,13 +98,16 @@ test('an ended interview becomes one validated scorecard, partial when it did no
       ['a score of 3.5', scored([3.5, 4, 4])],
       ['a score with no evidence', scored([4, 4, 4], [])],
       ['an unscored competency in a completed call', scored([4, 4, null])],
-      ['a competency left out', { competencies: scored([4, 4, 4]).competencies.slice(1) }],
-      ['a competency scored twice', { competencies: [...scored([4, 4, 4]).competencies.slice(0, 2), scored([4, 4, 4]).competencies[0]] }],
+      ['a competency left out', { ...scored([4, 4, 4]), competencies: scored([4, 4, 4]).competencies.slice(1) }],
+      ['a competency scored twice', { ...scored([4, 4, 4]), competencies: [...scored([4, 4, 4]).competencies.slice(0, 2), scored([4, 4, 4]).competencies[0]] }],
       ['an extra field', { ...scored([4, 4, 4]), recommendation: 'Strong yes' }],
-      // A real answer, but on a topic the interview never reached.
-      ['a quote from a topic that was skipped', scored([5, 5, 5], [{ seq: 7, quote: 'error budgets' }]), early],
-      // Every topic was reached before the candidate left, so no competency may be left unscored.
-      ['a covered competency left unscored', scored([5, 5, null]), { endStatus: 'Left', endedReason: 'candidate_ended', topics: topics('done', 'partial') }],
+      // Which competencies were reached comes from the plan and the topics asked, not from the model.
+      ['a quote from a topic that was skipped', scored([5, null, 5], [{ seq: 7, quote: 'error budgets' }]), early],
+      ['an unreached competency scored from a reached topic', scored([5, 5, 5]), early],
+      ['a reached competency left unscored', scored([5, null, null]), early],
+      ['every competency left unscored', scored([null, null, null]), early],
+      // Every topic was asked before the candidate left, so every competency was reached.
+      ['a competency left unscored after every topic', scored([5, 5, null]), { endStatus: 'Left', endedReason: 'candidate_ended', topics: topics('done', 'partial') }],
     ];
     for (const [name, answer, change] of untrusted) {
       const who = await end(answer, change);

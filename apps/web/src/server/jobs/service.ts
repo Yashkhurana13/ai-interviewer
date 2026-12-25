@@ -102,3 +102,8 @@ export async function holdClaim(receipt: Receipt, type: string, seconds: number)
   if (!rows[0]) throw new AccessError('ACCESS_DENIED', 'This job claim has expired. Poll for work again.', 409);
   return rows[0].payload;
 }
+
+// True when the job with this key has used every attempt and will not run again.
+export async function jobGaveUp(idempotencyKey: string) {
+  return Boolean(await database().job.findFirst({ where: { idempotencyKey, jobStatus: "failed" }, select: { id: true } }));
+}

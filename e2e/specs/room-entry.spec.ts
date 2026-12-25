@@ -5,7 +5,7 @@ import { ConnectionQuality, LeaveRequest_Action, SignalResponse } from '@livekit
 import { test, expect } from '../fixtures/room';
 import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { standInInterviewer } from '../fixtures/interviewer';
-import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
 import { interviewPlan } from '../../tests/plans/fixture';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -273,7 +273,8 @@ test('Build now interview room keeps working on a slow or weak connection and af
     await expect(page.getByText('Connection weak', { exact: true })).toBeVisible();
     await expect.poll(width).toBeLessThanOrEqual(320);
     await quality(ConnectionQuality.GOOD);
-    await expect.poll(width).toBeGreaterThan(320);
+    // The camera restarts at full size, which has taken more than 20 seconds on the CI machine.
+    await expect.poll(width, { timeout: 60_000 }).toBeGreaterThan(320);
     // Still weak: the video stops and the voice goes on.
     await quality(ConnectionQuality.POOR);
     await expect(page.getByRole('alert').filter({ hasText: 'your video is off. The interview continues with audio only.' })).toBeVisible({ timeout: 30_000 });
@@ -351,5 +352,5 @@ test('Build now interview room keeps working on a slow or weak connection and af
     await page.getByRole('button', { name: 'Try again', exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: 'You ended the interview', exact: true })).toBeVisible();
     await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
-  } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
+  } finally { await closeAll(interviewer, candidate, owner); }
 });

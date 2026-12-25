@@ -13,7 +13,7 @@ import { rubric } from '../plans/fixture';
 // or rows removed while a failed storage delete leaves the file behind with nothing pointing at it.
 test('daily retention removes old resumes and plan text while keeping younger data and retrying storage failures', async () => {
   const plan = { topics: rubric.topicAreas.map(id => ({ id, reason: 'Required', budgetSeconds: 200,
-    openingQuestion: 'Describe your project.', probes: [], mustCover: true })),
+    openingQuestion: 'Describe your project.', probes: [], mustCover: true, competencies: rubric.competencies.map(item => item.name) })),
     reserveBank: Array.from({ length: 8 }, (_, i) => ({ id: `q${i}`, kind: i % 2 ? 'technical' : 'behavioural', question: 'Explain a choice.', easierVariant: 'Give one example.' })) };
   const f = await planningFixture(plan);
   try {

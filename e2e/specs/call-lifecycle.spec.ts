@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures/room';
-import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
 import { standInInterviewer } from '../fixtures/interviewer';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -14,8 +14,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 test('Build now closing screen follows the interviewer ending the call and saves the candidate\'s answers', async ({ browser, app, ownerState, livekit, buildPlans }, testInfo) => {
-  // The first browser test of a run: it pays for the dev server's first compile of every page it
-  // visits and for the screen check's reloads, which together have passed three minutes in CI.
+  // The first browser test of a run pays for the dev server's first compile of every page it visits.
   test.slow();
   const owner = await browser.newContext({ storageState: ownerState });
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -70,13 +69,19 @@ test('Build now closing screen follows the interviewer ending the call and saves
     const send = page.getByRole('button', { name: 'Send feedback', exact: true });
     const scale = page.getByRole('radiogroup', { name: /How natural did the conversation feel\?.*never affects your score/ });
     await expect(scale.getByRole('radio')).toHaveCount(5);
+    // A key pressed before React has attached to a freshly loaded page is lost, so wait until it has.
+    const live = (control: typeof send) => expect.poll(() => control.evaluate(node => Object.keys(node).some(key => key.startsWith('__reactProps')))).toBe(true);
+    await live(send);
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Choose a number from 1 to 5 first.' })).toBeVisible();
     await scale.getByRole('radio', { name: '1 Not at all', exact: true }).focus();
-    // One step at a time: the group moves focus a moment after each key, as a person would see it.
+    // The group chooses a number when focus reaches it while the arrow key is still down, and it
+    // moves focus a moment after the key goes down. So hold each key until focus has moved, as a
+    // person's finger does; a key released at once can move focus without choosing.
     for (const name of ['2', '3', '4']) {
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.down('ArrowRight');
       await expect(scale.getByRole('radio', { name, exact: true })).toBeFocused();
+      await page.keyboard.up('ArrowRight');
     }
     await expect(scale.getByRole('radio', { name: '4', exact: true })).toBeChecked();
     // A lost connection for this one request. Taking the whole browser offline also drops the dev
@@ -104,10 +109,19 @@ test('Build now closing screen follows the interviewer ending the call and saves
     }
     await checkScreen(page, { name: 'Candidate closing', path: url + '/done' });
 
-    await ask.press('Enter');
-    await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter');
+    // The screen check loads the page afresh.
+    // In CI the dev server has redrawn this page after the screen check, which puts the two-step
+    // request back to its first step. The request itself is saved once, so the two presses are
+    // repeated until the saved confirmation shows; each press has its own short limit.
     const received = page.getByRole('status').filter({ hasText: 'We have your deletion request.' });
-    await expect(received).toBeVisible();
+    await expect(async () => {
+      if (!await received.isVisible()) {
+        await live(ask);
+        await ask.press('Enter', { timeout: 3000 });
+        await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter', { timeout: 3000 });
+      }
+      await expect(received).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 90_000 });
     // Both answers are still there after a reload.
     await page.reload();
     await expect(received).toBeVisible();
@@ -122,7 +136,7 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await other.goto(app.baseURL + done);
     await expect(other.getByRole('heading', { name: 'This page is unavailable', exact: true })).toBeVisible();
     await expect(other.getByText('Meera')).toHaveCount(0);
-  } finally { await interviewer?.close(); await stranger.close(); await candidate.close(); await owner.close(); }
+  } finally { await closeAll(interviewer, stranger, candidate, owner); }
 });
 
 // Contract: with the interviewer in the room, the candidate's mute, Repeat and A moment reach it; a
@@ -177,5 +191,5 @@ test('Build now live controls, a rejoin and the candidate\'s own Stop reach the 
     await expect(page.getByRole('heading', { name: 'Thank you, Meera', exact: true })).toBeVisible();
     await expect(page.getByText(/^Your interview has ended\. It took \d\d:\d\d\. You can close this tab\.$/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Request deletion of my data', exact: true })).toBeVisible();
-  } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
+  } finally { await closeAll(interviewer, candidate, owner); }
 });

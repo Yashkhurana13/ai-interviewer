@@ -20,7 +20,7 @@ export async function readApprovedRubric(organisationId: string, roleId: string,
   durationSeconds: number, tx: Prisma.TransactionClient) {
   const version = await tx.roleRubricVersion.findFirst({ where: { id: versionId,
     organisationId, roleId, approvedAtUtc: { not: null }, deletedAtUtc: null } });
-  return version && { id: version.id, rubric: parseDraftPlan(version.plan, durationSeconds) };
+  return version && { id: version.id, version: version.version, rubric: parseDraftPlan(version.plan, durationSeconds) };
 }
 export async function buildInterviewPlan(tx: Prisma.TransactionClient, input: unknown) {
   const { organisationId, sessionId } = payloadSchema.parse(input);

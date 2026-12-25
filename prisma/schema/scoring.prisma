@@ -18,6 +18,8 @@ model Scorecard {
   overallScore Float?
   // Only for a completed interview.
   recommendation String?
+  // The scorer's short summary of the answers. Null when scoring failed.
+  summary String?
   failureReason String?
   scorerModel String
   providerProfile String
