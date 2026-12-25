@@ -7,7 +7,7 @@ import { interviewForRoom, interviewForSession } from "@/server/interviews/inter
 import type { Receipt } from "@/server/jobs/contracts";
 import { enqueue, holdClaim } from "@/server/jobs/service";
 import { listRoomRecordings, roomConnectionId, startCandidateRecording, type RoomEvent, type RoomRecording } from "@/server/providers/livekit.provider";
-import { deletePrivateObject, privateObjectExists, privateObjectStoredAt, privateRecordingUrl } from "@/server/providers/storage.provider";
+import { deletePrivateFolder, deletePrivateObject, privateObjectExists, privateObjectStoredAt, privateRecordingUrl } from "@/server/providers/storage.provider";
 import { stitchJob, type StitchResult } from "./recording.contract";
 
 type Tx = Prisma.TransactionClient;
@@ -141,4 +141,18 @@ export async function expireRecordings(cutoff: Date, tx: Tx) {
     await tx.recording.delete({ where: { id: recording.id } });
   }
   await tx.livekitEvent.deleteMany({ where: { createdAtUtc: { lte: cutoff } } });
+}
+
+// Privacy: every file and row of one interview's recording. A file that is still being written
+// would arrive after this, so the caller is told to wait and try again.
+export async function eraseSessionRecordings(tx: Tx, organisationId: string, sessionId: string) {
+  const interview = await interviewForSession(organisationId, sessionId, tx);
+  const listed = interview ? await listRoomRecordings(interview.roomName) : [];
+  if (listed.some(item => item.state === "recording"))
+    throw new AccessError("ACCESS_DENIED", "A recording file is still being written. Try this job again later.", 409);
+  // The folder in storage is the source: a file can be there without a row, and LiveKit forgets a
+  // finished egress after a day. Every key in it belongs to this interview only.
+  await deletePrivateFolder(folder(sessionId));
+  await tx.recordingSegment.deleteMany({ where: { organisationId, sessionId } });
+  await tx.recording.deleteMany({ where: { organisationId, sessionId } });
 }

@@ -28,7 +28,8 @@ export async function readScorecard(role: Role, candidateId: string, attempt?: n
   const base = { ...head, status: session.status, planVersion: rubric?.version ?? null, startedAtUtc, plannedSeconds: role.durationSeconds,
     seconds: startedAtUtc && endedAtUtc ? Math.max(0, Math.round((endedAtUtc.getTime() - startedAtUtc.getTime()) / 1000)) : null };
   if (["Not started", "In progress"].includes(session.status)) return { ...base, state: "waiting" as const };
-  if (!result || !result.transcript.some(line => line.speaker === "candidate" && line.kind !== "filler")) return { ...base, state: "no_transcript" as const };
+  // A closed role keeps its scores after the words are removed, so a saved scorecard is shown without them.
+  if (!result || (!card && !result.transcript.some(line => line.speaker === "candidate" && line.kind !== "filler"))) return { ...base, state: "no_transcript" as const };
   if (!card) return { ...base, state: await jobGaveUp(`score_interview:${session.id}`) ? "unavailable" as const : "pending" as const };
   if (card.scoreStatus !== "scored") return { ...base, state: "failed" as const };
   // Seconds into the interview, for a line of the transcript.

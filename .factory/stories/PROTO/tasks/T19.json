@@ -1,0 +1,133 @@
+{
+  "accounting_since": "2026-12-25T05:52:25.025057+00:00",
+  "branch": "task/PROTO-T19",
+  "human_touches": 1,
+  "known": [
+    {
+      "area": "apps/web/src/server/recordings/recording.service.ts",
+      "file": "apps/web/src/server/recordings/recording.service.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 155,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/interviews/end.service.ts",
+      "file": "apps/web/src/server/interviews/end.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 101,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Closing a role during a call leaves the retained interview marked In progress",
+      "work": 2
+    },
+    {
+      "area": "tests/privacy/deletion.test.ts",
+      "file": "tests/privacy/deletion.test.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 108,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Test: The deletion test does not prove that another candidate\u2019s recording is preserved",
+      "work": 1
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "6b9849aa7ce9bc7fefad0c85bede152c4b97f1ec261b2f8bb2d4ea94a23f2502",
+    "changed": "453eca52b3ab5522ab259f17af37efe831888ddd82820224d0bba35c9da443a9",
+    "commit": "1f94017c048e035fb09b36758b924f90eb6f43f1",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "669f6ed3-9439-442a-a203-e1d030b896e7",
+    "last_finding_number": 3,
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-25T05:52:25.019195+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-25T05:52:33.847162+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T06:29:56.521589+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T06:29:59.675334+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T06:34:28.081087+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T06:34:28.085593+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-25T06:36:31.090049+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-25T06:36:34.996229+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T06:37:16.504652+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-25T06:34:28.085593+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/privacy/deletion.test.ts",
+    "reason": "Owner delegated this call: one more round. The finding is a correct, one-line test repair that is already made.",
+    "wait_id": "71e4de0c-7e5f-4ff3-9609-024748bd4d5f",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "4ec796e8-a4f3-4b2b-88e8-ab52a962275e",
+    "head": "55351e80f0d5fb4b89d999f64d6e3f57efccf804",
+    "keys": {
+      "the open P0 test: the deletion test does not prove that another candidate\u2019s recording is preserved in tests/privacy/deletion.test.ts": 1
+    },
+    "round": 2
+  },
+  "touch_ids": [
+    "6bd68b46493b06edfe69560d"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "worker": "claude"
+}

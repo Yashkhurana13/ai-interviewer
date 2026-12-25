@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/interviews/end.service.ts\tClosing a role during a call leaves the retained interview marked In progress\tPROTO/T19",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/end.service.ts",
+      "line": 101,
+      "text": "Closing a role during a call leaves the retained interview marked In progress",
+      "from": "blocking",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/interviews/end.service.ts\tThe end watchdog waits for the room server inside the job's database transaction, so a slow room server holds the row lock.",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/end.service.ts",
+      "line": 75,
+      "text": "The end watchdog waits for the room server inside the job's database transaction, so a slow room server holds the row lock.",
+      "from": "worker",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/recordings/recording.service.ts\tNot done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.\tPROTO/T19",
+      "kind": "bug",
+      "path": "apps/web/src/server/recordings/recording.service.ts",
+      "line": 155,
+      "text": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
+      "from": "blocking",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/privacy/deletion.test.ts\tTest: The deletion test does not prove that another candidate\u2019s recording is preserved\tPROTO/T19",
+      "kind": "bug",
+      "path": "tests/privacy/deletion.test.ts",
+      "line": 108,
+      "text": "Test: The deletion test does not prove that another candidate\u2019s recording is preserved",
+      "from": "blocking",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/plans/interview-plan.service.ts\tA plan job that is already queued when its role closes fails on each try until the erase job removes it.",
+      "kind": "edge",
+      "path": "apps/web/src/server/plans/interview-plan.service.ts",
+      "line": 25,
+      "text": "A plan job that is already queued when its role closes fails on each try until the erase job removes it.",
+      "from": "worker",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "improve\tprisma/migrations/05-candidates/migration.sql\tThe candidate and role history tables accept no \"deleted\" or \"closed\" action, so those two events are recorded on the row only.",
+      "kind": "improve",
+      "path": "prisma/migrations/05-candidates/migration.sql",
+      "line": 256,
+      "text": "The candidate and role history tables accept no \"deleted\" or \"closed\" action, so those two events are recorded on the row only.",
+      "from": "worker",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

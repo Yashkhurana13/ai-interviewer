@@ -20,7 +20,7 @@ const refused = (message: string, status: number) => new AccessError("ACCESS_DEN
 // Who is calling, checked before anything of theirs is read: only the interviewer of this one
 // interview, and only until an hour after its booked end.
 export async function authenticateEndPush(sessionId: string, token: string | undefined) {
-  const interview = /^[0-9a-f-]{36}$/.test(sessionId) ? await database().interview.findFirst({ where: { sessionId, deletedAtUtc: null } }) : null;
+  const interview = /^[0-9a-f-]{36}$/.test(sessionId) ? await database().interview.findFirst({ where: { sessionId } }) : null;
   const hash = Buffer.from(sha256(token ?? ""));
   if (!interview || !token || !timingSafeEqual(hash, Buffer.from(interview.agentTokenHash))
       || Date.now() > interview.endAtUtc.getTime() + tokenGraceSeconds * 1000) throw refused("This interview token is not accepted.", 401);
@@ -85,4 +85,24 @@ export async function eraseExpiredResults(cutoff: Date, tx: Prisma.TransactionCl
   const expired = await tx.interviewResult.findMany({ where: { endedAtUtc: { lte: cutoff }, createdAtUtc: { lte: cutoff } }, select: { id: true, sessionId: true } });
   await tx.interviewResult.deleteMany({ where: { id: { in: expired.map(item => item.id) } } });
   return expired.map(item => item.sessionId);
+}
+
+// Privacy: closes the rooms of these interviews. Throws when the room server cannot be reached.
+export async function closeInterviewRooms(organisationId: string, sessionIds: string[], tx: Prisma.TransactionClient = database()) {
+  const interviews = await tx.interview.findMany({ where: { organisationId, sessionId: { in: sessionIds } }, select: { id: true, roomName: true } });
+  for (const interview of interviews) await closeInterviewRoom(interview.roomName);
+  return interviews.map(interview => interview.id);
+}
+
+// Privacy: after the rooms are closed, later reports about them are ignored and the saved ends go.
+// For a closed role the record stays without its words: free text cannot be made anonymous safely.
+export async function eraseInterviews(organisationId: string, sessionIds: string[], keepAnonymous: boolean, tx: Prisma.TransactionClient) {
+  const closed = await closeInterviewRooms(organisationId, sessionIds, tx);
+  await tx.interview.updateMany({ where: { id: { in: closed }, deletedAtUtc: null }, data: { deletedAtUtc: new Date() } });
+  const where = { organisationId, sessionId: { in: sessionIds } };
+  if (!keepAnonymous) return void await tx.interviewResult.deleteMany({ where });
+  for (const result of await tx.interviewResult.findMany({ where, select: { id: true, topics: true } })) {
+    const topics = (result.topics as { id: string; status: string; crossUsed?: number }[]).map(({ id, status, crossUsed }) => ({ id, status, crossUsed }));
+    await tx.interviewResult.update({ where: { id: result.id }, data: { transcript: [], topics, events: [] } });
+  }
 }

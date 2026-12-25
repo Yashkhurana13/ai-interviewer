@@ -53,3 +53,12 @@ export async function readPlanningRole(organisationId: string, id: string, tx: P
   return tx.role.findFirst({ where: { organisationId, id, deletedAtUtc: null, status: { not: 'closed' } },
     select: { jobDescription: true, durationSeconds: true } });
 }
+
+// Closing cannot be undone from the app. The role, its history and its approved plans are kept,
+// and the role row records who closed it and when.
+// Null when the caller cannot see the role.
+export async function closeRole(principal: Principal, id: string, tx: Prisma.TransactionClient) {
+  const role = await tx.role.findFirst({ where: { ...scope(principal), id } });
+  if (!role || role.status === "closed") return role;
+  return tx.role.update({ where: { id }, data: { status: "closed", modifiedByAccountId: principal.id } });
+}

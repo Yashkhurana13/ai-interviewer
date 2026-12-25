@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, NotFound } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, HeadObjectCommand, NotFound } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { z } from "zod";
 
@@ -45,3 +45,15 @@ export async function privateObjectStoredAt(key: string) {
 export const privateObjectExists = async (key: string) => (await privateObjectStoredAt(key)) !== undefined;
 // Deleting a missing object succeeds, so a repeated cleanup is safe.
 export const deletePrivateObject = deletePrivateResume;
+
+// Deletes every object whose key starts with the prefix, whether or not anything else knows its key.
+export async function deletePrivateFolder(prefix: string) {
+  const { client, bucket } = storage();
+  try {
+    for (;;) {
+      const keys = (await client.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix }))).Contents?.flatMap(item => item.Key ? [item.Key] : []) ?? [];
+      if (!keys.length) return;
+      for (const Key of keys) await client.send(new DeleteObjectCommand({ Bucket: bucket, Key }));
+    }
+  } finally { client.destroy(); }
+}
