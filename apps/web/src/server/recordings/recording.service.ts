@@ -7,7 +7,7 @@ import { interviewForRoom, interviewForSession } from "@/server/interviews/inter
 import type { Receipt } from "@/server/jobs/contracts";
 import { enqueue, holdClaim } from "@/server/jobs/service";
 import { listRoomRecordings, roomConnectionId, startCandidateRecording, type RoomEvent, type RoomRecording } from "@/server/providers/livekit.provider";
-import { deletePrivateObject, privateObjectExists, privateObjectStoredAt, privateRecordingUrl } from "@/server/providers/storage.provider";
+import { deletePrivateFolder, deletePrivateObject, privateObjectExists, privateObjectStoredAt, privateRecordingUrl } from "@/server/providers/storage.provider";
 import { stitchJob, type StitchResult } from "./recording.contract";
 
 type Tx = Prisma.TransactionClient;
@@ -150,10 +150,9 @@ export async function eraseSessionRecordings(tx: Tx, organisationId: string, ses
   const listed = interview ? await listRoomRecordings(interview.roomName) : [];
   if (listed.some(item => item.state === "recording"))
     throw new AccessError("ACCESS_DENIED", "A recording file is still being written. Try this job again later.", 409);
-  const rows = await tx.recordingSegment.findMany({ where: { organisationId, sessionId }, select: { objectKey: true } });
-  // LiveKit's list covers a file whose report never arrived. Only keys in this interview's folder are trusted.
-  const keys = [joinedKey(sessionId), ...rows.map(row => row.objectKey), ...listed.map(item => item.objectKey).filter(key => key.startsWith(folder(sessionId)))];
-  for (const key of new Set(keys)) await deletePrivateObject(key);
+  // The folder in storage is the source: a file can be there without a row, and LiveKit forgets a
+  // finished egress after a day. Every key in it belongs to this interview only.
+  await deletePrivateFolder(folder(sessionId));
   await tx.recordingSegment.deleteMany({ where: { organisationId, sessionId } });
   await tx.recording.deleteMany({ where: { organisationId, sessionId } });
 }

@@ -88,6 +88,8 @@ export async function erasePerson(organisationId: string, candidateId: string, k
   const sessions = await tx.interviewSession.findMany({ where: mine, select: { id: true, resumeObjectKey: true } });
   for (const session of sessions) if (session.resumeObjectKey) await deletePrivateResume(session.resumeObjectKey);
   await tx.interviewSession.updateMany({ where: mine, data: { resumeText: null, resumeObjectKey: null, consent: Prisma.DbNull, browserSecretHash: unusable() } });
+  // A call that was live when its room was closed has ended: no end push for it is accepted any more.
+  await tx.interviewSession.updateMany({ where: { ...mine, status: "In progress" }, data: { status: "Stopped", endedAtUtc: new Date() } });
   await tx.invitation.updateMany({ where: mine, data: { secretHash: unusable(), revokedAtUtc: new Date() } });
   if (!keepAnonymous) await tx.closingFeedback.deleteMany({ where: { organisationId, sessionId: { in: sessions.map(session => session.id) } } });
   await tx.candidate.updateMany({ where: { id: candidateId, organisationId }, data: { name: keepAnonymous ? "Anonymous candidate" : "Deleted candidate", email: noEmail } });

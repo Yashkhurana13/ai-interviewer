@@ -7,7 +7,7 @@ import { ownerPassword } from '../../e2e/fixtures/app.mjs';
 import { interviewFixture } from '../interviews/started-interview';
 import { interviewPlan } from '../plans/fixture';
 import { fakeRecorder } from '../recordings/fake-recorder';
-import { finished, personal } from './finished-interview';
+import { finished, joined, personal } from './finished-interview';
 
 // Contract (Done when 2 and 3): only an organisation admin can close a role or carry out a deletion.
 // Closing needs a typed confirmation, ends every candidate's access at once, and leaves only anonymous
@@ -38,6 +38,8 @@ test('Done when 2 and 3: only an admin closes a role or deletes a candidate, and
     fixture.model.plan = interviewPlan;
     const waiting = await fixture.upload();
     assert.equal((await fixture.job('build_plan', await fixture.claim('build_plan'))).status, 200);
+    // A third is in a live call.
+    const talking = await joined(fixture);
     const resumeKey = (await fixture.session(done.sessionId)).resumeObjectKey;
     const before = (await (await scorecard(done)).json()).data;
     assert.deepEqual([before.candidate.name, before.state, before.recommendation, before.overallScore, before.summary], ['Meera Pillai', 'scored', 'Strong yes', 4, 'Clear on retries.']);
@@ -69,15 +71,21 @@ test('Done when 2 and 3: only an admin closes a role or deletes a candidate, and
     // Confirmed: the role is closed and every candidate's access ends before any job has run.
     const closed = await close({ confirm: 'close' });
     assert.equal(closed.status, 200, await closed.clone().text());
-    assert.deepEqual((await closed.json()).data, { roleId: fixture.role, status: 'closed', candidates: 2, anonymised: 0 });
+    assert.deepEqual((await closed.json()).data, { roleId: fixture.role, status: 'closed', candidates: 3, anonymised: 0 });
     assert.equal(await roleStatus(), 'closed');
+    assert.equal(await fixture.rooms(talking.sessionId), 0);
     assert.equal((await fixture.candidate(waiting, 'session', { action: 'join' })).status, 403);
     assert.equal((await fixture.candidate(done, 'closing', { action: 'rate', sessionId: done.sessionId, rating: 5 })).status, 403);
     assert.notEqual((await post(`/api/v1/roles/${fixture.role}/candidates/${done.candidateId}/invitations`, {})).status, 201);
 
     // One job per candidate removes the personal text.
-    for (const _ of [done, waiting]) assert.equal((await fixture.job('erase_candidate', await fixture.claim('erase_candidate'))).status, 200);
+    for (const _ of [done, waiting, talking]) assert.equal((await fixture.job('erase_candidate', await fixture.claim('erase_candidate'))).status, 200);
     const after = (await (await scorecard(done)).json()).data;
+    // The call that was live is over for good: it reads as Stopped, not as still in progress, and its end push is refused.
+    const cut = (await (await scorecard(talking)).json()).data;
+    assert.deepEqual([cut.status, cut.state, cut.candidate.name], ['Stopped', 'no_transcript', 'Anonymous candidate']);
+    assert.equal((await fixture.push(talking.sessionId, talking.agentToken, fixture.body(talking.sessionId))).status, 410);
+    assert.equal(await fixture.result(talking.sessionId), undefined);
     // The numbers and the outcome stay.
     assert.deepEqual([after.candidate.name, after.state, after.status, after.recommendation, after.overallScore, after.seconds, after.summary],
       ['Anonymous candidate', 'scored', 'Completed', 'Strong yes', 4, 900, null]);
@@ -91,16 +99,16 @@ test('Done when 2 and 3: only an admin closes a role or deletes a candidate, and
     await assert.rejects(fixture.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: resumeKey })));
     const kept = await fixture.result(done.sessionId);
     assert.deepEqual([kept.endStatus, kept.transcript, kept.topics], ['Completed', [], [{ id: 'Go', status: 'done', crossUsed: 1 }]]);
-    // The role and its approved plan are still there, and both candidates are still listed, without names.
+    // The role and its approved plan are still there, and all three candidates are still listed, without names.
     assert.equal(await plans(), approved);
     const listed = (await (await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { headers: fixture.owner() })).json()).data.items;
-    assert.deepEqual(listed.map((item: { name: string; email: string }) => [item.name, item.email]), Array(2).fill(['Anonymous candidate', 'removed@invalid']));
+    assert.deepEqual(listed.map((item: { name: string; email: string }) => [item.name, item.email]), Array(3).fill(['Anonymous candidate', 'removed@invalid']));
 
     // Closing again, here with the owner's documented command, changes nothing and reports that the work is done. A late end push is refused.
     const again = spawnSync(process.execPath, ['--import', 'tsx', 'scripts/privacy.ts', 'close-role', fixture.role, '--confirm'], { input: ownerPassword, encoding: 'utf8',
       env: { PATH: process.env.PATH, APP_URL: fixture.baseURL, OWNER_EMAIL: fixture.env.OWNER_EMAIL } });
     assert.equal(again.status, 0, again.stderr);
-    assert.deepEqual(JSON.parse(again.stdout), { roleId: fixture.role, status: 'closed', candidates: 2, anonymised: 2 });
+    assert.deepEqual(JSON.parse(again.stdout), { roleId: fixture.role, status: 'closed', candidates: 3, anonymised: 3 });
     assert.equal((await fixture.push(done.sessionId, done.agentToken, done.end)).status, 410);
     assert.deepEqual((await fixture.result(done.sessionId)).transcript, []);
   } finally { await fixture.stop(); await recorder.close(); }
