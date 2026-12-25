@@ -11,7 +11,7 @@ import { interviewPlan, rubric } from './fixture';
 // that gave up is shown as still building.
 // New; closest tests/plans/interview-plan.test.ts owns what a plan must contain, tests/scoring/access.test.ts
 // owns scorecards. Real HTTP, Postgres and storage; the planner and the mail service are the only fakes.
-test('Done when 6: a booked candidate\'s plan is built once, read only by the role\'s members and changed by nobody', async () => {
+test('Done when 6: the plan of a booked candidate is built once, read only by members of the role and changed by nobody', async () => {
   const f = await planningFixture(interviewPlan);
   try {
     const query = async (sql: string, values: unknown[] = []) => (await f.database.query(sql, values)).rows;

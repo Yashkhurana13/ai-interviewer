@@ -12,7 +12,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 // control appears; long questions overflow a phone.
 // New; closest plan-approval.spec.ts owns the role's rubric. tests/plans/candidate-plan-access.test.ts owns
 // who may read and that nothing changes it. Real app, storage and jobs; planner and mail are stand-ins.
-test('Read a booked candidate\'s interview plan as it is built', async ({ browser, app, ownerState, mail, sendEmails, environment }, testInfo) => {
+test('Read the interview plan of a booked candidate as it is built', async ({ browser, app, ownerState, mail, sendEmails, environment }, testInfo) => {
   const owner = await browser.newContext({ storageState: ownerState, viewport: { width: 1440, height: 900 } }), candidate = await browser.newContext();
   try {
     const headers = { Origin: app.baseURL }, keyed = () => ({ ...headers, 'Idempotency-Key': crypto.randomUUID() }), api = app.baseURL + '/api/v1';
