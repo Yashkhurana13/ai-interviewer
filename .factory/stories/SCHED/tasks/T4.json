@@ -2,8 +2,241 @@
   "accounting_since": "2026-12-25T19:40:00.030769+00:00",
   "branch": "task/SCHED-T4",
   "human_touches": 0,
+  "known": [
+    {
+      "area": "apps/web/src/server/interviews/warm-start.service.ts",
+      "file": "apps/web/src/server/interviews/warm-start.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 23,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keep warm preparation pending until the interviewer joins",
+      "work": 2
+    },
+    {
+      "area": "tests/scheduling/timeline.test.ts",
+      "file": "tests/scheduling/timeline.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 58,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking",
+      "work": 2
+    },
+    {
+      "area": "tests/scheduling/timeline.test.ts",
+      "file": "tests/scheduling/timeline.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 52,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: expired-claim recovery for timed jobs",
+      "work": 2
+    },
+    {
+      "area": "test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate.run() in apps/agent/tests/test_dispatch.py",
+      "file": "apps/agent/tests/test_dispatch.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 25,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate",
+      "work": 2
+    },
+    {
+      "area": "tests/email/confirmation.test.ts",
+      "file": "tests/email/confirmation.test.ts",
+      "gain": 3,
+      "harm": 2,
+      "line": 9,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/SCHED/timeline.md",
+      "file": "docs/evidence/SCHED/timeline.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 20,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: controlled-inbox reminder and real interviewer dispatch",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/jobs/service.ts",
+      "file": "apps/web/src/server/jobs/service.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 45,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: cap warm dispatch at the planned three attempts",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/email/templates.ts",
+      "file": "apps/web/src/server/email/templates.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 52,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: identify the booked role in the reminder",
+      "work": 1
+    },
+    {
+      "area": "test_a_dispatch_that_ends_before_it_starts_is_refused() in apps/agent/tests/test_dispatch.py",
+      "file": "apps/agent/tests/test_dispatch.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 67,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: test a dispatch that ends strictly before it starts",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "c27610685e468defda3f25aa5a82b67c8c325378c9628ba082649120003e4353",
+    "changed": "9dea32628cb7a410eba81e8edde4ebe85ef297aead6f66a7100e78b40fb1043b",
+    "commit": "efdfed6224cec6288a79eefb875a1eebc898f20e",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7,
+      "8": 8,
+      "9": 9
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nCase: normal use - the interviewer worker restarts while LiveKit remains available.\nThe warm job completes as soon as `openCall` returns. LiveKit can accept a dispatch without assigning it to a worker, so the job can succeed with nobody in the room and leave no warm retry. The admission repair runs only when the candidate tries to join, after the preparation window. The ruling already identifies the interviewer's presence as the readiness signal. This success path never checks it. [LiveKit dispatch API](https://docs.livekit.io/reference/agents/agent-dispatch-service-api/) [Self-hosted LiveKit behavior when no worker is available](https://github.com/livekit/livekit/issues/4982)\nAdds work: verify worker presence before completing preparation; F 2 x H 2 = 4; 2 x C = 4",
+        "file": "apps/web/src/server/interviews/warm-start.service.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 23,
+        "priority": "P1",
+        "title": "Keep warm preparation pending until the interviewer joins",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - the dispatch is accepted but no interviewer handles the booking, or a reminder retry delivers a second email.\nThe timeline test calls the web job endpoints directly and sends the emitted metadata only to Python's validator. The separate worker tests use fixture metadata. This proof can pass without the running worker consuming the emitted candidate identity, plan and deadline or joining the room before admission. The reminder assertion also takes the first matching message, so a second delivery passes.",
+        "file": "tests/scheduling/timeline.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 58,
+        "priority": "P1",
+        "title": "Test: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - the job runner stops after claiming a due job and restarts after the lease expires.\nThe recovery case rewrites a completed warm job to `pending` and clears its claim and expiry. That exercises a fresh claim. If the claim endpoint stopped recovering expired `claimed` rows, this test would still pass while an interrupted reminder or warm job remained stranded.",
+        "file": "tests/scheduling/timeline.test.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 52,
+        "priority": "P1",
+        "title": "Gate: expired-claim recovery for timed jobs",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Test\nCase: normal use - the worker spends five minutes in the room before the candidate arrives.\nThe empty-room assertion observes speech output and end-push requests. Enabling the audio input or starting capture during warm-up would still pass because the test supplies no pre-entry input and observes neither capture boundary. Assert that capture stays off until the candidate connects.",
+        "file": "apps/agent/tests/test_dispatch.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 25,
+        "priority": "P1",
+        "title": "Test: test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Gate\nCase: normal use - a candidate books and expects a confirmation email.\nThe proof list omits the changed confirmation test, which checks delivery, the access link and the exact persisted due times. The listed timeline test starts after booking and checks the reminder and room. Add the existing confirmation test to the Done when 4 proof list so close tracks that clause.",
+        "file": "tests/email/confirmation.test.ts",
+        "gain": 3,
+        "harm": 2,
+        "line": 9,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Gate\nCase: normal use - the configured sender and interviewer worker handle a scheduled booking.\nThe evidence document defers both required provider checks to the volunteer call. This part calls for a separate authorized run in a local or existing environment, so the proof can be recorded before merge once the accounts are available. The current evidence has neither a receipt from a controlled inbox nor an interviewer observed waiting in the prepared room.",
+        "file": "docs/evidence/SCHED/timeline.md",
+        "gain": 3,
+        "harm": 3,
+        "line": 20,
+        "priority": "P1",
+        "title": "Gate: controlled-inbox reminder and real interviewer dispatch",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 2\nCase: normal use - LiveKit stays unavailable through the preparation window.\nThe new job becomes claimable under the same attempt predicate as `build_plan`, whose five claims the timeline test exercises. Warm dispatch therefore inherits the general retry policy despite the specified initial attempt and two retries at T-4 and T-3. The deadline guard limits when work can run but does not enforce the three-attempt budget.\nAdds work: apply the warm-dispatch retry budget and due times; F 2 x H 2 = 4; 2 x C = 4",
+        "file": "apps/web/src/server/jobs/service.ts",
+        "gain": 2,
+        "harm": 2,
+        "line": 45,
+        "priority": "P2",
+        "title": "Follow-up: cap warm dispatch at the planned three attempts",
+        "work": 2
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 1\nCase: normal use - a candidate books interviews for two roles at the same organisation.\nThe reminder shows the organisation and booked time but receives no role title. Candidates with multiple bookings must open the access link to identify which role the reminder is for. The delivery guidance calls for the role in the email itself.\nAdds work: pass the booked role title to the reminder template; F 2 x H 1 = 2; 2 x C = 2",
+        "file": "apps/web/src/server/email/templates.ts",
+        "gain": 2,
+        "harm": 1,
+        "line": 52,
+        "priority": "P2",
+        "title": "Follow-up: identify the booked role in the reminder",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 1, Harm 2\nThe named test sets the start and end to the same timestamp. It covers a zero-length booking and would still pass if the validator rejected equality while accepting a reversed interval. Exercise a strictly earlier end as well.\nAdds work: add a reversed interval to the dispatch validation case; F 1 x H 2 = 2; 2 x C = 2",
+        "file": "apps/agent/tests/test_dispatch.py",
+        "gain": 2,
+        "harm": 2,
+        "line": 67,
+        "priority": "P2",
+        "title": "Follow-up: test a dispatch that ends strictly before it starts",
+        "work": 1
+      }
+    ],
+    "id": "36807d03-7a1d-48dd-b0c7-4318da172182",
+    "last_finding_number": 9,
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-25T19:40:00.026263+00:00",
@@ -13,6 +246,10 @@
       "at": "2026-12-25T19:40:06.290194+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T19:42:28.922873+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
