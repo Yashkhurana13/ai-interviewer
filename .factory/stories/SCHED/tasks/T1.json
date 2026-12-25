@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-25T07:15:30.615817+00:00",
   "branch": "task/SCHED-T1",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/server/core/config.ts",
@@ -139,8 +139,8 @@
       "gain": 3,
       "harm": 3,
       "line": 5,
-      "outcome": "open",
-      "reason": "",
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
       "round": 1,
       "security": false,
       "title": "Test: Booking, waiting and read-only candidate plan screens have approved designs before implementation.",
@@ -182,7 +182,13 @@
     "branch_diff": "13cbbec1e0080465da88c261b4c3bae2fe01947ec118745400a089c425ceb981",
     "changed": "7e258133a1e5f0922c3911fc06bfa0622bea1bb680d093a16df3a749799ff8a8",
     "commit": "3d25b31a6bfe89d693d798c3a91125f13ec8177e",
-    "dismissals": [],
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
+        "finding": 2
+      }
+    ],
     "family": "codex",
     "finding_numbers": {
       "1": 3,
@@ -213,10 +219,10 @@
     ],
     "id": "a1d688c9-2400-420d-93eb-c51a6ea7ee19",
     "last_finding_number": 13,
-    "status": "blocked"
+    "status": "clean"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2026-12-25T07:15:30.612455+00:00",
@@ -244,12 +250,23 @@
       "at": "2026-12-25T09:30:08.028204+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-25T09:30:41.992617+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-25T09:30:08.028204+00:00",
+    "by": "owner",
+    "choice": "accept",
     "file": "e2e/specs/invitations.spec.ts",
-    "wait_id": "c4ac24ee-5ba5-4c17-a2b4-81bc0d09df4f"
+    "reason": "Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
+    "wait_id": "c4ac24ee-5ba5-4c17-a2b4-81bc0d09df4f",
+    "worker_round": 2
   },
   "stuck": {
     "close": "419e1a8b-0f25-4ae4-8576-a8837f485251",
@@ -260,6 +277,10 @@
     },
     "round": 1
   },
+  "touch_ids": [
+    "f1769e7ca20cf1e2d0b597f8"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
