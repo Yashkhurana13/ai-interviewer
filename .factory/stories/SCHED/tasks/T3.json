@@ -95,6 +95,10 @@
       "work": 1
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "a9d3d5060e30719e100ff94730d8a80d128ca28bb03d7368ede1ff5d39b7d542",
@@ -187,7 +191,7 @@
     "last_finding_number": 7,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -202,13 +206,18 @@
     {
       "at": "2026-12-25T18:41:13.543058+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-25T18:41:16.850131+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "c2090fe4cf246952126e9dfb4b6ceb994db2aee7",
+    "close": "840aeab9-b8e4-47b7-a129-475fa91db629",
+    "head": "605d99730ea8e6ad9ae2e42e2a8cbaf0381d7fd6",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "touch_tracking": true,
   "worker": "claude"
