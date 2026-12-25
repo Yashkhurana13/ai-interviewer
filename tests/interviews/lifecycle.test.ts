@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as path, resolve } from 'node:path';
 import { test } from 'node:test';
 import { interviewFixture } from './started-interview';
 
@@ -129,4 +132,72 @@ test('each way an interview can end stores its one end status', async () => {
       assert.doesNotMatch(expired, /Meera|deletion request/);
     }
   } finally { await fixture.stop(); }
+});
+
+// Contract (Scheduling, Done when 5): a booked interview ends at its booked end, however late the candidate
+// joins, and a candidate who never joins is Missed at that end, with their prepared room closed.
+// Regression: a late join gets a fresh full length; a missed booking stays open until its link expires; a
+// missed interview becomes Failed, or gets a recording and a scorecard; the closing page is lost at the end.
+// Extends the test above, which owns interviews without a booking.
+test('a booked interview keeps its end for a late candidate and is Missed for one who never came', async () => {
+  const f = await interviewFixture();
+  try {
+    const status = async (id: string) => (await f.session(id)).status;
+    const run = async (type: string) => { await f.holdRecordingJoins(); assert.equal((await f.job(type, await f.claim(type))).status, 200); };
+    const ready = async (name: string, pick: number) => {
+      const who = await f.book(name, pick);
+      assert.equal((await who.agree()).status, 200); assert.equal((await who.send()).status, 200); await run('build_plan');
+      return who;
+    };
+    const join = (who: { token: string; cookie: string; sessionId: string; candidateId: string }) => f.candidate(who as never, 'session', { action: 'join' });
+
+    // Ten of fifteen minutes late: five are left, and coming back does not add any.
+    const late = await ready('Meera', 0), end = new Date((await f.startIn(late.sessionId, -10)).getTime() + 900_000).toISOString();
+    for (let tries = 0; tries < 2; tries++) {
+      const joined = await join(late); assert.equal(joined.status, 200, await joined.clone().text());
+      assert.equal((await joined.json()).data.endAtUtc, end);
+    }
+
+    // The server's clock decides, exactly: refused a millisecond before the start and at the end, let in at the
+    // start and a millisecond before the end. A length or an end sent along is refused, not used.
+    const folder = mkdtempSync(path(tmpdir(), 'clock-')), file = path(folder, 'at');
+    try {
+      await f.restart({ ...f.livekit.env, CLOCK_AT: file, NODE_OPTIONS: `--require "${resolve('tests/interviews/clock-at.cjs')}"` });
+      const joinAt = async (who: { token: string; cookie: string; sessionId: string }, at: number, extra = {}) => { writeFileSync(file, String(at)); return f.candidate(who as never, 'session', { action: 'join', ...extra }); };
+      const punctual = await ready('Dev', 9), last = await ready('Esha', 12);
+      const start = (await f.startIn(punctual.sessionId, 0.1)).getTime(), close = (await f.startIn(last.sessionId, -14.9)).getTime() + 900_000;
+      assert.equal((await joinAt(punctual, start - 1)).status, 409); assert.equal(await status(punctual.sessionId), 'Not started');
+      for (const extra of [{ durationSeconds: 2700 }, { endAtUtc: new Date(start + 2_700_000).toISOString() }]) assert.equal((await joinAt(punctual, start, extra)).status, 400);
+      for (const [who, at, booked] of [[punctual, start, start + 900_000], [last, close - 1, close]] as const) {
+        const joined = await joinAt(who, at); assert.equal(joined.status, 200, await joined.clone().text());
+        assert.equal((await joined.json()).data.endAtUtc, new Date(booked).toISOString());
+      }
+      assert.equal((await joinAt(last, close)).status, 410);
+    } finally { rmSync(folder, { recursive: true, force: true }); await f.restart(f.livekit.env); }
+
+    // Nobody came. The room was ready; at the end the interview is Missed and the room is closed.
+    const missed = await ready('Arjun', 3); await f.startIn(missed.sessionId, 4); await run('warm_start');
+    assert.equal(await f.rooms(missed.sessionId), 1);
+    await f.startIn(missed.sessionId, -15.1);
+    assert.equal((await join(missed)).status, 410);
+    await run('no_show');
+    assert.deepEqual([await status(missed.sessionId), await f.rooms(missed.sessionId)], ['Missed', 0]);
+    // The one who joined late is not touched by it, and the watchdog leaves a missed interview Missed.
+    assert.equal(await status(late.sessionId), 'In progress');
+    await f.startIn(missed.sessionId, -25); await run('end_watchdog');
+    assert.equal(await status(missed.sessionId), 'Missed');
+    assert.deepEqual(await f.query(`SELECT type FROM jobs."Job" WHERE type IN ('stitch_recording','score_interview') AND payload->>'sessionId'=$1`, [missed.sessionId]), []);
+    // Their link still says what happened and takes a deletion request.
+    const page = async (name: string) => (await fetch(`${f.baseURL}/i/${missed.token}/${name}`, { headers: { Cookie: missed.cookie } })).text();
+    assert.match(await page('wait'), /This interview time has passed/);
+    const options = await page('done');
+    assert.match(options, /Request deletion of my data/); assert.doesNotMatch(options, /Thank you,|How natural/);
+
+    // The room server is down at the end: Missed is saved anyway, and the watchdog closes the room later.
+    const stuck = await ready('Chen', 6); await f.startIn(stuck.sessionId, 4); await run('warm_start'); await f.startIn(stuck.sessionId, -15.1);
+    await f.restart({ ...f.livekit.env, LIVEKIT_URL: 'ws://127.0.0.1:9' }); await run('no_show'); await f.restart(f.livekit.env);
+    assert.deepEqual([await status(stuck.sessionId), await f.rooms(stuck.sessionId)], ['Missed', 1]);
+    await f.startIn(stuck.sessionId, -25); await run('end_watchdog');
+    assert.equal(await f.rooms(stuck.sessionId), 0);
+  } finally { await f.stop(); }
 });

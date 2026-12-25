@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { configuration } from "@/server/core/config";
 import { AccessError } from "@/server/core/errors";
 import { readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
+import { startLocked } from "@/server/scheduling/wait";
 import { LiveRoom } from "@/components/live-room";
 
 export const metadata = { title: "Interview · Screenly" };
@@ -26,6 +28,7 @@ export default async function InterviewRoomPage({ params }: { params: Promise<{ 
     return <Notice title="We could not load your interview"><p>Check your connection and reload this page to try again.</p><a className={link} href={`/i/${token}/room`}>Reload the interview</a></Notice>;
   }
   const session = access.invite.session, contact = configuration().OWNER_EMAIL;
+  if (session?.status === "Not started" && startLocked(session)) redirect(`/i/${token}/wait`);
   if (!session || !hasCurrentConsent(session.consent)) return <Notice title="Review consent before you join"><p>Read the current provider notice and agree to both choices. Your camera and microphone stay off until then.</p><a className={link} href={`/i/${token}`}>Review consent</a></Notice>;
   if (session.endedAtUtc || !["Not started", "In progress"].includes(session.status)) return <Notice title="This interview has ended">
     <p>Thank you for your time. Ask the person who invited you for a new link if you need another try.</p>

@@ -29,10 +29,11 @@ export async function markInterviewEnded(organisationId: string, sessionId: stri
     status: { in: status === "Failed" ? ["In progress"] : ["In progress", "Failed"] } }, data: { status, endedAtUtc: at } });
 }
 
-// A candidate who never joined before the invitation ran out.
+// A candidate who never joined before their booked end or, without a booking, before the invitation ran out.
 export async function markMissedSessions(tx: Prisma.TransactionClient) {
-  await tx.interviewSession.updateMany({ where: { status: "Not started", deletedAtUtc: null, invitation: { expiresAtUtc: { lte: new Date() } } },
-    data: { status: "Missed", endedAtUtc: new Date() } });
+  const now = new Date();
+  await tx.interviewSession.updateMany({ where: { status: "Not started", deletedAtUtc: null, OR: [{ scheduledEndUtc: { lte: now } }, { scheduledEndUtc: null, invitation: { expiresAtUtc: { lte: now } } }] },
+    data: { status: "Missed", endedAtUtc: now } });
 }
 
 // What scoring needs to find the rubric this interview was pinned to.

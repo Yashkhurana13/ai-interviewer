@@ -1,0 +1,137 @@
+{
+  "accounting_since": "2026-12-25T20:34:03.231217+00:00",
+  "branch": "task/SCHED-T5",
+  "human_touches": 0,
+  "known": [
+    {
+      "area": "apps/web/src/app/i/[token]/wait/keep-current.tsx",
+      "file": "apps/web/src/app/i/[token]/wait/keep-current.tsx",
+      "gain": 4,
+      "harm": 3,
+      "line": 13,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Start unlocks at the scheduled time, the server refuses early entry, and late arrival does not extend the scheduled end.",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/i/[token]/wait/page.tsx",
+      "file": "apps/web/src/app/i/[token]/wait/page.tsx",
+      "gain": 4,
+      "harm": 3,
+      "line": 43,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "The waiting page says the interview is ready while its plan is still queued",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/scheduled-interview.spec.ts",
+      "file": "e2e/specs/scheduled-interview.spec.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 132,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: functional check",
+      "work": 3
+    },
+    {
+      "area": "tests/interviews/lifecycle.test.ts",
+      "file": "tests/interviews/lifecycle.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 160,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Candidate admission at the exact booked boundaries",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/i/[token]/wait/keep-current.tsx",
+      "file": "apps/web/src/app/i/[token]/wait/keep-current.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 15,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Gate: the waiting screen gives no offline guidance",
+      "work": 2
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "dfc9d9738a77a5688e6ed2cfddde9f848766b9cf1c45959fb4ace00d54dd7f1e",
+    "changed": "ef6ba48ffb65229f7c9fa93f71ae97fb4b85729cc9211402b9cb3c1dfc12409c",
+    "commit": "f56a45f7f0f22500be92899c57b02b2b5ffcfe49",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 5
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Gate\nCase: normal use - a candidate loses Wi-Fi and stays offline through the next countdown update.\nThe offline handler shows the warning, but the timer and focus handlers still call `router.refresh()` while the browser is offline. With Next.js\u2019s default error handling, a failed refresh can reload the document and replace the waiting screen with the browser\u2019s network error page. That removes both the warning and the reconnect listener. The browser test reconnects as soon as the alert appears, so it can pass without reaching an offline refresh. Skip refreshes while the browser reports it is offline, and keep the immediate refresh on reconnection. [Next.js fetch fallback](https://raw.githubusercontent.com/vercel/next.js/canary/packages/next/src/client/components/router-reducer/fetch-server-response.ts)\nAdds work: skip refreshes while offline and keep the browser test offline through a refresh trigger; F 2 x H 2 = 4; 2 x C = 2",
+        "file": "apps/web/src/app/i/[token]/wait/keep-current.tsx",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 15,
+        "priority": "P1",
+        "title": "Gate: the waiting screen gives no offline guidance",
+        "work": 2
+      }
+    ],
+    "id": "27fd623c-47f3-42f4-9f94-d7cc1e2430e8",
+    "last_finding_number": 5,
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-25T20:34:03.222754+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-25T20:34:09.597461+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T21:16:09.359107+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T21:16:12.836282+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T22:20:40.080334+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "9bfb0650-63a8-4c0b-9daf-01e667696718",
+    "head": "dbe26e18e58ecd13a9f91ab4e1a2bace72aeb63d",
+    "keys": {},
+    "round": 1
+  },
+  "touch_tracking": true,
+  "worker": "claude"
+}

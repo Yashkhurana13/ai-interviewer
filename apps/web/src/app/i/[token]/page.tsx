@@ -8,12 +8,13 @@ import { linkProblem, readCandidateInvitation } from "@/server/candidates/candid
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
 import { currentDisclosure } from "@/server/providers/disclosures";
+import { missedBooking } from "@/server/scheduling/wait";
 import { LinkProblem } from "./book/link-problem";
 import { BookedSteps } from "./book/steps";
 import { ConsentForm } from "./consent-form";
 
-export default async function ConsentPage({ params }: { params: Promise<{ token: string }> }) {
-  const { token } = await params;
+export default async function ConsentPage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ review?: string }> }) {
+  const { token } = await params, { review } = await searchParams;
   let access, disclosure;
   try {
     const jar = await cookies();
@@ -29,6 +30,8 @@ export default async function ConsentPage({ params }: { params: Promise<{ token:
   const { invite, role, held } = access, session = invite.session;
   // An emailed link books a time first.
   if (invite.bookingRequired && !session) redirect(`/i/${token}/book`);
+  // Everything is done, or the time went by: the emailed link opens the waiting page.
+  if (missedBooking(session) || (!review && held && session?.scheduledStartUtc && session.resumeObjectKey && hasCurrentConsent(session.consent))) redirect(`/i/${token}/wait`);
   const start = session?.scheduledStartUtc, end = session?.scheduledEndUtc, zone = session?.timeZone;
   const minutes = Math.round(role.durationSeconds / 60), org = invite.organisation.name;
   return <>

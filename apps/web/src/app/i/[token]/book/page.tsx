@@ -36,6 +36,7 @@ export default async function BookPage({ params }: { params: Promise<{ token: st
     <p className="mb-6 text-muted-foreground">The interview takes {minutes} minutes, by voice and video, in this browser. Choose any free time in the next {days} days.</p>
     <BookingForm token={token} days={days} oneAtATime={capacity === 1} recruiter={recruiter} linkExpiresAt={me.linkExpiresAt} />
   </main></>;
+  if (new Date(me.booking.endAt) <= new Date()) redirect(`/i/${token}/wait`);
   const { timeZone: zone } = me.booking, start = new Date(me.booking.scheduledStart), end = new Date(me.booking.endAt);
   return <><BookedSteps current={1} /><main className="mx-auto w-full max-w-[760px] px-6 py-10">
     <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs text-success"><Check size={12} aria-hidden="true" />Booked</p>

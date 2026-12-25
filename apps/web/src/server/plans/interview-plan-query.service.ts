@@ -30,3 +30,9 @@ export async function readCandidatePlan(role: Role, candidateId: string) {
   if (!session.resumeUploadedAtUtc) return { ...base, state: "waiting" as const };
   return { ...base, state: await jobGaveUp(`build_plan:${session.id}`) ? "failed" as const : "building" as const, resumeAtUtc: session.resumeUploadedAtUtc };
 }
+
+// Whether an interview has its plan: "failed" when there is none and the last planned try has been used.
+export async function planProgress(organisationId: string, sessionId: string): Promise<"ready" | "building" | "failed"> {
+  if (await database().interviewPlan.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } }, select: { id: true } })) return "ready";
+  return await jobGaveUp(`build_plan:${sessionId}`) ? "failed" : "building";
+}

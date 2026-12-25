@@ -113,10 +113,10 @@ test('Done when 3: simultaneous bookings stay within capacity, repeats are safe 
     const open = (who: Who, cookie = '') => fetch(`${f.baseURL}/api/v1/candidate/consent`, { method: 'POST', headers: { Origin: f.baseURL, Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'open', token: who.token }) });
     assert.equal((await open(divya)).status, 409); assert.equal(await sessions(divya), 0);
 
-    // The link would run out before the interview, so booking makes it last until the end. The time is then fixed.
+    // The link would run out before the interview, so booking makes it last until a day after the end. The time is then fixed.
     await f.database.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()+interval '10 minutes' WHERE "candidateId"=$1`, [divya.candidateId]);
     assert.equal((await book(divya, last)).status, 201);
-    assert.equal((await one('SELECT "expiresAtUtc" AS at FROM candidates."Invitation" WHERE "candidateId"=$1', [divya.candidateId])).at.toISOString(), later(last, 15));
+    assert.equal((await one('SELECT "expiresAtUtc" AS at FROM candidates."Invitation" WHERE "candidateId"=$1', [divya.candidateId])).at.toISOString(), later(last, 15 + 1440));
     await assert.rejects(f.database.query(`UPDATE candidates."InterviewSession" SET "scheduledEndUtc"="scheduledEndUtc"+interval '5 minutes' WHERE "candidateId"=$1`, [divya.candidateId]), /cannot change/);
     // Changing the role's length later does not move it either.
     await f.database.query('UPDATE roles."Role" SET "durationSeconds"=2700 WHERE id=$1', [f.role]);
