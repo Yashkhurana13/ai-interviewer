@@ -312,7 +312,7 @@
     "last_finding_number": 12,
     "status": "blocked"
   },
-  "round": 2,
+  "round": 3,
   "status": "fixing",
   "steps": [
     {
@@ -332,13 +332,20 @@
     {
       "at": "2026-12-25T15:30:21.028688+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-25T15:47:32.628786+00:00",
+      "round": 3,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": "f422b0ec-d82b-44ef-a398-484a446cd4f1",
-    "head": "6f4b2acebe44642358aab8c7819497a563dbdeff",
-    "keys": {},
-    "round": 1
+    "close": "e9790225-604e-4b2d-a72c-bc1c7cc227ee",
+    "head": "b17ad5917ba0a9c0c882df452cf81b2cea445bbf",
+    "keys": {
+      "the open P0 a booking retry can take over the session after consent in apps/web/src/server/candidates/booked-session.service.ts": 1
+    },
+    "round": 2
   },
   "touch_tracking": true,
   "worker": "claude"
