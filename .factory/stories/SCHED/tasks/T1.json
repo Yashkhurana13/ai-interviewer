@@ -173,6 +173,10 @@
       "work": 1
     }
   ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
   "review": {
     "blocking_level": "P1",
     "branch_diff": "844e00e7cc99886ef7468f4c9dca9e4c6fa36d84899adb55430423b65a9fb0bd",
@@ -331,7 +335,7 @@
     "last_finding_number": 13,
     "status": "blocked"
   },
-  "round": 1,
+  "round": 2,
   "status": "fixing",
   "steps": [
     {
@@ -346,13 +350,21 @@
     {
       "at": "2026-12-25T08:38:08.146144+00:00",
       "step": "review"
+    },
+    {
+      "at": "2026-12-25T08:38:13.746945+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "7d8fd9d67066bfd83a8b28b08617531ecc0728a5",
-    "keys": {},
-    "round": null
+    "close": "419e1a8b-0f25-4ae4-8576-a8837f485251",
+    "head": "70865801bb81ca150913d71929a16d173687e9a9",
+    "keys": {
+      "the open P0 redact live invitation links from controlled-inbox evidence in docs/evidence/sched/email.md": 1,
+      "the open P0 reject the sample encryption key in production in apps/web/src/server/core/config.ts": 1
+    },
+    "round": 1
   },
   "touch_tracking": true,
   "worker": "claude"
