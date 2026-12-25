@@ -38,8 +38,8 @@ export async function mailServer() {
 }
 
 // One pass of the job runner: claims and runs every job that is due, through the worker endpoints.
-// Returns the job types it ran.
-export async function runJobs(baseURL, secret) {
+// Returns the job types it ran. With `failing`, a job that fails is reported back to the queue, as the runner does.
+export async function runJobs(baseURL, secret, failing = false) {
   const call = async (action, body = {}) => {
     const response = await fetch(`${baseURL}/api/internal/jobs/${action}`, { method: 'POST',
       headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -47,6 +47,10 @@ export async function runJobs(baseURL, secret) {
     return (await response.json()).data;
   };
   const ran = [];
-  for (let next = await call('claim'); next; next = await call('claim')) { await call(next.type, { id: next.id, claimToken: next.claimToken }); ran.push(next.type); }
+  for (let next = await call('claim'); next; next = await call('claim')) {
+    const receipt = { id: next.id, claimToken: next.claimToken };
+    try { await call(next.type, receipt); } catch (error) { if (!failing) throw error; await call('fail', receipt); }
+    ran.push(next.type);
+  }
   return ran;
 }
