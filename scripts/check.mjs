@@ -46,7 +46,7 @@ try {
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
-  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/privacy/retention.test.ts', 'tests/email/delivery.test.ts', 'tests/email/confirmation.test.ts', 'tests/scheduling/booking.test.ts', 'tests/privacy/deletion.test.ts', 'tests/privacy/role-close.test.ts', 'tests/recordings/segments.test.ts', 'tests/recordings/segment-recovery.test.ts', 'tests/interviews/end-push.test.ts', 'tests/interviews/lifecycle.test.ts', 'tests/scoring/scorecard.test.ts', 'tests/scoring/recommendation.test.ts', 'tests/scoring/access.test.ts'], env);
+  await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/plans/candidate-plan-access.test.ts', 'tests/privacy/retention.test.ts', 'tests/email/delivery.test.ts', 'tests/email/confirmation.test.ts', 'tests/scheduling/booking.test.ts', 'tests/privacy/deletion.test.ts', 'tests/privacy/role-close.test.ts', 'tests/recordings/segments.test.ts', 'tests/recordings/segment-recovery.test.ts', 'tests/interviews/end-push.test.ts', 'tests/interviews/lifecycle.test.ts', 'tests/scoring/scorecard.test.ts', 'tests/scoring/recommendation.test.ts', 'tests/scoring/access.test.ts'], env);
   await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });

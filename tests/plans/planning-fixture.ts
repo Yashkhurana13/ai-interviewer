@@ -72,6 +72,25 @@ export async function planningFixture(initialPlan: unknown) {
       const uploaded = await again(); assert.equal(uploaded.status, 200, await uploaded.clone().text());
       return { sessionId: data.sessionId as string, token, cookie, again };
     };
+    // A candidate who came the way candidates do: emailed, booked, consented. `send` uploads their resume.
+    const book = async (name: string, pick = 0) => {
+      const email = `${name.toLowerCase()}-${crypto.randomUUID()}@example.test`;
+      const added = await fetch(`${app!.baseURL}/api/v1/roles/${role}/candidates`, { method: 'POST', headers: headers(), body: JSON.stringify({ name: `${name} Pillai`, email }) });
+      assert.equal(added.status, 201, await added.clone().text());
+      assert.equal((await job('send_invite', await claim('send_invite'))).status, 200);
+      const token = new URL(fixture.mail.link(email)).pathname.split('/').at(-1)!, candidateId = (await added.json()).data.candidateId as string;
+      const { starts } = (await (await fetch(`${app!.baseURL}/api/v1/candidate/slots?token=${token}`)).json()).data;
+      const post = (path: string, body: unknown, cookie = '') => fetch(`${app!.baseURL}/api/v1/candidate/${path}`, { method: 'POST',
+        headers: { Origin: app!.baseURL, Cookie: cookie, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify(body) });
+      const booked = await post('booking', { token, start: starts[pick], timeZone: 'Asia/Kolkata' });
+      assert.equal(booked.status, 201, await booked.clone().text());
+      const cookie = booked.headers.get('set-cookie')!.split(';')[0];
+      const opened = (await (await post('consent', { action: 'open', token }, cookie)).json()).data;
+      const send = () => fetch(`${app!.baseURL}/api/v1/candidate/resume?token=${token}`, { method: 'POST',
+        headers: { Origin: app!.baseURL, Cookie: cookie, 'Content-Type': 'application/pdf', 'X-File-Name': 'resume.pdf' }, body: new Uint8Array(resumePdf()) });
+      const agree = () => post('consent', { action: 'accept', token, sessionId: opened.sessionId, version: opened.disclosure.version, recording: true, processing: true }, cookie);
+      return { sessionId: opened.sessionId as string, candidateId, email, token, cookie, start: starts[pick] as string, agree, send };
+    };
     const claim = async (kind: string) => {
       for (let i = 0; i < 10; i++) {
         const response = await job('claim'); assert.equal(response.status, 200);
@@ -83,7 +102,7 @@ export async function planningFixture(initialPlan: unknown) {
       }
       throw new Error('Too many unrelated jobs');
     };
-    return { ...fixture, storage, model, role: role as string, owner: headers, upload, admit, job, claim, stop,
+    return { ...fixture, storage, model, role: role as string, owner: headers, upload, admit, book, job, claim, stop,
       get baseURL() { return app!.baseURL; },
       async restart(overrides: Record<string, string> = {}) { await app!.stop(); app = await startApp({ ...env, ...overrides }); } };
   } catch (error) { await stop(); throw error; }

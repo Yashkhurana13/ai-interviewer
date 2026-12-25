@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { test as base, expect } from './planner';
+import { test as base, expect } from './resume';
 import { runJobs } from './mail.mjs';
 
 const jobSecret = randomUUID() + randomUUID();
