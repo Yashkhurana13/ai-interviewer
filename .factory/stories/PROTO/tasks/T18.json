@@ -123,7 +123,15 @@
   ],
   "land": {
     "rounds": 1,
-    "stop": null
+    "stop": {
+      "at": "2026-12-25T00:48:51.433267+00:00",
+      "by": "owner",
+      "choice": "more",
+      "file": "e2e/specs/scorecard.spec.ts",
+      "reason": "Owner delegated these calls to the coordinator: both findings are small and are fixed in one more round.",
+      "wait_id": "7589ad51-715f-47bd-91b0-9831373f79b5",
+      "worker_round": 4
+    }
   },
   "review": {
     "blocking_level": "P1",
@@ -163,7 +171,7 @@
     "last_finding_number": 9,
     "status": "blocked"
   },
-  "round": 5,
+  "round": 6,
   "status": "fixing",
   "steps": [
     {
@@ -214,6 +222,11 @@
       "at": "2026-12-25T00:53:37.864204+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T01:27:05.320641+00:00",
+      "round": 6,
+      "step": "resume"
     }
   ],
   "stop": {
@@ -226,10 +239,10 @@
     "worker_round": 4
   },
   "stuck": {
-    "close": "0bf5a1e4-522c-4978-a39a-ded008208094",
-    "head": "8d681166b1d7a091abb6b6cfc0616b9639ea7ed5",
+    "close": "de227f89-a1ee-470b-8c17-005460e6d86f",
+    "head": "5934cd30b6fca48fb3a30b88dff0acb280786dbf",
     "keys": {},
-    "round": 4
+    "round": 5
   },
   "touch_ids": [
     "853aba5ebafe06f995506c6e"
