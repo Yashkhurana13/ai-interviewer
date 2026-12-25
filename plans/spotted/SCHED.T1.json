@@ -1,0 +1,147 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/core/config.ts\tReject the sample encryption key in production\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/core/config.ts",
+      "line": 32,
+      "text": "Reject the sample encryption key in production",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/email/delivery.service.ts\tDo not put a failed delivery back on Queued when its Retry key is replayed\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/email/delivery.service.ts",
+      "line": 78,
+      "text": "Do not put a failed delivery back on Queued when its Retry key is replayed",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/email/delivery.service.ts\tKeep invitation retries within Resend's idempotency contract\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/email/delivery.service.ts",
+      "line": 61,
+      "text": "Keep invitation retries within Resend's idempotency contract",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/email/delivery.service.ts\tResolve Queued status when the worker cannot open the stored link\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/email/delivery.service.ts",
+      "line": 56,
+      "text": "Resolve Queued status when the worker cannot open the stored link",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/email/resend.ts\tDistinguish Resend setup failures from recipient rejections\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/email/resend.ts",
+      "line": 22,
+      "text": "Distinguish Resend setup failures from recipient rejections",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/privacy/deletion.service.ts\tGate: pending invitation cancellation during deletion\tSCHED/T1",
+      "kind": "bug",
+      "path": "apps/web/src/server/privacy/deletion.service.ts",
+      "line": 63,
+      "text": "Gate: pending invitation cancellation during deletion",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/evidence/SCHED/email.md\tGate: controlled-inbox Resend proof\tSCHED/T1",
+      "kind": "bug",
+      "path": "docs/evidence/SCHED/email.md",
+      "line": 32,
+      "text": "Gate: controlled-inbox Resend proof",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/evidence/SCHED/email.md\tGate: functional check\tSCHED/T1",
+      "kind": "bug",
+      "path": "docs/evidence/SCHED/email.md",
+      "line": 5,
+      "text": "Gate: functional check",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/evidence/SCHED/email.md\tRedact live invitation links from controlled-inbox evidence\tSCHED/T1",
+      "kind": "bug",
+      "path": "docs/evidence/SCHED/email.md",
+      "line": 42,
+      "text": "Redact live invitation links from controlled-inbox evidence",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/invitations.spec.ts\tTest: Add a candidate by email: status, Retry and the emailed link work in both themes with keyboard and clear errors\tSCHED/T1",
+      "kind": "bug",
+      "path": "e2e/specs/invitations.spec.ts",
+      "line": 99,
+      "text": "Test: Add a candidate by email: status, Retry and the emailed link work in both themes with keyboard and clear errors",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/invitations.spec.ts\tTest: Booking, waiting and read-only candidate plan screens have approved designs before implementation.\tSCHED/T1",
+      "kind": "bug",
+      "path": "e2e/specs/invitations.spec.ts",
+      "line": 5,
+      "text": "Test: Booking, waiting and read-only candidate plan screens have approved designs before implementation.",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/candidates/invitations.test.ts\tTest: candidate creation refuses a missing retry key\tSCHED/T1",
+      "kind": "bug",
+      "path": "tests/candidates/invitations.test.ts",
+      "line": 83,
+      "text": "Test: candidate creation refuses a missing retry key",
+      "from": "blocking",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/email/delivery.service.ts\ta send job that the queue gives up on after five crashes leaves its row on Queued with no Retry.",
+      "kind": "edge",
+      "path": "apps/web/src/server/email/delivery.service.ts",
+      "line": 49,
+      "text": "a send job that the queue gives up on after five crashes leaves its row on Queued with no Retry.",
+      "from": "worker",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
