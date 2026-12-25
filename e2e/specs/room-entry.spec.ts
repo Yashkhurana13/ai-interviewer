@@ -273,7 +273,8 @@ test('Build now interview room keeps working on a slow or weak connection and af
     await expect(page.getByText('Connection weak', { exact: true })).toBeVisible();
     await expect.poll(width).toBeLessThanOrEqual(320);
     await quality(ConnectionQuality.GOOD);
-    await expect.poll(width).toBeGreaterThan(320);
+    // The camera restarts at full size, which has taken more than 20 seconds on the CI machine.
+    await expect.poll(width, { timeout: 60_000 }).toBeGreaterThan(320);
     // Still weak: the video stops and the voice goes on.
     await quality(ConnectionQuality.POOR);
     await expect(page.getByRole('alert').filter({ hasText: 'your video is off. The interview continues with audio only.' })).toBeVisible({ timeout: 30_000 });
