@@ -40,7 +40,9 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
     const joinedFile = `rec/${first.sessionId}/recording.mp4`;
     // A segment was uploaded too, its report was lost, and LiveKit has since forgotten that egress.
     const lostSegment = `rec/${first.sessionId}/seg-PA_lost.mp4`;
-    for (const Key of [joinedFile, lostSegment]) await fixture.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key, Body: 'video' }));
+    // The other candidate has a recording file in the same bucket, there before the deletion runs.
+    const othersFile = `rec/${bystander.sessionId}/seg-PA_1.mp4`;
+    for (const Key of [joinedFile, lostSegment, othersFile]) await fixture.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key, Body: 'video' }));
     const resumes = (await fixture.query('SELECT "resumeObjectKey" FROM candidates."InterviewSession" WHERE id=ANY($1::uuid[])', [sessions])).map(row => row.resumeObjectKey as string);
     const email = (await one('SELECT email FROM candidates."Candidate" WHERE id=$1', [first.candidateId])).email;
     const held = async () => one(`SELECT (SELECT count(*) FROM interviews."InterviewResult" WHERE "sessionId"=ANY($1::uuid[]))::int AS results,
@@ -104,8 +106,6 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
     await retry(200);
     assert.deepEqual(await held(), { results: 0, scorecards: 0, plans: 0, segments: 0, recordings: 0, feedback: 0, jobs: 0, personal: 0 });
     for (const key of [...resumes, egress.filepath, joinedFile, lostSegment]) await assert.rejects(stored(key), key);
-    // Another interview's folder is not touched.
-    await fixture.storage.client.send(new PutObjectCommand({ Bucket: 'resumes', Key: `rec/${bystander.sessionId}/seg-PA_1.mp4`, Body: 'video' }));
     const person = await one('SELECT name, email, "deletedAtUtc" FROM candidates."Candidate" WHERE id=$1', [first.candidateId]);
     assert.deepEqual([person.name, person.email, person.deletedAtUtc !== null], ['Deleted candidate', 'removed@invalid', true]);
     assert.equal((await one('SELECT count(*)::int AS n FROM candidates."Candidate" WHERE email=$1', [email])).n, 0);
@@ -140,6 +140,6 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
       FROM candidates."InterviewSession" s JOIN candidates."Candidate" c ON c.id=s."candidateId" WHERE s.id=$1`, [bystander.sessionId]);
     assert.deepEqual([kept.results, kept.scorecards, kept.name, !!kept.resumeText], [1, 1, 'Meera Pillai', true]);
     await stored(kept.resumeObjectKey);
-    await stored(`rec/${bystander.sessionId}/seg-PA_1.mp4`);
+    await stored(othersFile);
   } finally { await fixture.stop(); await recorder.close(); }
 });
