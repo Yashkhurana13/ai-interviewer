@@ -2,8 +2,193 @@
   "accounting_since": "2026-12-25T22:53:02.043568+00:00",
   "branch": "task/PROTO-T20",
   "human_touches": 0,
+  "known": [
+    {
+      "area": "e2e/specs/complete-journey.spec.ts",
+      "file": "e2e/specs/complete-journey.spec.ts",
+      "gain": 5,
+      "harm": 3,
+      "line": 140,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: Evidence includes the complete browser journey with mocked providers",
+      "work": 3
+    },
+    {
+      "area": "e2e/specs/complete-journey.spec.ts",
+      "file": "e2e/specs/complete-journey.spec.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 43,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: The single env owner login restricts recruiter access, expired invite links are refused, and records persist in Postgres.",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/PROTO/browser-journey.md",
+      "file": "docs/evidence/PROTO/browser-journey.md",
+      "gain": 4,
+      "harm": 2,
+      "line": 36,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: Run the changed browser journey in Chrome and Edge",
+      "work": 1
+    },
+    {
+      "area": "e2e/specs/complete-journey.spec.ts",
+      "file": "e2e/specs/complete-journey.spec.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 81,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: All other test setup goes through the app's real APIs",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/scheduled-interview.spec.ts",
+      "file": "e2e/specs/scheduled-interview.spec.ts",
+      "gain": 4,
+      "harm": 2,
+      "line": 96,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Standard: Tests never sleep",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/PROTO/browser-journey.md",
+      "file": "docs/evidence/PROTO/browser-journey.md",
+      "gain": 2,
+      "harm": 2,
+      "line": 29,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Later: PROTO/T21 owns the real dev-profile call, reply latency, and session cost",
+      "work": 3
+    },
+    {
+      "area": "e2e/specs/complete-journey.spec.ts",
+      "file": "e2e/specs/complete-journey.spec.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 154,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: Read saved interview records after an app restart",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "55bc54f3bce8b5667f4170c5edf4c6c31548784014d38f0cefdf72bfe09d3a39",
+    "changed": "11880e6f44493e16f53afad6fb482a0235f82f85aa3328926822273d5092693b",
+    "commit": "04fefae118fdf22e54ed7674c9c266bc8dd4ad09",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2,
+      "3": 3,
+      "4": 4,
+      "5": 5,
+      "6": 6,
+      "7": 7
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done. Item 6 says \u201cEvidence includes the complete browser journey with mocked providers, a separate real voice call on the dev provider profile, measured reply latency and session cost.\u201d The approved second browser is a valid stand-in for the interviewer's voice. The separate POST at lines 140\u2013142 goes further: the spec supplies a complete end payload with candidate answers that never passed through LiveKit. Closing, transcript persistence, and scoring can all pass when the running interview never produces or submits an end result. Keep the stand-in and drive the real controller through completion with mocked providers.\nCase: normal use - a candidate finishes a booked interview and the owner waits for its scorecard.",
+        "file": "e2e/specs/complete-journey.spec.ts",
+        "gain": 5,
+        "harm": 3,
+        "line": 140,
+        "priority": "P1",
+        "title": "Not done: Evidence includes the complete browser journey with mocked providers",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 3\nRaise: Test. After submitting the wrong password, the test checks the error and the sign-in URL, then immediately signs in again with the correct password. It would pass if the failed attempt displayed the expected error while issuing a valid owner session. Revisit a protected recruiter route in the same browser context before the successful sign-in and assert that access is still refused.\nCase: normal use - someone submits a wrong password and then tries to open a recruiter page.",
+        "file": "e2e/specs/complete-journey.spec.ts",
+        "gain": 4,
+        "harm": 3,
+        "line": 43,
+        "priority": "P1",
+        "title": "Test: The single env owner login restricts recruiter access, expired invite links are refused, and records persist in Postgres.",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate. The task requires checking the changed journey in desktop Chrome and Edge. `scripts/check.mjs:52` selects only the desktop project for pull requests, and the evidence cites a run that predates the new journey. The document explicitly defers Edge coverage to the next nightly run. Run both required browsers against the reviewed change and record the results.\nCase: normal use - a volunteer follows the booked-slot flow in Edge.",
+        "file": "docs/evidence/PROTO/browser-journey.md",
+        "gain": 4,
+        "harm": 2,
+        "line": 36,
+        "priority": "P1",
+        "title": "Gate: Run the changed browser journey in Chrome and Edge",
+        "work": 1
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Gate. The standard says \u201cDirect database inserts are allowed only for one initial base seed per worker. All other test setup goes through the app's real APIs, including admin APIs, user APIs and webhooks.\u201d The spec rewrites invitation timestamps at line 81 and moves the booked session through the database-backed `startIn` helper at line 106. These shortcuts bypass the lifecycle the journey is meant to connect. Set up invitations and bookings through the app and advance time through the permitted test clock boundary.\nCase: normal use - an invitation expires and an existing booking reaches its start time.",
+        "file": "e2e/specs/complete-journey.spec.ts",
+        "gain": 4,
+        "harm": 2,
+        "line": 81,
+        "priority": "P1",
+        "title": "Standard: All other test setup goes through the app's real APIs",
+        "work": 2
+      },
+      {
+        "body": "Gain 4, Work 1, Harm 2\nRaise: Gate. The standard says tests \u201cnever sleep.\u201d The waiting-page regression dispatches a focus event and sleeps for three seconds before checking the warning. A slow failed refresh can arrive after the assertion and let the test pass. Synchronize the assertion with the refresh attempt or the browser clock.\nCase: normal use - the waiting page regains focus while offline and the regression runs on a loaded CI worker.",
+        "file": "e2e/specs/scheduled-interview.spec.ts",
+        "gain": 4,
+        "harm": 2,
+        "line": 96,
+        "priority": "P1",
+        "title": "Standard: Tests never sleep",
+        "work": 1
+      },
+      {
+        "body": "Gain 2, Work 3, Harm 2\nThe evidence assigns the separate real voice call and its measurements to PROTO/T21. That task owns the actual dev-profile call, measured reply latency and session cost, and private artifact references.",
+        "file": "docs/evidence/PROTO/browser-journey.md",
+        "gain": 2,
+        "harm": 2,
+        "line": 29,
+        "priority": "P2",
+        "title": "Later: PROTO/T21 owns the real dev-profile call, reply latency, and session cost",
+        "work": 3
+      },
+      {
+        "body": "Gain 2, Work 2, Harm 2\nThe named journey reads the transcript from Postgres and opens the scorecard while the same app process is running. This establishes a database write and immediate read-back. The builder guidance also calls for reading the records after a process restart, which the named proof does not exercise.\nAdds work: restart the app and reopen the saved scorecard; F 1 x H 2 = 2; 2 x C = 4",
+        "file": "e2e/specs/complete-journey.spec.ts",
+        "gain": 2,
+        "harm": 2,
+        "line": 154,
+        "priority": "P2",
+        "title": "Follow-up: Read saved interview records after an app restart",
+        "work": 2
+      }
+    ],
+    "id": "8e6f7d5c-90b4-49d1-86c7-cb4d31b6e5e8",
+    "last_finding_number": 7,
+    "status": "blocked"
+  },
   "round": 1,
-  "status": "working",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-25T22:53:02.040196+00:00",
@@ -13,6 +198,10 @@
       "at": "2026-12-25T22:53:08.049151+00:00",
       "round": 1,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T23:30:29.877383+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
