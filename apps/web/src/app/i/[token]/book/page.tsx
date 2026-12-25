@@ -4,7 +4,7 @@ import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { configuration } from "@/server/core/config";
 import { AccessError } from "@/server/core/errors";
-import { dayText, offsetText, timeText, zoneText } from "@/server/core/time-zone";
+import { offsetText, rangeText, timeText, zoneText } from "@/server/core/time-zone";
 import { linkProblem, readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { candidateOverview } from "@/server/scheduling/booking.service";
@@ -41,9 +41,9 @@ export default async function BookPage({ params }: { params: Promise<{ token: st
     <p className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs text-success"><Check size={12} aria-hidden="true" />Booked</p>
     <h1 id="booked" tabIndex={-1} className="text-3xl! outline-none">Your interview is booked</h1>
     <section aria-label="Your time" className="mt-4 mb-6 rounded-lg border border-border bg-card p-6">
-      <p className="text-xl">{dayText(start, zone)}, {timeText(start, zone)}–{timeText(end, zone)}</p>
+      <p className="text-xl">{rangeText(start, end, zone)}</p>
       <p>{zoneText(start, zone)} ({offsetText(start, zone)})</p>
-      <p className="mb-3 text-muted-foreground">That is {dayText(start, "UTC")}, {timeText(start, "UTC")}–{timeText(end, "UTC")} UTC.</p>
+      <p className="mb-3 text-muted-foreground">That is {rangeText(start, end, "UTC")} UTC.</p>
       <p role="status" className="break-words text-sm text-muted-foreground">{me.confirmationEmail === "sent" ? `We emailed a confirmation to ${me.email}, and we'll email a reminder 10 minutes before the start.`
         : me.confirmationEmail === "failed" ? `Your time is booked, but we could not send the confirmation to ${me.email}. Keep the link you used to open this page.`
         : `We are sending a confirmation to ${me.email}. We'll also email a reminder 10 minutes before the start.`}</p>

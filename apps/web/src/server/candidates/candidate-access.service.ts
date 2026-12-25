@@ -35,8 +35,11 @@ export async function readCandidateInvitation(token: string, browserSecret?: str
   if (invite.usedAtUtc && (!invite.session || invite.session.deletedAtUtc || !(held || movable(invite.session)))) throw unavailable();
   const role = await readInvitedRole(invite.organisationId, invite.candidate.roleId);
   if (!role) throw unavailable();
+  // A booked interview keeps its length, also when the role's length changes later.
+  const { scheduledStartUtc: start, scheduledEndUtc: end } = invite.session ?? {};
+  const durationSeconds = start && end ? (end.getTime() - start.getTime()) / 1000 : role.durationSeconds;
   // `held`: this browser is the one admitted to the session.
-  return { invite, role, held };
+  return { invite, role: { ...role, durationSeconds }, held };
 }
 
 export async function requireCandidateAccess(token: string, browserSecret?: string, sessionId?: string) {

@@ -14,3 +14,10 @@ const named = (at: Date, timeZone: string, timeZoneName: "long" | "longOffset") 
 export const zoneText = (at: Date, timeZone: string) => named(at, timeZone, "long");
 // "UTC+05:30". The offset at that instant, so it is right on both sides of a clock change.
 export const offsetText = (at: Date, timeZone: string) => named(at, timeZone, "longOffset").replace("GMT", "UTC");
+// "Thu 2026-12-10, 15:00–15:15". The end has its own date after midnight, and both ends have their
+// offset when the clocks change in between.
+export function rangeText(start: Date, end: Date, timeZone: string) {
+  const day = dayText(start, timeZone), endDay = dayText(end, timeZone), changed = offsetText(start, timeZone) !== offsetText(end, timeZone);
+  const time = (at: Date) => `${timeText(at, timeZone)}${changed ? ` ${offsetText(at, timeZone)}` : ""}`;
+  return `${day}, ${time(start)}–${endDay === day ? "" : `${endDay}, `}${time(end)}`;
+}

@@ -18,7 +18,8 @@ export async function activeReservations(organisationId: string, from: Date, tx:
 }
 
 // Locks the candidate, checks their link and says what is already booked with it. `mine` tells a repeat
-// of the request that booked it (same key, or same browser) from someone else holding the link.
+// of the request that booked it from someone else holding the link. Once the candidate has agreed, only
+// their own browser gets through: repeating the request elsewhere must not take the interview over.
 export async function lockForBooking(token: string, browserSecret: string | undefined, bookingKey: string, tx: Tx) {
   if (!invitationToken.safeParse(token).success) throw unavailable();
   const [id, secret] = token.split(".");
@@ -31,7 +32,7 @@ export async function lockForBooking(token: string, browserSecret: string | unde
   const held = !!invite.session && browserSecret?.length === 64 && matches(browserSecret, invite.session.browserSecretHash);
   const repeated = invite.session?.bookingKey === bookingKey;
   // A link made before booking existed opens the interview directly and is not booked here.
-  if (!invite.bookingRequired || (invite.session && !held && !repeated && !movable(invite.session))) throw unavailable();
+  if (!invite.bookingRequired || (invite.session && !held && !movable(invite.session))) throw unavailable();
   const other = invite.session ? null : await tx.interviewSession.findFirst({ where: { ...scope, ...reserving }, select: { id: true } });
   return { ...scope, invite, held, repeated, bookedElsewhere: other !== null };
 }

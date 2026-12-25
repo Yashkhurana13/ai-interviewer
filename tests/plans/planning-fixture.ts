@@ -58,6 +58,10 @@ export async function planningFixture(initialPlan: unknown) {
       assert.equal(issued.status, 201, await issued.clone().text());
       const link = (await issued.json()).data;
       const token = new URL(await olderLink(app!.baseURL, link.url)).pathname.split('/').at(-1)!;
+      return { candidateId: link.candidateId as string, ...await admit(token, text) };
+    };
+    // Agrees to the terms and uploads a resume with a link that is ready for it: an older one, or a booked one.
+    const admit = async (token: string, text?: string) => {
       const open = await fetch(app!.baseURL + '/api/v1/candidate/consent', { method: 'POST', headers: headers(), body: JSON.stringify({ action: 'open', token }) });
       assert.equal(open.status, 200);
       const cookie = open.headers.get('set-cookie')!.split(';')[0], data = (await open.json()).data;
@@ -66,20 +70,20 @@ export async function planningFixture(initialPlan: unknown) {
       const again = () => fetch(app!.baseURL + '/api/v1/candidate/resume?' + new URLSearchParams({ token }), {
         method: 'POST', headers: { Origin: app!.baseURL, Cookie: cookie, 'Content-Type': 'application/pdf', 'X-File-Name': 'resume.pdf' }, body: new Uint8Array(resumePdf(text)) });
       const uploaded = await again(); assert.equal(uploaded.status, 200, await uploaded.clone().text());
-      return { sessionId: data.sessionId as string, candidateId: link.candidateId as string, token, cookie, again };
+      return { sessionId: data.sessionId as string, token, cookie, again };
     };
     const claim = async (kind: string) => {
       for (let i = 0; i < 10; i++) {
         const response = await job('claim'); assert.equal(response.status, 200);
         const next = (await response.json()).data;
-        if (!next) throw new Error('Expected queued job');
+        if (!next) throw new Error('Expected queued job. Open jobs: ' + JSON.stringify((await fixture.database.query(`SELECT type, "jobStatus", attempts, "dueAtUtc", now() AS now FROM jobs."Job" WHERE "jobStatus"<>'completed' ORDER BY "dueAtUtc" LIMIT 5`)).rows));
         const receipt = { id: next.id, claimToken: next.claimToken };
         if (next.type === kind) return receipt;
         const completed = await job(next.type, receipt); assert.equal(completed.status, 200, await completed.clone().text());
       }
       throw new Error('Too many unrelated jobs');
     };
-    return { ...fixture, storage, model, role: role as string, owner: headers, upload, job, claim, stop,
+    return { ...fixture, storage, model, role: role as string, owner: headers, upload, admit, job, claim, stop,
       get baseURL() { return app!.baseURL; },
       async restart(overrides: Record<string, string> = {}) { await app!.stop(); app = await startApp({ ...env, ...overrides }); } };
   } catch (error) { await stop(); throw error; }

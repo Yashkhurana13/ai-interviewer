@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Clock3, Mic, ShieldCheck } from "lucide-react";
 import { configuration } from "@/server/core/config";
 import { AccessError } from "@/server/core/errors";
-import { dayText, offsetText, timeText, zoneText } from "@/server/core/time-zone";
+import { offsetText, rangeText, zoneText } from "@/server/core/time-zone";
 import { linkProblem, readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { admissionCookie } from "@/server/candidates/invitations.service";
 import { hasCurrentConsent } from "@/server/candidates/consent.service";
@@ -43,8 +43,8 @@ export default async function ConsentPage({ params }: { params: Promise<{ token:
       <h1 className="text-balance text-[30px]">Hi {invite.candidate.name.split(" ")[0]}, welcome to your first-round interview</h1>
       <p className="mb-7 text-muted-foreground">Before we start, here is what to expect and what we record. Read this, then agree below to continue.</p>
       {start && end && zone && <section aria-label="Your booked time" className="mb-6 rounded-lg border border-border bg-card p-6">
-        <p className="text-sm text-muted-foreground">Your interview is booked for</p><p className="text-lg">{dayText(start, zone)}, {timeText(start, zone)}–{timeText(end, zone)}</p>
-        <p className="text-sm text-muted-foreground">{zoneText(start, zone)} ({offsetText(start, zone)}) · {dayText(start, "UTC")}, {timeText(start, "UTC")}–{timeText(end, "UTC")} UTC</p>
+        <p className="text-sm text-muted-foreground">Your interview is booked for</p><p className="text-lg">{rangeText(start, end, zone)}</p>
+        <p className="text-sm text-muted-foreground">{zoneText(start, zone)} ({offsetText(start, zone)}) · {rangeText(start, end, "UTC")} UTC</p>
       </section>}
       <section aria-labelledby="what-happens" className="mb-6 rounded-lg border border-border bg-card p-6">
         <h2 id="what-happens" className="mb-4 font-medium">What happens</h2>

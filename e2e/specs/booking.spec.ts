@@ -8,10 +8,11 @@ test.use({ timezoneId: 'America/New_York' });
 // on their own clock, changes the zone, books by keyboard, finds the booking again after a reload and
 // continues to consent, which shows the booked time. Taken times, no free times and bad links are explained.
 // Regression: times shown in the server's zone; a zone change moves the instant that is booked; a taken time
-// looks booked; the booking is lost on reload; the emailed link skips booking.
+// looks booked; the booking is lost on reload; the emailed link skips booking; times of another week stay
+// bookable after paging; an expired link reads as a wrong one.
 // New; closest invitations.spec.ts stops at opening the emailed link. tests/scheduling/booking.test.ts owns
 // capacity and races; this owns the browser journey. Real app and database; planner and mail are stand-ins.
-test('Book a time from the invitation email in another time zone and continue to consent', async ({ browser, app, ownerState, mail, sendEmails }, testInfo) => {
+test('Book a time from the invitation email in another time zone and continue to consent', async ({ browser, app, ownerState, mail, sendEmails, environment }, testInfo) => {
   const owner = await browser.newContext({ storageState: ownerState });
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/New_York' });
   try {
@@ -34,7 +35,7 @@ test('Book a time from the invitation email in another time zone and continue to
         const image = testInfo.outputPath(`${name}-${theme}.png`);
         await page.screenshot({ path: image, fullPage: true }); await testInfo.attach(`${name}-${theme}`, { path: image, contentType: 'image/png' });
       }
-      for (const width of [375, 390]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
+      for (const width of [375, 390, 768]) { await page.setViewportSize({ width, height: 900 }); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); }
       await page.setViewportSize({ width: 1440, height: 900 });
     };
 
@@ -48,6 +49,23 @@ test('Book a time from the invitation email in another time zone and continue to
     await expect(page).toHaveURL(link + '/book');
     await expect(page.getByRole('heading', { name: 'Hi Meera, pick a time for your interview', exact: true })).toBeVisible();
     await expect(page.getByText('Finding free times…', { exact: true })).toBeVisible();
+    // The zone can be changed while the times load. Search finds it by city, by keyboard.
+    const zone = page.getByRole('button', { name: 'Change time zone', exact: true });
+    const chooseZone = async (search: string, option: RegExp) => {
+      await zone.press('Enter');
+      const input = page.getByRole('combobox', { name: 'Search time zones', exact: true });
+      await expect(input).toBeFocused();
+      await expect(page.getByRole('option').first()).toHaveAccessibleName(/^America\/New York/);
+      await input.fill(search);
+      await expect(page.getByRole('option', { selected: true })).toHaveAccessibleName(option);
+      await input.press('Enter'); await expect(input).toHaveCount(0); await expect(zone).toBeFocused();
+    };
+    await zone.press('Enter'); await expect(page.getByRole('dialog', { name: 'Change time zone', exact: true })).toBeVisible();
+    await accessible(page, 'booking-zones');
+    await page.keyboard.press('Escape'); await expect(zone).toBeFocused();
+    await chooseZone('kolkata', /^Asia\/Kolkata/);
+    await expect(page.getByRole('region', { name: 'Time zone', exact: true })).toContainText('India');
+    await chooseZone('new york', /^America\/New York/);
     release();
     await expect(page.getByText('Picked from your browser', { exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Time zone', exact: true })).toContainText('Eastern');
@@ -60,8 +78,16 @@ test('Book a time from the invitation email in another time zone and continue to
     await accessible(page, 'booking');
     await checkScreen(page, { name: 'Book a time', path: link + '/book' });
 
-    // Next week, by keyboard: the first day with times, then the first time.
+    // Next week, by keyboard. The times shown belong to that week at once, and a time picked before is dropped.
+    await times.first().press('Space'); await expect(times.first()).toBeChecked();
+    const earlier = await times.first().inputValue();
     await page.getByRole('button', { name: 'Next week', exact: true }).press('Enter');
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0);
+    await expect(page.locator(`input[name=start][value="${earlier}"]`)).toHaveCount(0);
+    await expect(page.getByText('No time picked yet', { exact: true })).toBeVisible();
+    const localDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/New_York', dateStyle: 'short' }).format(new Date(await times.first().inputValue()));
+    await expect(day.locator('button[aria-pressed=true]')).toContainText(localDay);
+    // The second open day, then its first time.
     const open = day.locator('button:enabled').nth(1);
     await open.press('Enter'); await expect(open).toHaveAttribute('aria-pressed', 'true');
     await times.first().press('Space');
@@ -72,10 +98,10 @@ test('Book a time from the invitation email in another time zone and continue to
     await expect(summary).toContainText(`${date(start, 'America/New_York')}, ${shown(start, 'America/New_York')}`);
     await expect(summary).toContainText(`${date(start, 'UTC')}, ${shown(start, 'UTC')} UTC`);
     // Another zone shows the same instant on another clock, and keeps the choice.
-    await page.getByLabel('Change time zone', { exact: true }).selectOption('Europe/London');
+    await chooseZone('london', /^Europe\/London/);
     await expect(summary).toContainText(`${date(start, 'Europe/London')}, ${shown(start, 'Europe/London')}`);
     await expect(page.locator(`input[name=start][value="${start}"]`)).toBeChecked();
-    await page.getByLabel('Change time zone', { exact: true }).selectOption('America/New_York');
+    await chooseZone('new york', /^America\/New York/);
 
     // Someone else books that time first. Nothing is booked here, and the time leaves the list.
     const rivalToken = new URL(rival.link).pathname.split('/').at(-1)!;
@@ -112,6 +138,7 @@ test('Book a time from the invitation email in another time zone and continue to
     await expect(page.locator('li[aria-current=step]')).toContainText('Consent');
     // The page writes the link's local expiry once it can be used.
     await expect(page.locator('form time')).toHaveText(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
+    await checkScreen(page, { name: 'Consent for a booked interview', path: link });
     await page.getByRole('checkbox', { name: /agree to be recorded/ }).press('Space'); await page.getByRole('checkbox', { name: /I am a volunteer/ }).press('Space');
     await page.getByRole('button', { name: 'Agree and continue', exact: true }).press('Enter');
     await expect(page.getByText('Your consent is saved.', { exact: false })).toBeVisible();
@@ -119,6 +146,8 @@ test('Book a time from the invitation email in another time zone and continue to
     // The recruiter sees when it is, on their own clock.
     const recruiter = await owner.newPage(); await recruiter.goto(`${app.baseURL}/roles/${id}/candidates`);
     await expect(recruiter.getByRole('row').filter({ hasText: email }).locator(`time[datetime="${final}"]`)).toBeVisible();
+    await recruiter.setViewportSize({ width: 768, height: 900 });
+    expect(await recruiter.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
     // No free times: only the server's answer is replaced, because filling two weeks would prove nothing more.
     const third = await invite('Divya'), empty = await candidate.newPage();
@@ -135,5 +164,13 @@ test('Book a time from the invitation email in another time zone and continue to
     await empty.goto(third.link.slice(0, -4) + '0000');
     await expect(empty.getByRole('heading', { name: "This link doesn't open an interview", exact: true })).toBeVisible();
     await accessible(empty, 'booking-invalid-link');
+
+    // A genuine link that ran out says so, and who can send a new one. Time is moved in the database.
+    await environment.database.query(`UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval '1 minute' WHERE id=$1`, [new URL(third.link).pathname.split('/').at(-1)!.split('.')[0]]);
+    await empty.goto(third.link);
+    await expect(empty.getByRole('heading', { name: 'This booking link has expired', exact: true })).toBeVisible();
+    await expect(empty.getByText(/Ask the recruiter at .+ for a new link\./)).toBeVisible();
+    await expect(empty.getByRole('link', { name: 'Email the recruiter', exact: true })).toHaveAttribute('href', /^mailto:hiring@example\.test/);
+    await accessible(empty, 'booking-expired-link');
   } finally { await candidate.close(); await owner.close(); }
 });

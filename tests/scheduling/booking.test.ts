@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { rangeText } from '../../apps/web/src/server/core/time-zone';
 import { fits, gridStarts, type SlotRules } from '../../apps/web/src/server/scheduling/slots';
 import { planningFixture } from '../plans/planning-fixture';
 import { interviewPlan } from '../plans/fixture';
@@ -31,6 +32,14 @@ test('Done when 3: the slot grid and the capacity rule hold across staggered boo
   assert.deepEqual(gridStarts(night, 900, at('2026-03-07T12:00:00Z')).map(start => start.toISOString()), ['2026-03-08T06:00:00.000Z', '2026-03-08T07:00:00.000Z']);
   assert.deepEqual(gridStarts(night, 900, at('2026-10-31T12:00:00Z')).map(start => start.toISOString()),
     ['2026-11-01T05:00:00.000Z', '2026-11-01T06:00:00.000Z', '2026-11-01T07:00:00.000Z', '2026-11-01T08:00:00.000Z']);
+  // Open from 01:30: an interview from the first 01:30 would end at the second 01:15, before opening.
+  assert.deepEqual(gridStarts({ ...night, openMinute: 90 }, 2700, at('2026-10-31T12:00:00Z')).map(start => start.toISOString()), ['2026-11-01T06:30:00.000Z', '2026-11-01T07:30:00.000Z']);
+
+  // A booked time names its end date after midnight, and both offsets when the clocks change in between.
+  const range = (start: string, minutes: number, zone: string) => rangeText(at(start), new Date(at(start).getTime() + minutes * minute), zone);
+  assert.equal(range('2026-12-10T09:30:00Z', 15, 'Asia/Kolkata'), 'Thu 2026-12-10, 15:00–15:15');
+  assert.equal(range('2026-12-10T18:15:00Z', 45, 'Asia/Kolkata'), 'Thu 2026-12-10, 23:45–Fri 2026-12-11, 00:30');
+  assert.equal(range('2026-11-01T05:30:00Z', 45, 'America/New_York'), 'Sun 2026-11-01, 01:30 UTC-04:00–01:15 UTC-05:00');
 });
 
 // Contract (Scheduling, Done when 3): a candidate books one free time with their emailed link. Requests
@@ -38,6 +47,7 @@ test('Done when 3: the slot grid and the capacity rule hold across staggered boo
 // booking it made, and the booked time never changes.
 // Regression: two candidates get the last place; a lost reply books twice or locks the candidate out;
 // an off-grid, past or far-off time is accepted; an emailed link opens the interview without a booking;
+// a repeated request takes the interview over after consent; a page states the role's length, not the booked one;
 // a missed interview keeps its place; the link expires before the booked interview.
 // New; closest tests/candidates/invitations.test.ts owns who a link admits, not times or capacity.
 // Real HTTP and Postgres; requests run on the app's separate database connections.
@@ -65,7 +75,7 @@ test('Done when 3: simultaneous bookings stay within capacity, repeats are safe 
     const [meera, arjun, divya] = [await invite('Meera'), await invite('Arjun'), await invite('Divya')];
     const offered = await free(meera), wanted = offered.find((start, index) => index > 4 && offered.includes(later(start, 30)) && offered.includes(later(start, -30)))!;
     assert.ok(offered.every(start => new Date(start).getTime() >= Date.now() + 59 * minute && [0, 30].includes(new Date(start).getUTCMinutes())));
-    const race = await Promise.all([book(meera, wanted), book(arjun, wanted)]);
+    const raceKey = crypto.randomUUID(), race = await Promise.all([book(meera, wanted, { key: raceKey }), book(arjun, wanted, { key: raceKey })]);
     assert.deepEqual(race.map(response => response.status).sort(), [201, 409]);
     const [winner, loser] = race[0].status === 201 ? [meera, arjun] : [arjun, meera], [won, lost] = race[0].status === 201 ? race : [race[1], race[0]];
     assert.match((await lost.json()).error.message, /just booked by someone else/);
@@ -110,7 +120,10 @@ test('Done when 3: simultaneous bookings stay within capacity, repeats are safe 
     await assert.rejects(f.database.query(`UPDATE candidates."InterviewSession" SET "scheduledEndUtc"="scheduledEndUtc"+interval '5 minutes' WHERE "candidateId"=$1`, [divya.candidateId]), /cannot change/);
     // Changing the role's length later does not move it either.
     await f.database.query('UPDATE roles."Role" SET "durationSeconds"=2700 WHERE id=$1', [f.role]);
-    assert.equal((await (await get('me', { token: divya.token })).json()).data.booking.endAt, later(last, 15));
+    const kept = (await (await get('me', { token: divya.token })).json()).data;
+    assert.deepEqual([kept.booking.endAt, kept.durationSeconds], [later(last, 15), 900]);
+    const terms = await (await fetch(`${f.baseURL}/i/${divya.token}`)).text();
+    assert.match(terms, /About (<!-- -->)?15(<!-- -->)? minutes/); assert.match(terms, />15(<!-- -->)?-minute interview/);
     await f.database.query('UPDATE roles."Role" SET "durationSeconds"=900 WHERE id=$1', [f.role]);
 
     // Booked on a phone, continued on a computer: the interview moves until the candidate agrees, then stays.
@@ -119,6 +132,10 @@ test('Done when 3: simultaneous bookings stay within capacity, repeats are safe 
     const accept = (cookie: string) => fetch(`${f.baseURL}/api/v1/candidate/consent`, { method: 'POST', headers: { Origin: f.baseURL, Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'accept', token: winner.token, sessionId, version: disclosure.version, recording: true, processing: true }) });
     assert.equal((await accept(phone)).status, 403); assert.equal((await accept(computer)).status, 200);
     assert.equal((await open(winner, phone)).status, 403); assert.equal((await get('me', { token: winner.token })).status, 403);
+    // Repeating the booking request elsewhere no longer lets anyone in. The computer still gets its booking back.
+    assert.equal((await book(winner, wanted, { key: raceKey })).status, 403); assert.equal((await book(winner, wanted, { key: raceKey, cookie: phone })).status, 403);
+    const same = await book(winner, wanted, { key: raceKey, cookie: computer });
+    assert.equal(same.status, 201); assert.equal((await same.json()).data.scheduledStart, wanted);
     assert.equal((await get('me', { token: winner.token }, computer)).status, 200);
     // Agreed and early: the call does not open before the booked start.
     const early = await fetch(`${f.baseURL}/api/v1/candidate/session`, { method: 'POST', headers: { Origin: f.baseURL, Cookie: computer, 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'join', token: winner.token }) });

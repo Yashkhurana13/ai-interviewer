@@ -31,7 +31,7 @@ export function gridStarts(rules: SlotRules, durationSeconds: number, now: Date)
     for (let at = rules.openMinute; at < rules.closeMinute; at += rules.stepMinutes)
       for (const start of instants(localDay + at * minute, rules.timeZone)) {
         const end = wallClock(start + durationSeconds * 1000, rules.timeZone);
-        if (start >= earliest && start <= latest && end <= localDay + rules.closeMinute * minute && end > localDay) starts.push(new Date(start));
+        if (start >= earliest && start <= latest && end <= localDay + rules.closeMinute * minute && end > localDay + rules.openMinute * minute) starts.push(new Date(start));
       }
   return starts.sort((a, b) => a.getTime() - b.getTime());
 }

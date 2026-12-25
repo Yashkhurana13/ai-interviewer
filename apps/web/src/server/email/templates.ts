@@ -1,5 +1,5 @@
 import { configuration } from "@/server/core/config";
-import { dayText, offsetText, timeText, zoneText } from "@/server/core/time-zone";
+import { dayText, offsetText, rangeText, timeText, zoneText } from "@/server/core/time-zone";
 import type { Email } from "./resend";
 
 const escape = (value: string) => value.replace(/[&<>"']/g, character => `&#${character.charCodeAt(0)};`);
@@ -38,8 +38,8 @@ export function invitationEmail(to: { name: string; email: string }, role: { tit
 // A booked time on the candidate's own clock and in UTC. The offset tells the two halves of a repeated
 // hour apart when the clocks change.
 function bookedTime(start: Date, end: Date, zone: string) {
-  return { local: `${dayText(start, zone)}, ${timeText(start, zone)}–${timeText(end, zone)}`,
-    utc: `${zoneText(start, zone)} (${offsetText(start, zone)}) · ${dayText(start, "UTC")}, ${timeText(start, "UTC")}–${timeText(end, "UTC")} UTC` };
+  return { local: rangeText(start, end, zone),
+    utc: `${zoneText(start, zone)} (${offsetText(start, zone)}) · ${rangeText(start, end, "UTC")} UTC` };
 }
 
 export function bookingEmail(to: { name: string; email: string }, booked: { start: Date; end: Date; timeZone: string }, link: string): Email {
