@@ -80,7 +80,7 @@ test('Build now consent is accessible and precedes capture, with clear refusal a
     const delivery = new Promise<void>(resolve => { release = resolve; });
     await page.route('**/api/v1/candidate/consent', async route => {
       if (route.request().postDataJSON().action !== 'accept') { await route.continue(); return; }
-      const response = await route.fetch(); await delivery; await route.fulfill({ response });
+      const response = await route.fetch({ maxRetries: 2 }); await delivery; await route.fulfill({ response });
     });
     await agree.press('Enter');
     try {
