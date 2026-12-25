@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-25T19:40:00.030769+00:00",
   "branch": "task/SCHED-T4",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/server/interviews/warm-start.service.ts",
@@ -152,7 +152,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-25T19:40:00.026263+00:00",
@@ -180,12 +180,23 @@
       "at": "2026-12-25T19:56:04.175392+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-25T20:07:47.196548+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-25T19:56:04.175392+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/scheduling/timeline.test.ts",
-    "wait_id": "8def1347-23e1-41d8-a361-00acc67d9ab9"
+    "reason": "One more round: enter the room with the candidate's issued pass and see the waiting interviewer start. The owner delegated these choices to the coordinator ('Do it own, complete the project').",
+    "wait_id": "8def1347-23e1-41d8-a361-00acc67d9ab9",
+    "worker_round": 2
   },
   "stuck": {
     "close": "c9829ed6-1ac0-41f3-a1f3-d92b703c3138",
@@ -193,6 +204,10 @@
     "keys": {},
     "round": 1
   },
+  "touch_ids": [
+    "182de5fd194546a76ec1d6fd"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
