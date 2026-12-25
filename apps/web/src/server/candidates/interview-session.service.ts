@@ -6,7 +6,7 @@ export async function lockInterviewSession(organisationId: string, sessionId: st
   await tx.$queryRaw`SELECT id FROM candidates."InterviewSession"
     WHERE id=${sessionId}::uuid AND "organisationId"=${organisationId}::uuid FOR UPDATE`;
   return tx.interviewSession.findFirst({ where: { id: sessionId, organisationId, deletedAtUtc: null },
-    select: { status: true, startedAtUtc: true, endedAtUtc: true, resumeText: true, consent: true } });
+    select: { status: true, startedAtUtc: true, endedAtUtc: true, resumeText: true, consent: true, scheduledStartUtc: true, scheduledEndUtc: true } });
 }
 
 export async function markInterviewStarted(organisationId: string, sessionId: string, at: Date, endAt: Date, tx: Prisma.TransactionClient) {

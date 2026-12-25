@@ -29,7 +29,7 @@ export async function listCandidates(role: NonNullable<Awaited<ReturnType<typeof
         invitations: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "desc" }, { id: "desc" }], take: 1,
           select: { id: true, expiresAtUtc: true, usedAtUtc: true, revokedAtUtc: true } },
         sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "desc" }, { id: "desc" }], take: 1,
-          select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true } },
+          select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true, scheduledStartUtc: true } },
         _count: { select: { sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null } } } },
       } });
   const emails = await deliveryStatuses(role.organisationId, rows.map(row => row.id));

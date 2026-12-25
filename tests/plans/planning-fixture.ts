@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
+import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
 import { resumeStorage } from '../../e2e/fixtures/resume-storage';
 import { resumePdf } from '../../e2e/fixtures/resume-data';
 import { sessionCookie } from '../../e2e/api/session';
@@ -53,11 +53,11 @@ export async function planningFixture(initialPlan: unknown) {
       const candidates = app!.baseURL + `/api/v1/roles/${role}/candidates`;
       const added = existing ? null : await fetch(candidates, { method: 'POST', headers: headers(), body: JSON.stringify({ name: 'Meera Pillai', email: `meera-${crypto.randomUUID()}@example.test` }) });
       if (added) assert.equal(added.status, 201, await added.clone().text());
-      // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+      // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
       const issued = await fetch(`${candidates}/${existing ?? (await added!.json()).data.candidateId}/invitations`, { method: 'POST', headers: headers(), body: '{}' });
       assert.equal(issued.status, 201, await issued.clone().text());
       const link = (await issued.json()).data;
-      const token = new URL(link.url).pathname.split('/').at(-1)!;
+      const token = new URL(await olderLink(app!.baseURL, link.url)).pathname.split('/').at(-1)!;
       const open = await fetch(app!.baseURL + '/api/v1/candidate/consent', { method: 'POST', headers: headers(), body: JSON.stringify({ action: 'open', token }) });
       assert.equal(open.status, 200);
       const cookie = open.headers.get('set-cookie')!.split(';')[0], data = (await open.json()).data;

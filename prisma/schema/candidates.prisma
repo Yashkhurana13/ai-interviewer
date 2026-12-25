@@ -53,6 +53,8 @@ model Invitation {
   expiresAtUtc DateTime @db.Timestamptz(3)
   revokedAtUtc DateTime? @db.Timestamptz(3)
   usedAtUtc DateTime? @db.Timestamptz(3)
+  // The candidate books a time before anything else. False only for links made before booking existed.
+  bookingRequired Boolean @default(false)
   session InterviewSession?
   @@unique([organisationId, id], map: "Invitation_organisationId_id_key")
   @@index([candidateId], map: "idx_Invitation_candidateId_fk")
@@ -97,6 +99,13 @@ model InterviewSession {
   status String @default("Not started")
   startedAtUtc DateTime? @db.Timestamptz(3)
   endedAtUtc DateTime? @db.Timestamptz(3)
+  // The booking: all four or none. The two instants never change once saved.
+  scheduledStartUtc DateTime? @db.Timestamptz(3)
+  scheduledEndUtc DateTime? @db.Timestamptz(3)
+  timeZone String?
+  bookingKey String?
+  @@unique([organisationId, candidateId], map: "InterviewSession_active_booking_key", where: raw("\"scheduledStartUtc\" IS NOT NULL AND \"deletedAtUtc\" IS NULL AND status IN ('Not started','In progress')"))
+  @@index([organisationId, scheduledStartUtc], map: "idx_InterviewSession_reservations", where: raw("\"scheduledStartUtc\" IS NOT NULL AND \"deletedAtUtc\" IS NULL AND status IN ('Not started','In progress')"))
   @@index([candidateId], map: "idx_InterviewSession_candidateId_fk")
   @@index([rubricVersionId], map: "idx_InterviewSession_rubricVersionId_fk")
   @@index([organisationId, candidateId, createdAtUtc(sort: Desc), id(sort: Desc)], map: "idx_InterviewSession_candidateId", where: raw("\"deletedAtUtc\" IS NULL"))

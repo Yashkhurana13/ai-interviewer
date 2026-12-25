@@ -1,5 +1,6 @@
 import type { BrowserContext } from '@playwright/test';
 import { expect } from '@playwright/test';
+import { olderLink } from './app.mjs';
 import { resumePdf } from './resume-data';
 
 // A candidate who has consented and uploaded a resume, for a role with an approved plan.
@@ -17,11 +18,11 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
   // A new link for the same person starts their next attempt.
   const added = again ? null : await owner.request.post(`${api}/${role}/candidates`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
   if (added) expect(added.status()).toBe(201);
-  // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+  // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
   const invited = await owner.request.post(`${api}/${role}/candidates/${again?.candidateId ?? (await added!.json()).data.candidateId}/invitations`, { headers, data: {} });
   expect(invited.status()).toBe(201);
   const { url, candidateId } = (await invited.json()).data;
-  const token = new URL(url).pathname.split('/').at(-1)!;
+  const token = new URL(await olderLink(baseURL, url)).pathname.split('/').at(-1)!;
   const opened = await candidate.request.post(baseURL + '/api/v1/candidate/consent', { headers, data: { action: 'open', token } });
   const { sessionId, disclosure } = (await opened.json()).data;
   expect((await candidate.request.post(baseURL + '/api/v1/candidate/consent', { headers,

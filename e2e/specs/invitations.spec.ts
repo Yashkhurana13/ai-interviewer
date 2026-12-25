@@ -96,8 +96,8 @@ test('Add a candidate by email: status, Retry and the emailed link work in both 
     try {
       const opened = await candidate.newPage();
       await opened.goto(original);
-      await expect(opened.getByRole('heading', { level: 1, name: 'Hi Meera, welcome to your first-round interview', exact: true })).toBeVisible();
-      await expect(opened.getByRole('button', { name: 'Agree and continue', exact: true })).toBeVisible();
+      await expect(opened.getByRole('heading', { level: 1, name: 'Hi Meera, pick a time for your interview', exact: true })).toBeVisible();
+      await expect(opened.getByRole('button', { name: 'Book this time', exact: true })).toBeVisible();
     } finally { await candidate.close(); }
     // A copied link for an existing candidate still works as before, and replaces the emailed one.
     await page.reload();

@@ -1,3 +1,4 @@
+import { olderLink } from '../fixtures/app.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures/resume';
@@ -21,10 +22,10 @@ async function invitation(owner: BrowserContext, baseURL: string) {
     expect((await owner.request.post(`${api}/${id}${suffix}`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
   }
   const added = await owner.request.post(`${api}/${id}/candidates`, { headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
-  // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+  // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
   const invite = await owner.request.post(`${api}/${id}/candidates/${(await added.json()).data.candidateId}/invitations`, { headers, data: {} });
   expect(invite.status()).toBe(201);
-  return (await invite.json()).data.url as string;
+  return await olderLink(baseURL, (await invite.json()).data.url) as string;
 }
 
 async function consentAndResume(page: Page, path: string) {

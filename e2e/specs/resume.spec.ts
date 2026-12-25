@@ -1,3 +1,4 @@
+import { olderLink } from '../fixtures/app.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '../fixtures/resume';
 import { resumePdf } from '../fixtures/resume-data';
@@ -19,9 +20,9 @@ test('Build now resume upload works in both themes with correction and retry sta
       expect((await owner.request.post(`${api}/${id}${suffix}`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
     }
     const added = await owner.request.post(`${api}/${id}/candidates`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
-    // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+    // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
     const invite = await owner.request.post(`${api}/${id}/candidates/${(await added.json()).data.candidateId}/invitations`, { headers: { Origin: app.baseURL }, data: {} });
-    const path = (await invite.json()).data.url, page = await candidate.newPage();
+    const path = await olderLink(app.baseURL, (await invite.json()).data.url) as string, page = await candidate.newPage();
     await page.goto(path + '/resume');
     await expect(page.getByRole('link', { name: 'Review consent', exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Review consent', exact: true }).click();

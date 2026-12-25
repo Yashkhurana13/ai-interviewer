@@ -3,7 +3,8 @@ import { once } from 'node:events';
 
 // Stands in for the mail service (Resend's POST /emails). It answers as Resend does: one receipt per
 // retry key however often that same request is sent, 409 when the request changed, 422 for an address it
-// refuses ('reject'), 403 for a sender that is not verified ('setup'), 503 when it is down ('down').
+// refuses ('reject'), 403 for a sender that is not verified ('setup'), 503 when it is down ('down'),
+// 429 when the day's emails are used up ('busy').
 // `forget` drops the receipts, as Resend does after a day. 'lose-reply' takes the next email and then drops the connection, once.
 // `sent` holds each email once; `requests` counts every call, repeats included.
 export async function mailServer() {
@@ -22,7 +23,7 @@ export async function mailServer() {
     mail.requests++;
     const key = request.headers['idempotency-key'];
     if (request.method !== 'POST' || request.url !== '/emails' || !request.headers.authorization?.startsWith('Bearer ') || !key) { response.statusCode = 400; return void response.end(); }
-    const refusal = { reject: [422, 'Invalid `to` field.'], setup: [403, 'The domain is not verified.'], down: [503, 'Unavailable'] }[mail.mode]
+    const refusal = { reject: [422, 'Invalid `to` field.'], setup: [403, 'The domain is not verified.'], down: [503, 'Unavailable'], busy: [429, 'You have reached your daily email quota.'] }[mail.mode]
       ?? (receipts.has(key) && receipts.get(key).body !== body ? [409, 'The idempotency key was used with another request.'] : null);
     if (refusal) { response.statusCode = refusal[0]; return void response.end(JSON.stringify({ message: refusal[1] })); }
     if (!receipts.has(key)) { receipts.set(key, { id: crypto.randomUUID(), body }); mail.sent.push({ ...JSON.parse(body), key }); }

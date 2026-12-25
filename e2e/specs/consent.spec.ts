@@ -1,3 +1,4 @@
+import { olderLink } from '../fixtures/app.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '../fixtures/planner';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
@@ -19,10 +20,10 @@ test('Build now consent is accessible and precedes capture, with clear refusal a
       expect((await owner.request.post(`${api}/${id}${path}`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
     }
     const added = await owner.request.post(`${api}/${id}/candidates`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
-    // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+    // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
     const invitation = await owner.request.post(`${api}/${id}/candidates/${(await added.json()).data.candidateId}/invitations`, { headers: { Origin: app.baseURL }, data: {} });
     expect(invitation.status()).toBe(201);
-    const path = (await invitation.json()).data.url;
+    const path = await olderLink(app.baseURL, (await invitation.json()).data.url) as string;
     const traffic: string[] = [];
     page.on('request', request => {
       const url = new URL(request.url());

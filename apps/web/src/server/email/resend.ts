@@ -4,8 +4,9 @@ export type Email = { to: string; subject: string; html: string; text: string };
 // accepted: the mail service took the email (not proof that anyone received or read it).
 // rejected: it does not accept the candidate's address.
 // setup: it refuses our key, sender or request. Only a change to our settings helps.
+// busy: our limit is used up for now, so it did not take the email.
 // unavailable: no clear answer, so it may still have taken the email.
-export type SendResult = { outcome: "accepted"; receipt: string } | { outcome: "rejected" | "setup" | "unavailable" };
+export type SendResult = { outcome: "accepted"; receipt: string } | { outcome: "rejected" | "setup" | "busy" | "unavailable" };
 
 // Resend recognises a repeat by its key only for 24 hours, and only when the request is the same.
 export const repeatWindowHours = 24;
@@ -24,6 +25,6 @@ export async function sendEmail(request: string, retryKey: string): Promise<Send
     if (response.ok) return typeof answer?.id === "string" && answer.id ? { outcome: "accepted", receipt: answer.id.slice(0, 200) } : { outcome: "unavailable" };
     // Resend names the field it refuses: "Invalid `to` field". Any other refusal is about our key, sender or request.
     if ([400, 422].includes(response.status)) return { outcome: String(answer?.message).includes("`to`") ? "rejected" : "setup" };
-    return { outcome: [401, 403].includes(response.status) ? "setup" : "unavailable" };
+    return { outcome: [401, 403].includes(response.status) ? "setup" : response.status === 429 ? "busy" : "unavailable" };
   } catch { return { outcome: "unavailable" }; }
 }

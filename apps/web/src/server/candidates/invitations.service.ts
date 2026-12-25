@@ -9,6 +9,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { deliveryForRetryKey, enqueueEmail } from "@/server/email/delivery.service";
 import { invitationEmail } from "@/server/email/templates";
 import { readInvitedRole } from "@/server/roles/service";
+import { movable } from "./candidate-access.service";
 import { invitationToken, type CandidateInput } from "./candidate.contract";
 
 type Principal = Awaited<ReturnType<typeof requirePrincipal>>;
@@ -43,7 +44,7 @@ export async function issueInvitation(principal: Principal, role: Role, person: 
     await tx.invitation.updateMany({ where: { organisationId: role.organisationId, candidateId: candidate.id, usedAtUtc: null, revokedAtUtc: null, deletedAtUtc: null },
       data: { revokedAtUtc: now, modifiedByAccountId: principal.id } });
     const secret = randomBytes(32).toString("hex"), expiresAtUtc = new Date(now.getTime() + lifetime);
-    const invitation = await tx.invitation.create({ data: { ...audit, candidateId: candidate.id, rubricVersionId: plan.id, secretHash: hash(secret), createdAtUtc: now, expiresAtUtc } });
+    const invitation = await tx.invitation.create({ data: { ...audit, candidateId: candidate.id, rubricVersionId: plan.id, secretHash: hash(secret), createdAtUtc: now, expiresAtUtc, bookingRequired: true } });
     await tx.candidate.update({ where: { id: candidate.id, organisationId: role.organisationId }, data: { modifiedByAccountId: principal.id, updatedAtUtc: now } });
     await tx.candidateHistory.create({ data: { ...audit, candidateId: candidate.id, action: typeof person === "string" ? "link-created" : "created", snapshot: { invitationId: invitation.id, rubricVersionId: plan.id } } });
     const url = new URL(`/i/${invitation.id}.${secret}`, configuration().AUTH_URL).href;
@@ -69,9 +70,15 @@ export async function admitInvitation(token: string, expected: { roleId: string;
     if (!current || current.revokedAtUtc || current.expiresAtUtc <= new Date()) throw unavailable();
     if (current.usedAtUtc) {
       const session = await tx.interviewSession.findFirst({ where: { ...scope, invitationId: id, deletedAtUtc: null } });
-      if (!session || !browserSecret || browserSecret.length !== 64 || !matches(browserSecret, session.browserSecretHash)) throw unavailable();
-      return { sessionId: session.id, expiresAtUtc: current.expiresAtUtc, browserSecret: null };
+      if (!session) throw unavailable();
+      if (browserSecret?.length === 64 && matches(browserSecret, session.browserSecretHash)) return { sessionId: session.id, expiresAtUtc: current.expiresAtUtc, browserSecret: null };
+      // Booked in another browser and not agreed to yet: the interview moves to this one.
+      if (!movable(session)) throw unavailable();
+      const moved = randomBytes(32).toString("hex");
+      await tx.interviewSession.update({ where: { id: session.id, organisationId: scope.organisationId }, data: { browserSecretHash: hash(moved) } });
+      return { sessionId: session.id, expiresAtUtc: current.expiresAtUtc, browserSecret: moved };
     }
+    if (current.bookingRequired) throw new AccessError("ACCESS_DENIED", "Pick a time for your interview first. Open your link again to see the free times.", 409);
     const binding = randomBytes(32).toString("hex");
     const session = await tx.interviewSession.create({ data: { ...scope, invitationId: id, rubricVersionId: current.rubricVersionId, browserSecretHash: hash(binding) } });
     await tx.invitation.update({ where: { id, organisationId: scope.organisationId }, data: { usedAtUtc: new Date() } });
