@@ -73,6 +73,8 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await page.goto(list);
     const row = page.getByRole('row').filter({ hasText: 'Meera Pillai' });
     const open = row.getByRole('link', { name: 'Completed: scorecard for Meera Pillai', exact: true });
+    const cells = async () => (await row.getByRole('cell').allInnerTexts()).slice(-5, -1).map(text => text.trim());
+    await expect.poll(cells).toEqual(['5.0', '4.0', '4.0', 'Strong yes']);
     await open.focus(); await page.keyboard.press('Enter');
     await expect(page).toHaveURL(card);
     await expect(heading('Meera Pillai')).toBeVisible();
@@ -119,6 +121,7 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     end = await attempt();
     await page.goto(list);
     await expect(row).toContainText('In progress');
+    await expect.poll(cells).toEqual(['—', '—', '—', '—']);
     const earlier = row.getByRole('link', { name: 'Earlier scorecard for Meera Pillai', exact: true });
     await earlier.focus(); await page.keyboard.press('Enter');
     await expect(page).toHaveURL(card + '?attempt=1');
@@ -153,6 +156,7 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toContainText('Attempt 1 of 2');
     await page.goto(list);
     await expect(row).toContainText('Attempt 2 of 2');
+    await expect.poll(cells).toEqual(['5.0', '—', '4.0', 'No recommendation']);
     await expect(row.getByRole('link', { name: 'Earlier scorecard for Meera Pillai', exact: true })).toHaveCount(0);
     await expect(row.getByRole('link', { name: 'Dropped: scorecard for Meera Pillai', exact: true })).toBeVisible();
 
@@ -167,6 +171,8 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByText('I rewrote the whole platform')).toHaveCount(0);
     await expect(page.getByText('/ 5')).toHaveCount(0); await expect(page.getByText('Recommendation')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Back to candidates', exact: true })).toHaveAttribute('href', new URL(list).pathname);
+
+    await page.goto(list); await expect.poll(cells).toEqual(['—', '—', '—', 'Scoring failed']);
 
     // The scoring service refuses every call. The job runner tries the job, reports each failure and
     // tries again when it is next due, until the queue gives up. Then the page says scoring could not
@@ -183,6 +189,8 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByText('did not pass the checks')).toHaveCount(0);
     await expect(heading('Scoring is not finished')).toHaveCount(0);
     await expect(page.getByText('/ 5')).toHaveCount(0); await expect(page.getByText('Recommendation')).toHaveCount(0);
+
+    await page.goto(list); await expect.poll(cells).toEqual(['—', '—', '—', 'Scoring could not run']);
 
     // Attempt 5: the call ended before the candidate said anything. No transcript, nothing scored.
     end = await attempt();
