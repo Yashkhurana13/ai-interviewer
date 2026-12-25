@@ -28,6 +28,10 @@ export async function joinInterview(token: string, browserSecret: string | undef
     const current = await lockInterviewSession(organisationId, sessionId, tx);
     if (!current || current.endedAtUtc || !["Not started", "In progress"].includes(current.status)) throw ended();
     if (!hasCurrentConsent(current.consent)) throw refused("Review and accept the current consent notice before continuing.", 403);
+    // A booked interview keeps its booked start and end, however late the candidate joins.
+    const { scheduledStartUtc: bookedStart, scheduledEndUtc: bookedEnd } = current;
+    if (bookedStart && bookedStart > new Date()) throw refused("Your interview has not started yet. Open this page again at your booked time.", 409);
+    if (bookedEnd && bookedEnd <= new Date()) throw ended();
     const facts = await readPlanningRole(organisationId, roleId, tx);
     const approved = facts && await readApprovedRubric(organisationId, roleId, session.rubricVersionId, facts.durationSeconds, tx);
     if (!facts || !approved) throw refused("The questions for this role are not approved yet. Ask the person who invited you.", 409);
@@ -43,7 +47,7 @@ export async function joinInterview(token: string, browserSecret: string | undef
     const plan = await readInterviewPlan(organisationId, sessionId, durationSeconds, rubric, tx);
     if (!plan) throw refused("Your interview is still being prepared. This page tries again by itself.", 503);
 
-    const startedAt = new Date(), endAt = existing?.endAtUtc ?? new Date(startedAt.getTime() + durationSeconds * 1000);
+    const startedAt = new Date(), endAt = existing?.endAtUtc ?? bookedEnd ?? new Date(startedAt.getTime() + durationSeconds * 1000);
     const roomName = `int-${sessionId}`, agentToken = randomBytes(32).toString("base64url");
     const { versions, dispatch } = await interviewDispatch({ sessionId, roomName, candidateName, resumeText: current.resumeText,
       role: { title: role.title, jobDescription }, endAt, agentToken, rubric, plan,

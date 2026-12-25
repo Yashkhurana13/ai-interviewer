@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
+import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
 import { runJobs } from '../../e2e/fixtures/mail.mjs';
 import { sessionCookie } from '../../e2e/api/session.ts';
 import { rubric } from '../plans/fixture.ts';
@@ -94,6 +94,10 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     const expired = await issue('', { name: 'Expired volunteer', email: 'expired@example.com' });
     await fixture.database.query('UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval \'1 second\' WHERE id=$1', [token(expired).split('.')[0]]);
     await denied(await admit(expired));
+    // Scheduling: a link books a time first, so it admits nobody by itself. The rest of this test is about
+    // links made before booking existed, which still open the interview directly.
+    assert.equal((await admit(replacement)).status, 409);
+    await olderLink(app.baseURL, replacement.url);
     const admitted = await admit(replacement);
     assert.equal(admitted.status, 200, await admitted.clone().text());
     const browserCookie = admitted.headers.get('set-cookie')!.split(';')[0];
@@ -107,6 +111,7 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     // Simulate the later interview lifecycle only; admission itself must create each attempt.
     await fixture.database.query('UPDATE candidates."InterviewSession" SET status=\'Completed\', "startedAtUtc"=now()-interval \'15 minutes\', "endedAtUtc"=now() WHERE id=$1', [session.sessionId]);
     const next = await issue(`/${first.candidateId}/invitations`, {});
+    await olderLink(app.baseURL, next.url);
     const nextAdmission = await admit(next);
     assert.equal(nextAdmission.status, 200);
     const nextSession = (await nextAdmission.json()).data;

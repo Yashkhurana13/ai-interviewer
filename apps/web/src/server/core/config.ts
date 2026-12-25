@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ianaZone } from "./time-zone";
 
 // Configuration is server-only. Never put identity or secrets in NEXT_PUBLIC variables.
 const schema = z.object({
@@ -18,12 +19,21 @@ const schema = z.object({
   RESEND_API_KEY: z.string().default(""),
   RESEND_FROM: z.string().trim().max(320).default(""),
   INTERVIEW_REPLY_TO: z.union([z.literal(""), z.email().max(254)]).default(""),
+  // Booking. Capacity is how many interviews this one server runs at the same moment.
+  MAX_CONCURRENT_INTERVIEWS: z.coerce.number().int().min(1).default(1),
+  SLOT_STEP_MINUTES: z.coerce.number().int().min(5).max(720).default(30),
+  SLOT_BUFFER_MINUTES: z.coerce.number().int().min(0).default(10),
+  SLOT_HOURS: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d-(([01]\d|2[0-3]):[0-5]\d|24:00)$/).default("09:00-21:00"),
+  SLOT_TIME_ZONE: ianaZone.default("Asia/Kolkata"),
+  // At least 15, so the reminder (10 minutes before) and the room (5 minutes before) still fit.
+  SLOT_MIN_NOTICE_MINUTES: z.coerce.number().int().min(15).default(60),
+  SLOT_HORIZON_DAYS: z.coerce.number().int().min(1).max(60).default(14),
   // Encrypts the candidate links kept for email retries. Used for nothing else.
   EMAIL_DELIVERY_KEY: z.union([z.literal(""), z.string().min(32)]).default(""),
   // Only automated tests point this at a stand-in.
   RESEND_API_URL: z.url().default("https://api.resend.com"),
   // The zone the invitation email shows beside UTC, before the candidate has told us theirs.
-  EMAIL_TIME_ZONE: z.string().default("Asia/Kolkata").refine(zone => { try { new Intl.DateTimeFormat("en", { timeZone: zone }); return true; } catch { return false; } }, "Use an IANA time zone such as Asia/Kolkata."),
+  EMAIL_TIME_ZONE: ianaZone.default("Asia/Kolkata"),
 });
 export function configuration() {
 const config = schema.parse(process.env);

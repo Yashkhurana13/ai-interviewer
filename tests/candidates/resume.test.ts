@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
-import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
+import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
 import { resumeStorage } from '../../e2e/fixtures/resume-storage.ts';
 import { encryptedResumePdf, resumePdf } from '../../e2e/fixtures/resume-data.ts';
 import { sessionCookie } from '../../e2e/api/session.ts';
@@ -27,13 +27,13 @@ test('Private resume storage enforces server PDF limits, consent and candidate/t
     const headers = { Cookie: sessionCookie(fixture.env.AUTH_SECRET, owner), Origin: app.baseURL, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() };
     assert.equal((await fetch(app.baseURL + `/api/v1/roles/${role}/plans/approve`, { method: 'POST', headers, body: JSON.stringify({ action: 'approve', version: 1 }) })).status, 200);
     const issue = async (name: string) => {
-      // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+      // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
       const added = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ name, email: name + '@example.com' }) });
       assert.equal(added.status, 201);
       const issued = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates/${(await added.json()).data.candidateId}/invitations`, { method: 'POST', headers, body: '{}' });
       assert.equal(issued.status, 201);
       const invitation = (await issued.json()).data;
-      const token = new URL(invitation.url).pathname.split('/').at(-1)!;
+      const token = new URL(await olderLink(app!.baseURL, invitation.url)).pathname.split('/').at(-1)!;
       const response = await fetch(app!.baseURL + '/api/v1/candidate/consent', { method: 'POST', headers, body: JSON.stringify({ action: 'open', token }) });
       assert.equal(response.status, 200);
       return { token, candidateId: invitation.candidateId, cookie: response.headers.get('set-cookie')!.split(';')[0], ...(await response.json()).data };

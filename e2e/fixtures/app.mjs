@@ -27,9 +27,20 @@ export async function freePort() {
   await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   return port;
 }
+const databases = new Map();
+// Turns a link into one made before booking existed, which opens the interview without a booked time.
+// The app makes no such links any more, so only the stored mark can say it. Returns the link.
+export async function olderLink(baseURL, link) {
+  const client = new pg.Client({ connectionString: databases.get(baseURL) });
+  await client.connect();
+  try { await client.query('UPDATE candidates."Invitation" SET "bookingRequired"=false WHERE id=$1', [new URL(link).pathname.split('/').at(-1).split('.')[0]]); }
+  finally { await client.end(); }
+  return link;
+}
 export async function startApp(env) {
   const port = await freePort();
   const baseURL = `http://localhost:${port}`;
+  databases.set(baseURL, env.DATABASE_URL);
   // Copy source, not build output: Next may rewrite its local tsconfig and locks.
   // Each worker runs the exact app with no production test settings.
   const directory = resolve('e2e/.work', randomUUID());

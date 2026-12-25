@@ -53,11 +53,12 @@ test('The Build now plan editor corrects weights, budgets and rubrics and approv
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden(); await expect(approve).toBeFocused();
     await approve.press('Enter');
-    // Delay only delivery of the real API response; the actual endpoint still approves.
+    // Delay only delivery of the real API response; the actual endpoint still approves. The retries are for a
+    // connection the server closed while it was idle; the retry key keeps it one approval.
     let releaseApproval!: () => void;
     const delivery = new Promise<void>(resolve => { releaseApproval = resolve; });
     await page.route('**/plans/approve', async route => {
-      const response = await route.fetch(); await delivery; await route.fulfill({ response });
+      const response = await route.fetch({ maxRetries: 2 }); await delivery; await route.fulfill({ response });
     }, { times: 1 });
     await dialog.getByRole('button', { name: 'Approve version 2' }).press('Enter');
     try {

@@ -1,11 +1,17 @@
 import { test as base, expect, mergeTests } from '@playwright/test';
 import { createEnvironment, startApp } from './app.mjs';
 import { signInAsOwner } from '../api/owner';
+import { withoutHotReload } from './no-reload';
 
 type Environment = Awaited<ReturnType<typeof createEnvironment>>;
 // `mail` is the stand-in mail service the app sends candidate email to (mail.mjs).
 type WorkerFixtures = { app: { baseURL: string }; ownerState: string; appEnv: Record<string, string>; environment: Environment; mail: Environment['mail'] };
 const appTest = base.extend<{}, WorkerFixtures>({
+  browser: [async ({ browser }, use) => {
+    const open = browser.newContext.bind(browser);
+    browser.newContext = async options => { const context = await open(options); await withoutHotReload(context); return context; };
+    try { await use(browser); } finally { browser.newContext = open; }
+  }, { scope: 'worker' }],
   baseURL: async ({ app }, use) => { await use(app.baseURL); },
   appEnv: [{}, { scope: 'worker', option: true }],
   environment: [async ({}, use) => {

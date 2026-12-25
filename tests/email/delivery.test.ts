@@ -109,6 +109,14 @@ test('Done when 2: a booking email is retried, reported and resent without a sec
     assert.equal((await listed(omar.id)).reason, 'unconfirmed'); assert.equal((await retry(omar.id)).status, 409);
     assert.equal(emailsTo(omar.email).length, 1);
 
+    // The day's emails are used up: the service took nothing, so Retry still sends days later, with the words of that day.
+    f.mail.mode = 'busy';
+    const priya = await add('Priya');
+    await send(); await laterTryIsDue(); await send(); await laterTryIsDue(); await send();
+    assert.deepEqual([(await listed(priya.id)).reason, (await row(priya.id)).firstUnclearAtUtc], ['unavailable', null]);
+    f.mail.mode = 'accept'; assert.equal((await retry(priya.id)).status, 200); await send();
+    assert.deepEqual([(await row(priya.id)).deliveryStatus, emailsTo(priya.email).length], ['sent', 1]);
+
     // Our own settings are refused: the recruiter is told that, not that the address is wrong. Once they are
     // fixed, Retry sends. The same Retry sent again after its try failed does not show it as sending.
     f.mail.mode = 'setup';

@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/web/src/server/candidates/booked-session.service.ts\tA booking retry can take over the session after consent\tSCHED/T2",
+      "kind": "bug",
+      "path": "apps/web/src/server/candidates/booked-session.service.ts",
+      "line": 34,
+      "text": "A booking retry can take over the session after consent",
+      "from": "blocking",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/evidence/SCHED/booking.md\tGate: expired-link browser test\tSCHED/T2",
+      "kind": "bug",
+      "path": "docs/evidence/SCHED/booking.md",
+      "line": 28,
+      "text": "Gate: expired-link browser test",
+      "from": "blocking",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\te2e/specs/resume.spec.ts\tGate: booked candidate admission coverage\tSCHED/T2",
+      "kind": "bug",
+      "path": "e2e/specs/resume.spec.ts",
+      "line": 25,
+      "text": "Gate: booked candidate admission coverage",
+      "from": "blocking",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/candidates/interview-session.service.ts\ta missed booking stays \"Not started\" until its link expires; T5 marks it missed at its end.",
+      "kind": "edge",
+      "path": "apps/web/src/server/candidates/interview-session.service.ts",
+      "line": 40,
+      "text": "a missed booking stays \"Not started\" until its link expires; T5 marks it missed at its end.",
+      "from": "worker",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/email/templates.ts\tFollow-up: show the end date or offset when it differs from the start",
+      "kind": "edge",
+      "path": "apps/web/src/server/email/templates.ts",
+      "line": 41,
+      "text": "Follow-up: show the end date or offset when it differs from the start",
+      "from": "review",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scheduling/slots.ts\tFollow-up: enforce working hours across a fall-back transition",
+      "kind": "edge",
+      "path": "apps/web/src/server/scheduling/slots.ts",
+      "line": 34,
+      "text": "Follow-up: enforce working hours across a fall-back transition",
+      "from": "review",
+      "item": "SCHED/T2",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures/room';
-import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, closeAll } from '../fixtures/admitted';
 import { standInInterviewer } from '../fixtures/interviewer';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -21,7 +21,6 @@ test('Build now closing screen follows the interviewer ending the call and saves
   const stranger = await browser.newContext();
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
-    await withoutHotReload(candidate);
     const { url, sessionId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     await buildPlans();
     const page = await candidate.newPage(), done = new URL(url).pathname + '/done';
@@ -149,7 +148,6 @@ test('Build now live controls, a rejoin and the candidate\'s own Stop reach the 
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
-    await withoutHotReload(candidate);
     const { url, candidateId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     await buildPlans();
     const page = await candidate.newPage();

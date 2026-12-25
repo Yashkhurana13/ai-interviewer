@@ -5,7 +5,7 @@ import { ConnectionQuality, LeaveRequest_Action, SignalResponse } from '@livekit
 import { test, expect } from '../fixtures/room';
 import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { standInInterviewer } from '../fixtures/interviewer';
-import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, closeAll } from '../fixtures/admitted';
 import { interviewPlan } from '../../tests/plans/fixture';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -38,7 +38,6 @@ test('Build now interview room joins once, dispatches the interviewer and stops 
   const owner = await browser.newContext({ storageState: ownerState });
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
-    await withoutHotReload(candidate);
     await observeMedia(candidate);
     const { url, candidateId, sessionId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     const page = await candidate.newPage();
@@ -144,7 +143,6 @@ test('Build now interview room joins once, dispatches the interviewer and stops 
 test('Blocked devices, an unreachable room, a second tab and withdrawn consent each leave a clear way on', async ({ browser, app, ownerState, livekit, buildPlans }) => {
   const owner = await browser.newContext({ storageState: ownerState }), candidate = await browser.newContext();
   try {
-    await withoutHotReload(candidate);
     const media = await observeMedia(candidate);
     // Each tab starts with a blocked microphone until the test allows it.
     await candidate.addInitScript(() => {
@@ -202,7 +200,6 @@ test('Build now interview room keeps working on a slow or weak connection and af
   const owner = await browser.newContext({ storageState: ownerState }), candidate = await browser.newContext();
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
-    await withoutHotReload(candidate);
     const media = await observeMedia(candidate);
     const { url, candidateId, room } = await admittedCandidate(owner, candidate, app.baseURL);
     await buildPlans();

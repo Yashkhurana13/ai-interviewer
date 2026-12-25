@@ -4,12 +4,14 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { TokenVerifier } from 'livekit-server-sdk';
 import { livekitServer } from '../../e2e/fixtures/livekit';
+import { startIn } from '../../e2e/fixtures/start-in';
 import { planningFixture } from '../plans/planning-fixture';
 import { interviewPlan, rubric } from '../plans/fixture';
 
 // Contract: only an admitted, consented candidate with an approved rubric and a built plan starts
 // one interview; the dispatch matches the pinned schema and the pass opens one room for one identity.
 // Regression: capture without consent, two agents for one invitation, a reusable or wide room pass,
+// a booked candidate who cannot upload, or who gets a full new length by joining late,
 // the agent token or plan leaking to the browser, or a failed start that leaves the session stuck.
 // New; closest consent.test.ts ends at the capture gate and interview-plan.test.ts at the stored plan.
 // Real HTTP, Postgres, storage and LiveKit; only the planner is a fake. No production seam.
@@ -230,5 +232,24 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     assert.equal((await session(first.sessionId)).status, 'Left');
     assert.equal((await interviews(first.sessionId)).length, 1);
     assert.equal((await new TokenVerifier(livekit.key, livekit.secret).verify(second.roomToken)).video?.room, `int-${next.sessionId}`);
+
+    // Someone who booked from their email agrees, uploads and joins like the others. Three minutes late,
+    // they still end at the booked end. Moving the booking close to now is the one step the app has no way to do.
+    const email = 'booked@example.test';
+    assert.equal((await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { method: 'POST', headers: fixture.owner(), body: JSON.stringify({ name: 'Asha Rao', email }) })).status, 201);
+    assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
+    const emailed = new URL(fixture.mail.link(email)).pathname.split('/').at(-1)!;
+    const { starts } = (await (await fetch(`${fixture.baseURL}/api/v1/candidate/slots?token=${emailed}`)).json()).data;
+    const reserved = await fetch(`${fixture.baseURL}/api/v1/candidate/booking`, { method: 'POST', headers: { Origin: fixture.baseURL, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify({ token: emailed, start: starts[0], timeZone: 'Asia/Kolkata' }) });
+    assert.equal(reserved.status, 201, await reserved.clone().text());
+    const booked = await fixture.admit(emailed);
+    await buildPlan();
+    await refused(booked, 409, /has not started yet/);
+    const began = await startIn(fixture.database, booked.sessionId, -3), joinedLate = await join(booked);
+    assert.equal(joinedLate.status, 200, await joinedLate.clone().text());
+    const bookedEnd = new Date(began.getTime() + 900_000).toISOString();
+    assert.equal((await joinedLate.json()).data.endAtUtc, bookedEnd);
+    assert.equal(JSON.parse((await dispatches(booked.sessionId))[0].metadata).endAt, bookedEnd);
   } finally { await fixture?.stop(); livekit.dispose(); }
 });

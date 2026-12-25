@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createEnvironment, startApp } from '../../e2e/fixtures/app.mjs';
+import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
 import { sessionCookie } from '../../e2e/api/session.ts';
 import { rubric } from '../plans/fixture.ts';
 
@@ -20,12 +20,12 @@ test('Consent precedes capture and persists its version, choices and disclosure 
     const headers = { Cookie: sessionCookie(fixture.env.AUTH_SECRET, owner), Origin: app.baseURL, 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() };
     assert.equal((await fetch(app.baseURL + `/api/v1/roles/${role}/plans/approve`, { method: 'POST', headers, body: JSON.stringify({ action: 'approve', version: 1 }) })).status, 200);
     const issue = async (name: string) => {
-      // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+      // A new candidate's link goes out by email only. These tests start from a link made before booking existed; booking.spec.ts and booking.test.ts own booked ones.
       const added = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() }, body: JSON.stringify({ name, email: name + '@example.com' }) });
       assert.equal(added.status, 201);
       const response = await fetch(app!.baseURL + `/api/v1/roles/${role}/candidates/${(await added.json()).data.candidateId}/invitations`, { method: 'POST', headers, body: '{}' });
       assert.equal(response.status, 201);
-      return new URL((await response.json()).data.url).pathname.split('/').at(-1)!;
+      return new URL(await olderLink(app!.baseURL, (await response.json()).data.url)).pathname.split('/').at(-1)!;
     };
     const token = await issue('Meera');
     const call = (body: unknown, cookie = '', origin = app!.baseURL) => fetch(app!.baseURL + '/api/v1/candidate/consent', { method: 'POST', headers: { Cookie: cookie, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
