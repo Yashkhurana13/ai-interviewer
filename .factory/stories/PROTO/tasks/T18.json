@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-24T21:26:39.265597+00:00",
   "branch": "task/PROTO-T18",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/server/scoring/scorecard-query.service.ts",
@@ -164,7 +164,7 @@
     "status": "blocked"
   },
   "round": 4,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-24T21:26:39.262487+00:00",
@@ -202,12 +202,23 @@
       "at": "2026-12-25T00:48:51.433267+00:00",
       "round": 4,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-25T00:49:31.872696+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 4,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-25T00:48:51.433267+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "e2e/specs/scorecard.spec.ts",
-    "wait_id": "7589ad51-715f-47bd-91b0-9831373f79b5"
+    "reason": "Owner delegated these calls to the coordinator: both findings are small and are fixed in one more round.",
+    "wait_id": "7589ad51-715f-47bd-91b0-9831373f79b5",
+    "worker_round": 4
   },
   "stuck": {
     "close": "058cf49e-a9db-493f-91b9-2813cda54c69",
@@ -215,6 +226,10 @@
     "keys": {},
     "round": 3
   },
+  "touch_ids": [
+    "853aba5ebafe06f995506c6e"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
