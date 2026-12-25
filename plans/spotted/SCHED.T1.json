@@ -118,8 +118,8 @@
       "text": "Test: Booking, waiting and read-only candidate plan screens have approved designs before implementation.",
       "from": "blocking",
       "item": "SCHED/T1",
-      "status": "open",
-      "closed_by": null
+      "status": "done",
+      "closed_by": "dismissed"
     },
     {
       "key": "bug\ttests/candidates/invitations.test.ts\tTest: candidate creation refuses a missing retry key\tSCHED/T1",
