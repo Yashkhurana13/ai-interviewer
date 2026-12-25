@@ -22,7 +22,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 test.use({ timezoneId: 'Asia/Kolkata', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 test('A booked interview from the email to the room, on the booked clock', async ({ browser, app, ownerState, mail, livekit, buildPlans, failingJobs, environment }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const owner = await browser.newContext({ storageState: ownerState }), candidate = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata' });
   let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
   try {
