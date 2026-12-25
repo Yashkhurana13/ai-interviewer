@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tapps/web/src/components/ui/radio-group.tsx\ton a slow machine the arrow keys can move focus along the closing rating without choosing a number; Space still chooses it. Seen once in CI, not reproduced here.",
+      "kind": "edge",
+      "path": "apps/web/src/components/ui/radio-group.tsx",
+      "line": 1,
+      "text": "on a slow machine the arrow keys can move focus along the closing rating without choosing a number; Space still chooses it. Seen once in CI, not reproduced here.",
+      "from": "worker",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/jobs/service.ts\ta job that used its last attempt is marked failed only on the next queue pass, so \"Scoring could not run\" appears one pass late.",
       "kind": "edge",
       "path": "apps/web/src/server/jobs/service.ts",
@@ -73,6 +84,28 @@
       "line": 52,
       "text": "a completed interview is scored on every competency even if an optional topic was skipped; if the only topic testing a competency was skipped, the scorer may find no quote and scoring fails.",
       "from": "worker",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\te2e/specs/call-lifecycle.spec.ts\tGate: Keep the closing rating\u2019s arrow-key selection check",
+      "kind": "edge",
+      "path": "e2e/specs/call-lifecycle.spec.ts",
+      "line": 85,
+      "text": "Gate: Keep the closing rating\u2019s arrow-key selection check",
+      "from": "review",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\te2e/specs/scorecard.spec.ts\tStandard: All other test setup goes through the app's real APIs",
+      "kind": "edge",
+      "path": "e2e/specs/scorecard.spec.ts",
+      "line": 176,
+      "text": "Standard: All other test setup goes through the app's real APIs",
+      "from": "review",
       "item": "PROTO/T18",
       "status": "open",
       "closed_by": null
