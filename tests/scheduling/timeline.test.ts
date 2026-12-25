@@ -30,6 +30,7 @@ async function interviewer(env: Record<string, string>) {
     output += chunk;
     calls.splice(0, calls.length, ...[...output.matchAll(/^WAITING (.*)\n/gm)].map(match => JSON.parse(match[1])));
   };
+  const spoken = () => [...output.matchAll(/^SPOKE (.*)\n/gm)].map(match => JSON.parse(match[1]) as { to: string[]; text: string; listening: boolean });
   worker.stdout.on('data', read); worker.stderr.on('data', read);
   const until = async (done: () => unknown, what: string) => {
     for (const end = Date.now() + 60_000; !done();) { if (Date.now() > end || worker.exitCode !== null) throw new Error(`The worker did not ${what}: ${output.slice(-3000)}`); await pause(100); }
@@ -39,7 +40,20 @@ async function interviewer(env: Record<string, string>) {
     rmSync(backup, { recursive: true, force: true });
   };
   try { await until(() => output.includes('registered worker'), 'register'); } catch (error) { await stop(); throw error; }
-  return { calls, stop, takes: async (count: number) => { await until(() => calls.length >= count, `take call ${count}`); return calls[count - 1]; } };
+  return { calls, stop, takes: async (count: number) => { await until(() => calls.length >= count, `take call ${count}`); return calls[count - 1]; },
+    speaks: async () => { await until(() => spoken().length > 0, 'speak'); return spoken()[0]; } };
+}
+
+// A candidate's connection with the pass the app gave out, open until it is stopped.
+function connect({ url, roomToken }: { url: string; roomToken: string }) {
+  const candidate = spawn('uv', ['run', '--frozen', 'python', '-c', `import asyncio, os
+from livekit import rtc
+async def main():
+    room = rtc.Room()
+    await room.connect(os.environ['ROOM_URL'], os.environ['ROOM_PASS'])
+    await asyncio.sleep(120)
+asyncio.run(main())`], { cwd: 'apps/agent', detached: true, stdio: 'ignore', env: { ...process.env, ROOM_URL: url, ROOM_PASS: roomToken } });
+  return async () => { if (candidate.exitCode === null && candidate.signalCode === null) { process.kill(-candidate.pid!, 'SIGKILL'); await once(candidate, 'exit'); } };
 }
 
 test('Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking', async () => {
@@ -109,9 +123,16 @@ test('Done when 4: the reminder and the room are ready before a booked start, on
     await f.startIn(meera.sessionId, -0.1);
     const joined = await join(); assert.equal(joined.status, 200, await joined.clone().text());
     // Joining uses the prepared room: the same call, the end it was given.
-    assert.equal((await joined.json()).data.endAtUtc, sent.endAt);
+    const pass = (await joined.json()).data;
+    assert.equal(pass.endAtUtc, sent.endAt);
     assert.deepEqual((await calls(meera.sessionId)).map(item => item.id), [call.id]);
     assert.equal((await f.session(meera.sessionId)).status, 'In progress');
+    // The candidate enters with that pass, and the interviewer that was waiting starts with them.
+    const leave = connect(pass);
+    try {
+      const first = await worker.speaks();
+      assert.deepEqual([first.to, first.listening], [[`cand-${meera.candidateId}`], true]); assert.match(first.text, /^Hello Meera,/);
+    } finally { await leave(); }
     await worker.stop();
 
     // No plan yet: one more try, then the room. LiveKit down in between keeps the plan and is tried again.

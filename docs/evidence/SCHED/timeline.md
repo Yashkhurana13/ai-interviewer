@@ -8,7 +8,7 @@ Part SCHED/T4.
 | One room with one call for the interviewer, carrying the saved plan and the booked start and end; the real interviewer worker takes it, waits in the room and does not listen or speak | `tests/scheduling/timeline.test.ts` |
 | The interviewer's own place in the room counts as ready, not LiveKit's answer. If it is missing it is called again 4 and 3 minutes before the start, then no more; joining makes a new call | `tests/scheduling/timeline.test.ts` |
 | A runner that stops in the middle of a reminder or a preparation: the job is given out again, with one email and one call | `tests/scheduling/timeline.test.ts` |
-| Joining uses the prepared room and does not move the end | `tests/scheduling/timeline.test.ts` |
+| Joining uses the prepared room and does not move the end; a connection with the issued pass enters it, and the waiting interviewer starts speaking to that candidate | `tests/scheduling/timeline.test.ts` |
 | A missing plan gets one more try; a LiveKit failure after it keeps the plan | `tests/scheduling/timeline.test.ts` |
 | No room after consent was withdrawn or without a resume; no reminder after the start; a late one says how long is left | `tests/scheduling/timeline.test.ts` |
 | The interviewer waits in silence, and the call and its first topic start when the candidate arrives | `apps/agent/tests/test_dispatch.py` |

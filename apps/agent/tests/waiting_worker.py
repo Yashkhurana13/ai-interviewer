@@ -1,6 +1,6 @@
 """The real interviewer worker for tests/scheduling/timeline.test.ts, against a real LiveKit server.
 Only speech and the models are stand-ins. For each call it takes, it prints one line with what the
-interview session was given, once it waits in the room. Run with `start`, as the real one is.
+interview session was given, once it waits in the room, and one when it first speaks. Run with `start`, as the real one is.
 """
 import json
 from types import SimpleNamespace
@@ -30,6 +30,12 @@ class Interview(entrypoint.Session):
 async def take_call(ctx):
     await entrypoint.entrypoint(ctx)
     voice, interview, data = waiting['voice'], waiting['interview'], waiting['data']
+
+    @voice.on('conversation_item_added')
+    def spoke(event):
+        print('SPOKE ' + json.dumps(dict(to=sorted(ctx.room.remote_participants), text=event.item.text_content,
+                                         listening=voice.input.audio_enabled)), flush=True)
+
     print('WAITING ' + json.dumps(dict(
         room=ctx.room.name, sessionId=data['sessionId'], firstName=data['candidate']['firstName'],
         topics=[topic['openingQuestion'] for topic in data['plan']['topics']], endAt=interview.clock.end_at.isoformat(),
