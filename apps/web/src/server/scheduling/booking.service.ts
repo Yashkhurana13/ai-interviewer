@@ -5,7 +5,7 @@ import { AccessError } from "@/server/core/errors";
 import { activeReservations, currentBooking, lockForBooking, readmit, saveBooking } from "@/server/candidates/booked-session.service";
 import { readCandidateInvitation } from "@/server/candidates/candidate-access.service";
 import { deliveryStatus, dropInvitationLink, enqueueEmail } from "@/server/email/delivery.service";
-import { bookingEmail } from "@/server/email/templates";
+import { bookingEmail, reminderEmail } from "@/server/email/templates";
 import { endPushGraceSeconds } from "@/server/interviews/end.service";
 import { enqueue } from "@/server/jobs/service";
 import { readInvitedRole } from "@/server/roles/service";
@@ -71,9 +71,17 @@ export async function bookInterview(token: string, browserSecret: string | undef
   }, { timeout: 20_000, maxWait: 10_000 });
 }
 
+type EmailFacts = { organisationId: string; sessionId: string | null; link: string };
 // The confirmation, or null when the booking no longer stands. Then nothing is sent.
-export async function composeConfirmationEmail(facts: { organisationId: string; sessionId: string | null; link: string }, tx: Prisma.TransactionClient) {
+export async function composeConfirmationEmail(facts: EmailFacts, tx: Prisma.TransactionClient) {
   const booked = facts.sessionId ? await currentBooking(facts.organisationId, facts.sessionId, tx) : null;
   const role = booked && await readInvitedRole(facts.organisationId, booked.candidate.roleId);
   return booked && role ? bookingEmail(booked.candidate, booked, facts.link) : null;
+}
+
+// The reminder. Once the interview has started it would only be confusing, so it is not sent.
+export async function composeReminderEmail(facts: EmailFacts, tx: Prisma.TransactionClient) {
+  const booked = facts.sessionId ? await currentBooking(facts.organisationId, facts.sessionId, tx) : null;
+  const role = booked && booked.start > new Date() && await readInvitedRole(facts.organisationId, booked.candidate.roleId);
+  return booked && role ? reminderEmail(booked.candidate, role, booked, facts.link) : null;
 }

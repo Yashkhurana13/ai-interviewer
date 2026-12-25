@@ -1,0 +1,209 @@
+{
+  "accounting_since": "2026-12-25T19:40:00.030769+00:00",
+  "branch": "task/SCHED-T4",
+  "human_touches": 1,
+  "known": [
+    {
+      "area": "apps/web/src/server/interviews/warm-start.service.ts",
+      "file": "apps/web/src/server/interviews/warm-start.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 23,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keep warm preparation pending until the interviewer joins",
+      "work": 2
+    },
+    {
+      "area": "tests/scheduling/timeline.test.ts",
+      "file": "tests/scheduling/timeline.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 58,
+      "outcome": "fixed in round 3",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking",
+      "work": 2
+    },
+    {
+      "area": "tests/scheduling/timeline.test.ts",
+      "file": "tests/scheduling/timeline.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 52,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: expired-claim recovery for timed jobs",
+      "work": 2
+    },
+    {
+      "area": "test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate.run() in apps/agent/tests/test_dispatch.py",
+      "file": "apps/agent/tests/test_dispatch.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 25,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate",
+      "work": 2
+    },
+    {
+      "area": "tests/email/confirmation.test.ts",
+      "file": "tests/email/confirmation.test.ts",
+      "gain": 3,
+      "harm": 2,
+      "line": 9,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/SCHED/timeline.md",
+      "file": "docs/evidence/SCHED/timeline.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 20,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: controlled-inbox reminder and real interviewer dispatch",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/jobs/service.ts",
+      "file": "apps/web/src/server/jobs/service.ts",
+      "gain": 2,
+      "harm": 2,
+      "line": 45,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: cap warm dispatch at the planned three attempts",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/email/templates.ts",
+      "file": "apps/web/src/server/email/templates.ts",
+      "gain": 2,
+      "harm": 1,
+      "line": 52,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: identify the booked role in the reminder",
+      "work": 1
+    },
+    {
+      "area": "test_a_dispatch_that_ends_before_it_starts_is_refused() in apps/agent/tests/test_dispatch.py",
+      "file": "apps/agent/tests/test_dispatch.py",
+      "gain": 2,
+      "harm": 2,
+      "line": 67,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Follow-up: test a dispatch that ends strictly before it starts",
+      "work": 1
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "4e2ad31048f3b39e869a0fba0e60688467249b31cebbbc51bc89ad77f1ce6583",
+    "changed": "e226d92b72674a0da1a3e06734adebec0fd727233a6b4dfe5848e5c0b7e640b4",
+    "commit": "5beb7eac9f93bac3b39a27a2422ef46549087c87",
+    "dismissals": [],
+    "family": "codex",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "55d17998-7172-43f3-b027-378ccd9d2d13",
+    "last_finding_number": 9,
+    "status": "clean"
+  },
+  "round": 3,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-25T19:40:00.026263+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-25T19:40:06.290194+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T19:42:28.922873+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T19:42:31.656759+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T19:56:04.172585+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T19:56:04.175392+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-25T20:07:47.196548+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
+    },
+    {
+      "at": "2026-12-25T20:07:51.318805+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T20:08:53.353576+00:00",
+      "step": "review"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-25T19:56:04.175392+00:00",
+    "by": "owner",
+    "choice": "more",
+    "file": "tests/scheduling/timeline.test.ts",
+    "reason": "One more round: enter the room with the candidate's issued pass and see the waiting interviewer start. The owner delegated these choices to the coordinator ('Do it own, complete the project').",
+    "wait_id": "8def1347-23e1-41d8-a361-00acc67d9ab9",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "d23e9d24-6a84-4fae-ac99-f3a740284eba",
+    "head": "c05da0f78441557ec2fc6d82728ead56aaf4866d",
+    "keys": {},
+    "round": 2
+  },
+  "touch_ids": [
+    "182de5fd194546a76ec1d6fd"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "worker": "claude"
+}

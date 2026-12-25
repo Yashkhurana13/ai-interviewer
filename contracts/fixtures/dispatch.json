@@ -69,6 +69,7 @@
       }
     ]
   },
+  "startAt": "2026-12-19T12:00:00+00:00",
   "endAt": "2026-12-19T12:15:00+00:00",
   "closingMinutes": 5,
   "agentToken": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",

@@ -10,7 +10,8 @@ import { retentionSweep } from '@/server/privacy/retention.service';
 import { stitchInput } from '@/server/recordings/recording.contract';
 import { saveStitchResult, stitchPlan } from '@/server/recordings/recording.service';
 import { scoreInterview } from '@/server/scoring/scoring.service';
-import { composeConfirmationEmail } from '@/server/scheduling/booking.service';
+import { warmStart } from '@/server/interviews/warm-start.service';
+import { composeConfirmationEmail, composeReminderEmail } from '@/server/scheduling/booking.service';
 import { claim, fail, heartbeat, perform } from '@/server/jobs/service';
 import { apiError } from '@/server/core/errors';
 
@@ -18,7 +19,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
   try {
     requireWorker(request);
     const { action } = await context.params;
-    if (!['claim', 'fail', 'heartbeat', 'build_plan', 'retention_sweep', 'close_room', 'stitch_recording', 'end_watchdog', 'no_show', 'score_interview', 'erase_candidate', 'send_invite', 'send_booking_confirmation'].includes(action)) return Response.json({ error: { message: 'Unknown job endpoint.' } }, { status: 404 });
+    if (!['claim', 'fail', 'heartbeat', 'build_plan', 'retention_sweep', 'close_room', 'stitch_recording', 'end_watchdog', 'no_show', 'score_interview', 'erase_candidate', 'send_invite', 'send_booking_confirmation', 'send_reminder', 'warm_start'].includes(action)) return Response.json({ error: { message: 'Unknown job endpoint.' } }, { status: 404 });
     let body: unknown;
     try { body = await request.json(); } catch { return invalidInput(); }
     const parsed = (action === 'claim' ? emptyInput : action === 'stitch_recording' ? stitchInput : receiptInput).safeParse(body);
@@ -31,7 +32,8 @@ export async function POST(request: Request, context: { params: Promise<{ action
     }
     const handlers = { build_plan: buildInterviewPlan, retention_sweep: retentionSweep, close_room: closeWithdrawnRoom, end_watchdog: endWatchdog, no_show: noShow, score_interview: scoreInterview, erase_candidate: eraseCandidate,
       send_invite: (tx: Parameters<typeof eraseCandidate>[0], payload: unknown) => sendQueuedEmail(tx, payload, facts => composeInvitationEmail(facts, tx)),
-      send_booking_confirmation: (tx: Parameters<typeof eraseCandidate>[0], payload: unknown) => sendQueuedEmail(tx, payload, facts => composeConfirmationEmail(facts, tx)) };
+      send_booking_confirmation: (tx: Parameters<typeof eraseCandidate>[0], payload: unknown) => sendQueuedEmail(tx, payload, facts => composeConfirmationEmail(facts, tx)),
+      send_reminder: (tx: Parameters<typeof eraseCandidate>[0], payload: unknown) => sendQueuedEmail(tx, payload, facts => composeReminderEmail(facts, tx)), warm_start: warmStart };
     const data = action === 'claim' ? await claim() : await (Object.hasOwn(handlers, action)
       ? perform(receiptInput.parse(parsed.data), action, handlers[action as keyof typeof handlers])
       : (action === 'heartbeat' ? heartbeat : fail)(receiptInput.parse(parsed.data)));

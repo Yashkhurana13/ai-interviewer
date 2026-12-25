@@ -6,8 +6,7 @@ import { interviewPlan } from '../plans/fixture';
 // Contract (Scheduling, Done when 4): a booking saves its confirmation, reminder, room preparation, no-show
 // check and end check with exact due times. The confirmation shows the candidate's own time and UTC with a
 // working link. When it cannot be sent, the booking stays and the candidate is told.
-// Regression: a mail failure undoes or hides the booking; a reminder or room is due at the wrong time or is
-// given to a runner that cannot do it yet; a job carries the link; the link stays stored after the last email.
+// Regression: a mail failure undoes or hides the booking; a reminder or room is due at the wrong time; a job carries the link; the link stays stored after the last email.
 // New; closest tests/email/delivery.test.ts owns retries of the invitation, tests/scheduling/booking.test.ts the
 // booking rules. Real HTTP, Postgres and job endpoints; only the mail service is a stand-in.
 test('Done when 4: a booking confirms by email in local time and UTC and keeps its timed work, even when mail fails', async () => {
@@ -48,11 +47,6 @@ test('Done when 4: a booking confirms by email in local time and UTC and keeps i
     for (const zone of ['America/New_York', 'UTC']) assert.ok(email.text.includes(`${day(start, zone)}, ${clock(start, zone)}–${clock(end, zone)}`), zone);
     assert.match(email.text, /Eastern (Standard|Daylight) Time/); assert.ok(email.text.includes(meera.link)); assert.ok(email.html.includes(meera.link));
     assert.deepEqual((await rows('SELECT kind FROM email."EmailDelivery" WHERE "invitationId"=$1 AND "linkCipher" IS NOT NULL', [meera.token.split('.')[0]])).map(row => row.kind), ['reminder']);
-
-    // Reminder and room preparation have no handler yet: even when due they stay saved and are not handed out.
-    await rows(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type IN ('send_reminder','warm_start')`);
-    await assert.rejects(f.claim('send_reminder'), /Expected queued job/);
-    assert.deepEqual((await rows(`SELECT DISTINCT "jobStatus", attempts FROM jobs."Job" WHERE type IN ('send_reminder','warm_start')`)), [{ jobStatus: 'pending', attempts: 0 }]);
 
     // The mail service is down for good. The booking stays, and the candidate's page says the email failed.
     const arjun = await book('Arjun', 9);

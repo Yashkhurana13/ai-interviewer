@@ -16,7 +16,7 @@ export const sha256 = (text: string) => createHash("sha256").update(text).digest
 
 type Facts = {
   sessionId: string; roomName: string; candidateName: string; role: { title: string; jobDescription: string };
-  resumeText: string; endAt: Date; agentToken: string; rubric: DraftPlan;
+  resumeText: string; startAt: Date; endAt: Date; agentToken: string; rubric: DraftPlan;
   plan: NonNullable<Awaited<ReturnType<typeof readInterviewPlan>>>;
   consent: { version: string; acceptedAtUtc: string; recording: boolean; processing: boolean };
 };
@@ -36,7 +36,7 @@ export async function interviewDispatch(facts: Facts) {
     candidate: { firstName: facts.candidateName.trim().split(/\s+/)[0] },
     role: facts.role,
     resumeSummary: { text: facts.resumeText.slice(0, maxResumeCharacters) },
-    brief, plan: facts.plan.plan, endAt: facts.endAt.toISOString(),
+    brief, plan: facts.plan.plan, startAt: facts.startAt.toISOString(), endAt: facts.endAt.toISOString(),
     closingMinutes: facts.rubric.sectionMinutes.close, agentToken: facts.agentToken,
     endPushUrl: new URL(`/api/internal/interviews/${facts.sessionId}/end`, configuration().AUTH_URL).href,
     ...versions, rubric: facts.rubric, consent: { version, acceptedAtUtc, recording, processing },

@@ -40,7 +40,8 @@ class Call:
                                  turn_handling=dict(turn_detection='stt', endpointing=dict(min_delay=2)))
 
             async def start(self, agent, *, room, **options):
-                self.input.audio, self.output.audio, self.output.transcription = Microphone(), Speaker(), Captions()
+                call.voice, call.microphone, call.listener = self, Microphone(), self.stt
+                self.input.audio, self.output.audio, self.output.transcription = call.microphone, Speaker(), Captions()
                 self.on('conversation_item_added', lambda event: call.spoken.append(getattr(event.item, 'text_content', None) or ''))
                 await super().start(agent)
 

@@ -4,6 +4,8 @@ import { AccessError } from "@/server/core/errors";
 
 // The name the Python worker registers under (contracts/dispatch.schema.json is its input).
 const agentName = "interviewer";
+// LiveKit marks a worker in a room with this kind (ParticipantInfo.Kind.AGENT). The SDK does not export the name.
+const agentKind = 4;
 function settings() {
   const config = configuration();
   return { url: config.LIVEKIT_URL, key: config.LIVEKIT_API_KEY, secret: config.LIVEKIT_API_SECRET };
@@ -35,6 +37,13 @@ export async function closeInterviewRoom(name: string) {
 export async function interviewRoomReady(name: string) {
   return call(async (rooms, dispatches) => (await rooms.listRooms([name])).length > 0
     && (await dispatches.listDispatch(name)).some(dispatch => dispatch.agentName === agentName));
+}
+
+// LiveKit accepts a call for the interviewer even when no worker is running to take it, and does not repeat
+// it later. Only the interviewer's own place in the room shows that it is ready.
+export async function interviewerWaiting(name: string) {
+  return call(async rooms => (await rooms.listRooms([name])).length > 0
+    && (await rooms.listParticipants(name)).some(participant => Number(participant.kind) === agentKind));
 }
 
 export async function openInterviewRoom(name: string, keepSeconds: number, dispatch: string) {

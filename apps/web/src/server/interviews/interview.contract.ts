@@ -7,6 +7,8 @@ export const interviewInput = z.discriminatedUnion("action", [
 ]);
 
 export const closeRoomJob = z.strictObject({ organisationId: z.uuid(), sessionId: z.uuid() });
+// The first call for the interviewer has no attempt number.
+export const warmStartJob = closeRoomJob.extend({ attempt: z.int().min(1).max(4).default(1) });
 
 // contracts/end-push.schema.json, which the interviewer validates before it sends.
 const instant = z.iso.datetime({ offset: true }), words = z.array(z.string().min(1));

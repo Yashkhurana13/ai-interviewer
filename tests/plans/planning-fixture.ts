@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
 import { resumeStorage } from '../../e2e/fixtures/resume-storage';
 import { resumePdf } from '../../e2e/fixtures/resume-data';
+import { startIn } from '../../e2e/fixtures/start-in';
 import { sessionCookie } from '../../e2e/api/session';
 import { rubric } from './fixture';
 
@@ -102,7 +103,8 @@ export async function planningFixture(initialPlan: unknown) {
       }
       throw new Error('Too many unrelated jobs');
     };
-    return { ...fixture, storage, model, role: role as string, owner: headers, upload, admit, book, job, claim, stop,
+    return { ...fixture, storage, model, role: role as string, owner: headers, upload, admit, book, job,
+      startIn: (sessionId: string, minutes: number) => startIn(fixture.database, sessionId, minutes), claim, stop,
       get baseURL() { return app!.baseURL; },
       async restart(overrides: Record<string, string> = {}) { await app!.stop(); app = await startApp({ ...env, ...overrides }); } };
   } catch (error) { await stop(); throw error; }

@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "key": "bug\tapps/agent/tests/test_dispatch.py\tTest: test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate\tSCHED/T4",
+      "kind": "bug",
+      "path": "apps/agent/tests/test_dispatch.py",
+      "line": 25,
+      "text": "Test: test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate",
+      "from": "blocking",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tapps/web/src/server/interviews/warm-start.service.ts\tKeep warm preparation pending until the interviewer joins\tSCHED/T4",
+      "kind": "bug",
+      "path": "apps/web/src/server/interviews/warm-start.service.ts",
+      "line": 23,
+      "text": "Keep warm preparation pending until the interviewer joins",
+      "from": "blocking",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tdocs/evidence/SCHED/timeline.md\tGate: controlled-inbox reminder and real interviewer dispatch\tSCHED/T4",
+      "kind": "bug",
+      "path": "docs/evidence/SCHED/timeline.md",
+      "line": 20,
+      "text": "Gate: controlled-inbox reminder and real interviewer dispatch",
+      "from": "blocking",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/scheduling/timeline.test.ts\tGate: expired-claim recovery for timed jobs\tSCHED/T4",
+      "kind": "bug",
+      "path": "tests/scheduling/timeline.test.ts",
+      "line": 52,
+      "text": "Gate: expired-claim recovery for timed jobs",
+      "from": "blocking",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/scheduling/timeline.test.ts\tTest: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking\tSCHED/T4",
+      "kind": "bug",
+      "path": "tests/scheduling/timeline.test.ts",
+      "line": 58,
+      "text": "Test: Done when 4: the reminder and the room are ready before a booked start, once and only for a standing booking",
+      "from": "blocking",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/agent/tests/test_dispatch.py\tFollow-up: test a dispatch that ends strictly before it starts",
+      "kind": "edge",
+      "path": "apps/agent/tests/test_dispatch.py",
+      "line": 67,
+      "text": "Follow-up: test a dispatch that ends strictly before it starts",
+      "from": "review",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/email/templates.ts\tFollow-up: identify the booked role in the reminder",
+      "kind": "edge",
+      "path": "apps/web/src/server/email/templates.ts",
+      "line": 52,
+      "text": "Follow-up: identify the booked role in the reminder",
+      "from": "review",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/jobs/service.ts\tFollow-up: cap warm dispatch at the planned three attempts",
+      "kind": "edge",
+      "path": "apps/web/src/server/jobs/service.ts",
+      "line": 45,
+      "text": "Follow-up: cap warm dispatch at the planned three attempts",
+      "from": "review",
+      "item": "SCHED/T4",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
