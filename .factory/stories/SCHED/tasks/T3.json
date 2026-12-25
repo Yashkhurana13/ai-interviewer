@@ -2,12 +2,25 @@
   "accounting_since": "2026-12-25T17:56:52.751700+00:00",
   "branch": "task/SCHED-T3",
   "human_touches": 0,
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-25T17:56:52.746992+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-25T17:56:58.951731+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "touch_tracking": true
+  "stuck": {
+    "close": null,
+    "head": "c2090fe4cf246952126e9dfb4b6ceb994db2aee7",
+    "keys": {},
+    "round": null
+  },
+  "touch_tracking": true,
+  "worker": "claude"
 }
