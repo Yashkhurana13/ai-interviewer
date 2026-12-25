@@ -133,6 +133,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tapps/web/src/server/email/delivery.service.ts\tKeep invitation retries within Resend's idempotency contract",
+      "kind": "edge",
+      "path": "apps/web/src/server/email/delivery.service.ts",
+      "line": 80,
+      "text": "Keep invitation retries within Resend's idempotency contract",
+      "from": "review",
+      "item": "SCHED/T1",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/email/delivery.service.ts\ta send job that the queue gives up on after five crashes leaves its row on Queued with no Retry.",
       "kind": "edge",
       "path": "apps/web/src/server/email/delivery.service.ts",
