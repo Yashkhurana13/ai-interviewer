@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/interviews/lifecycle.test.ts\tTest: Candidate admission at the exact booked boundaries\tSCHED/T5",
+      "kind": "bug",
+      "path": "tests/interviews/lifecycle.test.ts",
+      "line": 160,
+      "text": "Test: Candidate admission at the exact booked boundaries",
+      "from": "blocking",
+      "item": "SCHED/T5",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
