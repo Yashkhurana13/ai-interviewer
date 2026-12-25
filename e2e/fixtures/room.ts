@@ -4,7 +4,7 @@ import { livekitServer } from './livekit';
 
 type Livekit = Awaited<ReturnType<typeof livekitServer>>;
 const jobSecret = randomUUID() + randomUUID();
-export const test = base.extend<{ buildPlans: () => Promise<void> }, { livekit: Livekit }>({
+export const test = base.extend<{ buildPlans: () => Promise<void>; failingJobs: () => Promise<void> }, { livekit: Livekit }>({
   livekit: [async ({}, use) => {
     const server = await livekitServer();
     try { await use(server); }
@@ -14,6 +14,18 @@ export const test = base.extend<{ buildPlans: () => Promise<void> }, { livekit: 
     await use({ ...appEnv, ...livekit.env, JOB_WORKER_SECRET: jobSecret });
   }, { scope: 'worker' }],
   // Run the queued jobs through the real worker endpoints, as the job runner does.
+  // One pass of the job runner over every job that is due, for a test where a job is meant to fail:
+  // a failed job is reported back to the queue, as the runner does, and tried again when next due.
+  failingJobs: async ({ app }, use) => {
+    await use(async () => {
+      const call = (action: string, body = {}) => fetch(`${app.baseURL}/api/internal/jobs/${action}`, { method: 'POST',
+        headers: { Authorization: `Bearer ${jobSecret}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      for (let next = (await (await call('claim')).json()).data; next; next = (await (await call('claim')).json()).data) {
+        const receipt = { id: next.id, claimToken: next.claimToken };
+        if (!(await call(next.type, receipt)).ok) await call('fail', receipt);
+      }
+    });
+  },
   buildPlans: async ({ app }, use) => {
     await use(async () => {
       const job = async (action: string, body = {}) => {

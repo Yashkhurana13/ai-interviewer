@@ -75,14 +75,14 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Choose a number from 1 to 5 first.' })).toBeVisible();
     await scale.getByRole('radio', { name: '1 Not at all', exact: true }).focus();
-    // One step at a time: the group moves focus a moment after each key, as a person would see it.
+    // The group chooses a number when focus reaches it while the arrow key is still down, and it
+    // moves focus a moment after the key goes down. So hold each key until focus has moved, as a
+    // person's finger does; a key released at once can move focus without choosing.
     for (const name of ['2', '3', '4']) {
-      await page.keyboard.press('ArrowRight');
+      await page.keyboard.down('ArrowRight');
       await expect(scale.getByRole('radio', { name, exact: true })).toBeFocused();
+      await page.keyboard.up('ArrowRight');
     }
-    // Arrow keys choose as they move. On a slow machine the group has been seen to move focus without
-    // choosing, so the choice is confirmed with Space, which chooses the focused number.
-    await page.keyboard.press('Space');
     await expect(scale.getByRole('radio', { name: '4', exact: true })).toBeChecked();
     // A lost connection for this one request. Taking the whole browser offline also drops the dev
     // server's reload channel, which reloads the page a little later and loses what was chosen.

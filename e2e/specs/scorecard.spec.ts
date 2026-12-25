@@ -29,7 +29,7 @@ const answer = (scores: (number | null)[], quote = 'idempotent retries') => ({ s
   competencies: rubric.competencies.map((item, index) => ({ name: item.name, score: scores[index], reason: scores[index] === null ? 'Not reached.' : 'Gave a concrete example.',
     evidence: scores[index] === null ? [] : index === 0 ? [{ seq: 2, quote }, { seq: 4, quote: 'Duplicates fell from two percent to zero.' }] : [{ seq: 4, quote: 'Duplicates fell' }] })) });
 
-test('Build now scorecard shows saved evidence, a partial result and each unfinished state, by keyboard in both themes', async ({ browser, app, ownerState, livekit, buildPlans }) => {
+test('Build now scorecard shows saved evidence, a partial result and each unfinished state, by keyboard in both themes', async ({ browser, app, ownerState, livekit, buildPlans, failingJobs }) => {
   test.slow();
   const owner = await browser.newContext({ storageState: ownerState, viewport: { width: 1440, height: 900 } });
   const page = await owner.newPage();
@@ -168,13 +168,16 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByText('/ 5')).toHaveCount(0); await expect(page.getByText('Recommendation')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Back to candidates', exact: true })).toHaveAttribute('href', new URL(list).pathname);
 
-    // The scoring service never answered and the job used its last try (tests/scoring/access.test.ts
-    // drives that through the queue; here the job is put in that end state). The page says scoring
-    // could not run, not that an answer failed its checks, and shows no score.
+    // The scoring service refuses every call. The job runner tries the job, reports each failure and
+    // tries again when it is next due, until the queue gives up. Then the page says scoring could not
+    // run, not that an answer failed its checks, and shows no score.
     end = await attempt();
     await end({});
-    expect(await app.query(`UPDATE jobs."Job" SET "jobStatus"='failed', attempts=5, "lastError"='attempt_limit' WHERE "idempotencyKey"=$1 RETURNING id`, [`score_interview:${who!.sessionId}`])).toHaveLength(1);
+    scorer.answer = 'unavailable';
     await page.goto(card);
+    await expect(heading('Scoring is not finished')).toBeVisible();
+    await expect(async () => { await failingJobs(); await page.reload(); await expect(heading('Scoring could not run')).toBeVisible({ timeout: 1000 }); })
+      .toPass({ timeout: 150_000, intervals: [2000] });
     await expect(heading('Scoring could not run')).toBeVisible();
     await expect(page.getByRole('alert').filter({ hasText: 'The scoring service did not answer after several tries' })).toBeVisible();
     await expect(page.getByText('did not pass the checks')).toHaveCount(0);

@@ -4,6 +4,7 @@ import { test as base, expect } from './base';
 import { interviewPlan, rubric } from '../../tests/plans/fixture';
 
 // What the scoring model answers next. A scorecard test sets it before it runs the scoring job.
+// 'unavailable' makes the scoring service refuse the call.
 export const scorer: { answer: unknown } = { answer: null };
 
 // Replace only the external planner. The app still validates and persists its response.
@@ -15,6 +16,7 @@ export const test = base.extend({
       const properties = JSON.parse(body).generationConfig.responseJsonSchema?.properties ?? {};
       const result = properties.containsInstructions ? { containsInstructions: false } : properties.topics ? interviewPlan
         : properties.summary ? scorer.answer : rubric;
+      if (properties.summary && scorer.answer === 'unavailable') { response.statusCode = 503; response.end(); return; }
       response.setHeader('Content-Type', 'application/json');
       response.end(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(result) }] } }] }));
     });

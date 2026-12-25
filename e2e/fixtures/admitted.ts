@@ -29,13 +29,10 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
   return { role, token, url: url as string, candidateId: candidateId as string, sessionId: sessionId as string, room: `int-${sessionId}` };
 }
 
-// The dev server can send a hot reload at any moment, which redraws the server page under the room.
-// A built app has none, so these tests drop that one message.
-export const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, socket => {
-  socket.connectToServer().onMessage(message => {
-    if (!message.toString().includes('serverComponentChanges')) socket.send(message);
-  });
-});
+// The dev server can tell the page to reload at any moment, for example when another page is first
+// compiled, which redraws the page under the test. A built app has no such channel, so these tests
+// give the page a channel that stays open and says nothing.
+export const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, () => {});
 
 // Closes a test's browser windows. A window that still holds a call connection has been seen to
 // never finish closing in CI, after every check had passed; the worker's browser is closed at the
