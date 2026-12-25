@@ -9,7 +9,7 @@
       "gain": 4,
       "harm": 4,
       "line": 155,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": true,
@@ -22,12 +22,25 @@
       "gain": 4,
       "harm": 3,
       "line": 101,
-      "outcome": "open",
+      "outcome": "fixed in round 2",
       "reason": "",
       "round": 1,
       "security": false,
       "title": "Closing a role during a call leaves the retained interview marked In progress",
       "work": 2
+    },
+    {
+      "area": "tests/privacy/deletion.test.ts",
+      "file": "tests/privacy/deletion.test.ts",
+      "gain": 4,
+      "harm": 4,
+      "line": 108,
+      "outcome": "open",
+      "reason": "",
+      "round": 2,
+      "security": false,
+      "title": "Test: The deletion test does not prove that another candidate\u2019s recording is preserved",
+      "work": 1
     }
   ],
   "land": {
@@ -36,44 +49,32 @@
   },
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a5b1429ff96776ff767f8e1500b4fbb8d187e80657417dc87ed4b0397f3eee5c",
-    "changed": "88e176bdbb4e4252660e26ee5de5a4beb396f347dc6d9229f686f7995c115fce",
-    "commit": "b4376faf69d838d6619a467ec5eefdc801dfc662",
+    "branch_diff": "8fec37754eb6554ca801629ecc81d3794f2778f3d7902b1b5d60bbfdaca105f6",
+    "changed": "ea92562bc071a90c98921b840f1ba727c11b53bf712befbdfd516efa35820559",
+    "commit": "4f20132677b23a698af0a120db497848db81809f",
     "dismissals": [],
     "family": "codex",
     "finding_numbers": {
-      "1": 1,
-      "2": 2
+      "1": 3
     },
     "findings": [
       {
-        "body": "Gain 4, Work 2, Harm 4\nRaise: Data loss\nThe erase job deletes only the joined file, keys recorded in Postgres, and keys LiveKit still lists. LiveKit's Redis store removes completed egress metadata after 24 hours. If a recording uploaded successfully without a database row, the job can therefore report deletion or anonymization complete while the segment remains in storage. Keep the active-egress check and enumerate the candidate session's recording folder in object storage before completing the job. The deletion test covers a segment with a database row and an untracked joined file with a fixed key, so it misses an untracked segment absent from LiveKit's list. [LiveKit egress metadata cleanup](https://github.com/livekit/livekit/blob/master/pkg/service/redisstore.go#L441-L482)\nCase: rare - the owner processes a request more than a day after a recording uploaded without a corresponding database row.\nRaise: Security",
-        "file": "apps/web/src/server/recordings/recording.service.ts",
+        "body": "Gain 4, Work 1, Harm 4\nRaise: Test\nThe test uploads the other candidate\u2019s recording after `retry(200)` has completed the erase job. A regression that swept the entire `rec/` directory during that job would still pass the final check because the other recording did not exist when deletion ran. Upload it before the erase job runs and keep the final storage check.\nCase: normal use - the owner erases one candidate while another candidate has a recording in the same bucket.",
+        "file": "tests/privacy/deletion.test.ts",
         "gain": 4,
         "harm": 4,
-        "line": 155,
+        "line": 108,
         "priority": "P1",
-        "required_done_when": true,
-        "title": "Not done: Consent precedes capture, resumes and recordings use protected storage, and retention and deletion follow the approved plan.",
-        "work": 2
-      },
-      {
-        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional\nRole closure closes the LiveKit room and marks the interview deleted, but the anonymization path never moves the retained candidate session to a terminal status. Cleanup removes session jobs and refuses late end pushes. The scorecard query at apps/web/src/server/scoring/scorecard-query.service.ts:30 returns a waiting state for an In progress session, so the owner can see a call as ongoing after the role has finished anonymizing. Finalize live sessions as Stopped during closure. The role-close test covers a completed interview and one that has yet to start, leaving this transition untested.\nCase: normal use - the owner closes a role while a volunteer is in a live interview.\nAdds work: finalize the status of live sessions during role closure; F 1 x H 2 = 2; 2 x C = 2",
-        "file": "apps/web/src/server/interviews/end.service.ts",
-        "gain": 4,
-        "harm": 3,
-        "line": 101,
-        "priority": "P1",
-        "title": "Closing a role during a call leaves the retained interview marked In progress",
-        "work": 2
+        "title": "Test: The deletion test does not prove that another candidate\u2019s recording is preserved",
+        "work": 1
       }
     ],
-    "id": "67dc80b9-8e66-4508-b080-6d97962443ad",
-    "last_finding_number": 2,
+    "id": "9e008d53-ad92-471a-b0a1-7742942b059f",
+    "last_finding_number": 3,
     "status": "blocked"
   },
   "round": 2,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-25T05:52:25.019195+00:00",
@@ -92,8 +93,22 @@
       "at": "2026-12-25T06:29:59.675334+00:00",
       "round": 2,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T06:34:28.081087+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T06:34:28.085593+00:00",
+      "round": 2,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-25T06:34:28.085593+00:00",
+    "file": "tests/privacy/deletion.test.ts",
+    "wait_id": "71e4de0c-7e5f-4ff3-9609-024748bd4d5f"
+  },
   "stuck": {
     "close": "fe9db5ee-f195-451a-b946-d99e613f09e1",
     "head": "cc7f0b0bc7497ed96fcbd64dd63547b8a703e22d",

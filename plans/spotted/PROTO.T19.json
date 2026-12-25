@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "bug\ttests/privacy/deletion.test.ts\tTest: The deletion test does not prove that another candidate\u2019s recording is preserved\tPROTO/T19",
+      "kind": "bug",
+      "path": "tests/privacy/deletion.test.ts",
+      "line": 108,
+      "text": "Test: The deletion test does not prove that another candidate\u2019s recording is preserved",
+      "from": "blocking",
+      "item": "PROTO/T19",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/plans/interview-plan.service.ts\tA plan job that is already queued when its role closes fails on each try until the erase job removes it.",
       "kind": "edge",
       "path": "apps/web/src/server/plans/interview-plan.service.ts",
