@@ -62,21 +62,29 @@ export async function bookedInterviewEnd(organisationId: string, sessionId: stri
 // The end_watchdog job, due after the booked end. No transcript by then means the interviewer failed.
 export async function endWatchdog(tx: Prisma.TransactionClient, payload: unknown) {
   const { organisationId, sessionId } = closeRoomJob.parse(payload);
+  await markMissedSessions(tx);
   const current = await lockInterviewSession(organisationId, sessionId, tx);
   const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
   if (!current || !interview) return;
-  if (!await tx.interviewResult.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } }))
+  // Missed: a room was prepared and nobody came. There is nothing to join or score; only the room is closed.
+  const missed = current.status === "Missed";
+  if (!missed && !await tx.interviewResult.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } }))
     await markInterviewEnded(organisationId, sessionId, "Failed", interview.endAtUtc, tx);
-  await queueRecordingStitch(tx, organisationId, sessionId);
+  if (!missed) await queueRecordingStitch(tx, organisationId, sessionId);
   // The status is saved whether or not the room server answers. A room that could not be closed
   // gets another try in a minute, for as long as it takes.
   await closeInterviewRoom(interview.roomName).catch(() => enqueue({ type: "end_watchdog", idempotencyKey: `end_watchdog:${sessionId}:${randomUUID()}`,
     payload: { organisationId, sessionId }, dueAtUtc: new Date(Date.now() + 60_000) }, tx));
 }
 
-// The no_show job: an invitation that ran out before the candidate joined.
-export async function noShow(tx: Prisma.TransactionClient) {
+// The no_show job, due at each booked end and every hour: marks who never joined, and closes the room
+// that was waiting for them. If the room server does not answer, the watchdog closes it 5 minutes later.
+export async function noShow(tx: Prisma.TransactionClient, payload: unknown) {
   await markMissedSessions(tx);
+  const ids = closeRoomJob.safeParse(payload).data;
+  if (!ids || (await lockInterviewSession(ids.organisationId, ids.sessionId, tx))?.status !== "Missed") return;
+  const interview = await tx.interview.findUnique({ where: { organisationId_sessionId: ids } });
+  if (interview) await closeInterviewRoom(interview.roomName).catch(() => {});
 }
 
 // Retention: the transcript is deleted with the interview's other records. Returns the interviews

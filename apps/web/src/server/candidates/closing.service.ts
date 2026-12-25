@@ -4,6 +4,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { database } from "@/server/core/database";
 import { retentionDays } from "@/server/jobs/config";
 import { deletePrivateResume } from "@/server/providers/storage.provider";
+import { missedBooking } from "@/server/scheduling/wait";
 import type { closingInput } from "./candidate.contract";
 import { requireCandidateAccess } from "./candidate-access.service";
 
@@ -14,11 +15,11 @@ export async function readClosing(token: string, browserSecret: string | undefin
   const { invite, session } = await requireCandidateAccess(token, browserSecret);
   const { organisationId, id: sessionId } = session;
   const feedback = await database().closingFeedback.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
-  const booked = await bookedEnd(organisationId, sessionId), started = session.startedAtUtc;
+  const booked = session.scheduledEndUtc ?? await bookedEnd(organisationId, sessionId), started = session.startedAtUtc;
   const ended = session.endedAtUtc ?? (!["Not started", "In progress"].includes(session.status) ? session.updatedAtUtc
     : booked && booked <= new Date() ? booked : null);
   return {
-    sessionId, firstName: invite.candidate.name.trim().split(/\s+/)[0], ended: !!ended, completed: session.status === "Completed",
+    sessionId, firstName: invite.candidate.name.trim().split(/\s+/)[0], ended: !!ended, completed: session.status === "Completed", missed: missedBooking(session),
     seconds: ended && started ? Math.max(0, Math.round((ended.getTime() - started.getTime()) / 1000)) : null,
     deleteAfter: new Date((ended ?? new Date()).getTime() + retentionDays() * 86_400_000).toISOString().slice(0, 10),
     retentionDays: retentionDays(), rating: feedback?.rating ?? null, deletionRequested: !!feedback?.deletionRequestedAtUtc,

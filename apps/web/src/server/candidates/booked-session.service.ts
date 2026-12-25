@@ -44,12 +44,13 @@ export async function readmit(organisationId: string, sessionId: string, tx: Tx)
   return browserSecret;
 }
 
-// Saves the booking: the session with its fixed time, and a link that lasts at least until the end.
+// Saves the booking: the session with its fixed time, and a link that lasts at least a day past the
+// end, for the closing page and for someone who missed it.
 export async function saveBooking(locked: Awaited<ReturnType<typeof lockForBooking>>, booking: { start: Date; end: Date; timeZone: string; key: string }, tx: Tx) {
   const { organisationId, candidateId, invite } = locked, scope = { organisationId, candidateId }, browserSecret = randomBytes(32).toString("hex");
   const session = await tx.interviewSession.create({ data: { ...scope, invitationId: invite.id, rubricVersionId: invite.rubricVersionId, browserSecretHash: hash(browserSecret),
     scheduledStartUtc: booking.start, scheduledEndUtc: booking.end, timeZone: booking.timeZone, bookingKey: booking.key } });
-  const expiresAtUtc = invite.expiresAtUtc > booking.end ? invite.expiresAtUtc : booking.end;
+  const after = new Date(booking.end.getTime() + 86_400_000), expiresAtUtc = invite.expiresAtUtc > after ? invite.expiresAtUtc : after;
   await tx.invitation.update({ where: { id: invite.id, organisationId }, data: { usedAtUtc: new Date(), expiresAtUtc } });
   await tx.candidateHistory.create({ data: { ...scope, action: "admitted", snapshot: { invitationId: invite.id, sessionId: session.id, scheduledStartUtc: booking.start.toISOString(), timeZone: booking.timeZone } } });
   return { session, expiresAtUtc, browserSecret };
