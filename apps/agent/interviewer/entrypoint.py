@@ -263,6 +263,7 @@ async def entrypoint(ctx: JobContext):
             interview.rejoin()
             returning = returning or 'Welcome back.'
         restored = False
+        interview.begin()
         voice.input.set_audio_enabled(True)
         await agent.open(returning)
 
@@ -324,6 +325,9 @@ async def entrypoint(ctx: JobContext):
                 interview.gate()
                 if not await interview.push_end():
                     log.error('Interview transcript push was not accepted', extra={'sessionId': dispatch['sessionId']})
+            elif not interview.memory.transcript:
+                # Nobody came: there is nothing to report and nothing to keep on this disk.
+                await interview.room_deleted()
         finally:
             ctx.shutdown('interview ended')
 

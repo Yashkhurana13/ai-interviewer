@@ -7,8 +7,6 @@ const leaseSeconds = 60;
 // Not limited by attempts: a room left open after withdrawn consent, or personal data that the owner
 // has said will be removed, is never given up on.
 const unlimitedTypes = ['close_room', 'erase_candidate'];
-// Saved with a booking by scheduling. Their handlers come in the next parts; until then the rows wait here.
-const awaitingHandler = ['send_reminder', 'warm_start'];
 type Claim = { id: string; type: string; claimToken: string };
 
 export async function enqueue(input: unknown, store?: import('@/generated/prisma/client').Prisma.TransactionClient) {
@@ -44,7 +42,7 @@ export async function claim() {
       "jobStatus"='claimed', attempts=attempts+1, "claimToken"=uuidv7(),
       "claimExpiresAtUtc"=now() + ${leaseSeconds} * interval '1 second'
       WHERE id = (SELECT id FROM jobs."Job" WHERE (attempts < ${maximumAttempts} OR type=ANY(${unlimitedTypes})) AND
-        type<>ALL(${awaitingHandler}) AND (("jobStatus"='pending' AND "dueAtUtc"<=now()::timestamptz(3)) OR
+        (("jobStatus"='pending' AND "dueAtUtc"<=now()::timestamptz(3)) OR
          ("jobStatus"='claimed' AND "claimExpiresAtUtc"<=now()))
         ORDER BY "dueAtUtc", id FOR UPDATE SKIP LOCKED LIMIT 1)
       RETURNING id, type, "claimToken"`;

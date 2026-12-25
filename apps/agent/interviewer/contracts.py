@@ -63,5 +63,7 @@ def validate(name, data):
         ids = [t['id'] for t in data['plan']['topics'] + data['plan']['reserveBank']]
         if len(set(ids)) != len(ids) or len(json.dumps(data).encode()) >= 512 * 1024:
             raise ValueError('Duplicate topic or dispatch too large.')
+        if timestamp(data['endAt']) <= timestamp(data['startAt']):
+            raise ValueError('The interview must end after it starts.')
         if urlparse(data['endPushUrl']).path != f'/api/internal/interviews/{data["sessionId"]}/end':
             raise ValueError('End push URL must match this session.')

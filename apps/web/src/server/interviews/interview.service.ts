@@ -17,51 +17,63 @@ import { closeRoomJob } from "./interview.contract";
 const refused = (message: string, status: number) => new AccessError("ACCESS_DENIED", message, status);
 const ended = () => refused("This interview has ended. Ask the person who invited you for a new link.", 410);
 
-// Starts the session once, then hands this browser a pass for its room. Repeating it rejoins,
-// and a room that LiveKit lost is opened again with a new call for the interviewer.
+type Current = NonNullable<Awaited<ReturnType<typeof lockInterviewSession>>>;
+type Ids = { organisationId: string; sessionId: string };
+
+// The approved rubric this interview is pinned to, and what the interviewer is told about the role.
+export async function interviewRole({ organisationId }: Ids, current: Current, tx: Prisma.TransactionClient) {
+  const facts = await readPlanningRole(organisationId, current.candidate.roleId, tx);
+  const approved = facts && await readApprovedRubric(organisationId, current.candidate.roleId, current.rubricVersionId, facts.durationSeconds, tx);
+  return facts && approved && { ...facts, rubric: approved.rubric };
+}
+
+// Opens the room and calls the interviewer into it with the saved plan. Opening it again replaces the
+// room, its call and the interviewer's token; the end saved the first time stays.
+export async function openCall(ids: Ids, current: Current, role: NonNullable<Awaited<ReturnType<typeof interviewRole>>>, roleTitle: string,
+  plan: NonNullable<Awaited<ReturnType<typeof readInterviewPlan>>>, startAt: Date, endAt: Date, tx: Prisma.TransactionClient) {
+  const { organisationId, sessionId } = ids, roomName = `int-${sessionId}`, agentToken = randomBytes(32).toString("base64url");
+  const { versions, dispatch } = await interviewDispatch({ sessionId, roomName, candidateName: current.candidate.name, resumeText: current.resumeText!,
+    role: { title: roleTitle, jobDescription: role.jobDescription }, startAt, endAt, agentToken, rubric: role.rubric, plan,
+    consent: current.consent as Parameters<typeof interviewDispatch>[0]["consent"] });
+  const saved = { agentTokenHash: sha256(agentToken), versions };
+  await tx.interview.upsert({ where: { organisationId_sessionId: { organisationId, sessionId } }, update: saved, create: { organisationId, sessionId, roomName, endAtUtc: endAt, ...saved } });
+  // Last, so a LiveKit failure saves nothing and the next try starts clean.
+  await openInterviewRoom(roomName, Math.ceil((endAt.getTime() - Date.now()) / 1000), JSON.stringify(dispatch));
+  return roomName;
+}
+
+// Starts the session once, then hands this browser a pass for its room. A booked interview's room is
+// usually open already; otherwise it is opened here. Repeating it rejoins, and a room that LiveKit
+// lost is opened again with a new call for the interviewer.
 export async function joinInterview(token: string, browserSecret: string | undefined) {
   const { invite, role, session } = await requireCapturePermission(token, browserSecret);
-  const { organisationId, candidateId, id: sessionId } = session;
-  const { roleId, name: candidateName } = invite.candidate;
+  const { organisationId, candidateId, id: sessionId } = session, ids = { organisationId, sessionId };
   const joined = await database().$transaction(async tx => {
     // A second tab waits for this lock and then reuses the first tab's room.
     const current = await lockInterviewSession(organisationId, sessionId, tx);
     if (!current || current.endedAtUtc || !["Not started", "In progress"].includes(current.status)) throw ended();
     if (!hasCurrentConsent(current.consent)) throw refused("Review and accept the current consent notice before continuing.", 403);
     // A booked interview keeps its booked start and end, however late the candidate joins.
-    const { scheduledStartUtc: bookedStart, scheduledEndUtc: bookedEnd } = current;
-    if (bookedStart && bookedStart > new Date()) throw refused("Your interview has not started yet. Open this page again at your booked time.", 409);
-    if (bookedEnd && bookedEnd <= new Date()) throw ended();
-    const facts = await readPlanningRole(organisationId, roleId, tx);
-    const approved = facts && await readApprovedRubric(organisationId, roleId, session.rubricVersionId, facts.durationSeconds, tx);
-    if (!facts || !approved) throw refused("The questions for this role are not approved yet. Ask the person who invited you.", 409);
-    const { durationSeconds, jobDescription } = facts, { rubric } = approved;
-    const room = { durationSeconds, sectionMinutes: rubric.sectionMinutes };
+    const { scheduledStartUtc: bookedStart, scheduledEndUtc: bookedEnd } = current, now = new Date();
+    if (bookedStart && bookedStart > now) throw refused("Your interview has not started yet. Open this page again at your booked time.", 409);
+    if (bookedEnd && bookedEnd <= now) throw ended();
+    const approved = await interviewRole(ids, current, tx);
+    if (!approved) throw refused("The questions for this role are not approved yet. Ask the person who invited you.", 409);
+    const { durationSeconds, rubric } = approved, room = { durationSeconds, sectionMinutes: rubric.sectionMinutes };
 
-    const existing = await tx.interview.findUnique({ where: { organisationId_sessionId: { organisationId, sessionId } } });
-    if (existing) {
-      if (existing.endAtUtc <= new Date()) throw ended();
-      if (await interviewRoomReady(existing.roomName)) return { ...room, roomName: existing.roomName, endAtUtc: existing.endAtUtc };
-    }
-    if (!current.resumeText) throw refused("Upload your resume before you join the interview.", 409);
-    const plan = await readInterviewPlan(organisationId, sessionId, durationSeconds, rubric, tx);
-    if (!plan) throw refused("Your interview is still being prepared. This page tries again by itself.", 503);
-
-    const startedAt = new Date(), endAt = existing?.endAtUtc ?? bookedEnd ?? new Date(startedAt.getTime() + durationSeconds * 1000);
-    const roomName = `int-${sessionId}`, agentToken = randomBytes(32).toString("base64url");
-    const { versions, dispatch } = await interviewDispatch({ sessionId, roomName, candidateName, resumeText: current.resumeText,
-      role: { title: role.title, jobDescription }, endAt, agentToken, rubric, plan,
-      consent: current.consent as Parameters<typeof interviewDispatch>[0]["consent"] });
-    if (existing) await tx.interview.update({ where: { id: existing.id, organisationId }, data: { agentTokenHash: sha256(agentToken), versions } });
-    else {
-      await tx.interview.create({ data: { organisationId, sessionId, roomName, endAtUtc: endAt, agentTokenHash: sha256(agentToken), versions } });
-      await markInterviewStarted(organisationId, sessionId, startedAt, endAt, tx);
+    const existing = await tx.interview.findUnique({ where: { organisationId_sessionId: ids } });
+    if (existing && existing.endAtUtc <= now) throw ended();
+    const endAt = existing?.endAtUtc ?? bookedEnd ?? new Date(now.getTime() + durationSeconds * 1000), open = existing && await interviewRoomReady(existing.roomName);
+    const plan = open ? null : await readInterviewPlan(organisationId, sessionId, durationSeconds, rubric, tx);
+    if (!open && !current.resumeText) throw refused("Upload your resume before you join the interview.", 409);
+    if (!open && !plan) throw refused("Your interview is still being prepared. This page tries again by itself.", 503);
+    if (current.status === "Not started") {
+      await markInterviewStarted(organisationId, sessionId, now, endAt, tx);
       // If the interviewer never reports the end, this marks the interview Failed and closes the room.
-      await enqueue({ type: "end_watchdog", idempotencyKey: `end_watchdog:${sessionId}`, payload: { organisationId, sessionId },
+      await enqueue({ type: "end_watchdog", idempotencyKey: `end_watchdog:${sessionId}`, payload: ids,
         dueAtUtc: new Date(endAt.getTime() + endPushGraceSeconds * 1000) }, tx);
     }
-    // Last, so a LiveKit failure saves nothing and the next try starts clean.
-    await openInterviewRoom(roomName, Math.ceil((endAt.getTime() - startedAt.getTime()) / 1000), JSON.stringify(dispatch));
+    const roomName = plan ? await openCall(ids, current, approved, role.title, plan, bookedStart ?? now, endAt, tx) : existing!.roomName;
     return { ...room, roomName, endAtUtc: endAt };
   }, { timeout: 30_000 });
 

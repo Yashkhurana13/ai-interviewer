@@ -46,6 +46,14 @@ class Session:
             # Skip only before starting a topic; restored answers are in progress.
             self.plan.skip_optional(self.clock.before_closing())
 
+    def begin(self):
+        """The candidate has arrived. A room is ready minutes before the interview, so the call and
+        its first topic start here, not when this worker did. The booked end stays."""
+        if self.memory.transcript:
+            return
+        self.started_at = self.plan.started_at = clock.utcnow().isoformat()
+        self.plan.skip_optional(self.clock.before_closing())
+
     def _event(self, kind):
         self.events.append(dict(at=clock.utcnow().isoformat(), type=kind, data={}))
 

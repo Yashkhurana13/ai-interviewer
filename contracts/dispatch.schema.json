@@ -146,6 +146,11 @@
       ],
       "additionalProperties": false
     },
+    "startAt": {
+      "type": "string",
+      "minLength": 1,
+      "format": "date-time"
+    },
     "endAt": {
       "type": "string",
       "minLength": 1,
@@ -204,6 +209,7 @@
     "resumeSummary",
     "brief",
     "plan",
+    "startAt",
     "endAt",
     "closingMinutes",
     "agentToken",
