@@ -22,7 +22,10 @@
         "probes": [
           "What did you implement?"
         ],
-        "mustCover": true
+        "mustCover": true,
+        "competencies": [
+          "Go services"
+        ]
       },
       {
         "id": "t2",
@@ -32,7 +35,10 @@
         "probes": [
           "What did you implement?"
         ],
-        "mustCover": false
+        "mustCover": false,
+        "competencies": [
+          "Go services"
+        ]
       },
       {
         "id": "t3",
@@ -42,7 +48,10 @@
         "probes": [
           "What did you implement?"
         ],
-        "mustCover": true
+        "mustCover": true,
+        "competencies": [
+          "Go services"
+        ]
       }
     ],
     "reserveBank": [

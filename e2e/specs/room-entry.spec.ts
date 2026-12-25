@@ -5,7 +5,7 @@ import { ConnectionQuality, LeaveRequest_Action, SignalResponse } from '@livekit
 import { test, expect } from '../fixtures/room';
 import { observeMedia, stoppedTracks } from '../fixtures/media';
 import { standInInterviewer } from '../fixtures/interviewer';
-import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
 import { interviewPlan } from '../../tests/plans/fixture';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -351,5 +351,5 @@ test('Build now interview room keeps working on a slow or weak connection and af
     await page.getByRole('button', { name: 'Try again', exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: 'You ended the interview', exact: true })).toBeVisible();
     await expect.poll(() => livekit.rooms.listRooms([room])).toEqual([]);
-  } finally { await closeAll(interviewer, candidate, owner); }
+  } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
 });

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures/room';
-import { admittedCandidate, closeAll, withoutHotReload } from '../fixtures/admitted';
+import { admittedCandidate, withoutHotReload } from '../fixtures/admitted';
 import { standInInterviewer } from '../fixtures/interviewer';
 import { checkScreen } from '../../.forge/design/render-check.mjs';
 
@@ -124,7 +124,7 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await other.goto(app.baseURL + done);
     await expect(other.getByRole('heading', { name: 'This page is unavailable', exact: true })).toBeVisible();
     await expect(other.getByText('Meera')).toHaveCount(0);
-  } finally { await closeAll(interviewer, stranger, candidate, owner); }
+  } finally { await interviewer?.close(); await stranger.close(); await candidate.close(); await owner.close(); }
 });
 
 // Contract: with the interviewer in the room, the candidate's mute, Repeat and A moment reach it; a
@@ -179,5 +179,5 @@ test('Build now live controls, a rejoin and the candidate\'s own Stop reach the 
     await expect(page.getByRole('heading', { name: 'Thank you, Meera', exact: true })).toBeVisible();
     await expect(page.getByText(/^Your interview has ended\. It took \d\d:\d\d\. You can close this tab\.$/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Request deletion of my data', exact: true })).toBeVisible();
-  } finally { await closeAll(interviewer, candidate, owner); }
+  } finally { await interviewer?.close(); await candidate.close(); await owner.close(); }
 });

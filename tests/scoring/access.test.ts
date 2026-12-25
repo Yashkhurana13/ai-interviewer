@@ -54,9 +54,11 @@ test('a scorecard is read only by a member with access to its role', async () =>
       ['scored', 'Completed', 1, 1, false, 'Strong yes', 4, 900, 'Clear on retries.']);
     assert.deepEqual(data.areaScores, { technical: 4, projects: 4, communication: 4 });
     assert.deepEqual(data.competencies.map((item: { name: string }) => item.name), rubric.competencies.map(item => item.name));
-    assert.deepEqual([data.competencies[0].asked, data.competencies[0].evidence, data.competencies[0].anchors],
-      [{ seconds: 30, text: 'Explain a project decision.' }, [{ seconds: 60, quote: 'idempotent retries' }], rubric.competencies[0].anchors]);
-    assert.deepEqual([data.competencies[1].asked, data.competencies[1].evidence], [{ seconds: 90, text: 'What did you measure?' }, [{ seconds: 120, quote: 'Duplicates fell' }]]);
+    // Each quote carries the question it answers.
+    assert.deepEqual([data.competencies[0].evidence, data.competencies[0].anchors],
+      [[{ seconds: 60, quote: 'idempotent retries', asked: { seconds: 30, text: 'Explain a project decision.' } }], rubric.competencies[0].anchors]);
+    assert.deepEqual(data.competencies[1].evidence, [{ seconds: 120, quote: 'Duplicates fell', asked: { seconds: 90, text: 'What did you measure?' } }]);
+    assert.deepEqual([data.planVersion, data.scored.profile, data.scored.prompt.length], [1, 'dev', 8]);
     // Only the quoted words leave the transcript.
     assert.doesNotMatch(JSON.stringify(data), /two percent|payments service|resumeText/);
 
@@ -78,11 +80,19 @@ test('a scorecard is read only by a member with access to its role', async () =>
     await fixture.query(`INSERT INTO roles."RoleAssignment" ("organisationId","roleId","accountId","createdByAccountId","modifiedByAccountId")
       SELECT "organisationId",$2,"accountId","createdByAccountId","modifiedByAccountId" FROM roles."RoleAssignment" WHERE "roleId"=$1`, [fixture.role, other]);
     for (const url of [address(other, first.candidateId), address(fixture.role, crypto.randomUUID()), address(crypto.randomUUID(), first.candidateId),
-      address(fixture.role, 'not-an-id'), address(fixture.role, first.candidateId, '?attempt=2'), address(fixture.role, first.candidateId, '?attempt=0'), address(fixture.role, first.candidateId, '?attempt=x')]) {
+      address(fixture.role, 'not-an-id'), address(fixture.role, first.candidateId, '?attempt=2')]) {
       const refused = await read(owner, url);
       assert.equal(refused.status, 404, url);
       assert.doesNotMatch(await refused.text(), /idempotent|Meera/);
     }
+
+    // A malformed attempt number is a field error, for a caller who may read the scorecard.
+    for (const query of ['?attempt=0', '?attempt=x', '?attempt=1.5']) {
+      const invalid = await read(owner, address(fixture.role, first.candidateId, query));
+      assert.equal(invalid.status, 400, query);
+      assert.deepEqual((await invalid.json()).error.details, { attempt: ['Enter a whole number from 1.'] });
+    }
+    assert.equal((await read(first.cookie, address(fixture.role, first.candidateId, '?attempt=x'))).status, 401);
 
     // A new attempt becomes the one shown; the earlier one stays readable at its number.
     const second = await end(first.candidateId);
@@ -91,5 +101,44 @@ test('a scorecard is read only by a member with access to its role', async () =>
     assert.deepEqual([latest.attempt, latest.attempts, latest.state], [2, 2, 'pending']);
     const earlier = (await (await read(owner, address(fixture.role, first.candidateId, '?attempt=1'))).json()).data;
     assert.deepEqual([earlier.attempt, earlier.attempts, earlier.state, earlier.recommendation], [1, 2, 'scored', 'Strong yes']);
+    const state = async (attempt: number) => (await (await read(owner, address(fixture.role, first.candidateId, `?attempt=${attempt}`))).json()).data.state;
+
+    // The scoring service never answers: after the last try the job gives up, no scorecard is written,
+    // and the read says so instead of "not finished".
+    fixture.model.malformed = true;
+    for (let tries = 0; tries < 5; tries++) {
+      await fixture.holdRecordingJoins();
+      assert.notEqual((await fixture.job('score_interview', await fixture.claim('score_interview'))).status, 200);
+      assert.equal(await state(2), 'pending');
+      await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now(), "claimExpiresAtUtc"=now() WHERE type='score_interview' AND "jobStatus" IN ('pending','claimed')`);
+    }
+    // The queue marks a job that has used every attempt on its next pass.
+    assert.equal((await fixture.job('claim')).status, 200);
+    assert.equal(await state(2), 'unavailable');
+    fixture.model.malformed = false;
+    assert.equal((await fixture.query('SELECT 1 FROM interviews."Scorecard" WHERE "sessionId"=$1', [second.sessionId])).length, 0);
+
+    // The interviewer never reported the end: the watchdog marks the attempt Failed with no saved
+    // result. That reads as no transcript, not as scoring still to come.
+    fixture.model.plan = interviewPlan;
+    const lost = await fixture.upload(undefined, first.candidateId);
+    await fixture.holdRecordingJoins();
+    assert.equal((await fixture.job('build_plan', await fixture.claim('build_plan'))).status, 200);
+    assert.equal((await fixture.candidate(lost, 'session', { action: 'join' })).status, 200);
+    assert.equal(await state(3), 'waiting');
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now()-interval '1 second' WHERE "idempotencyKey"=$1`, [`end_watchdog:${lost.sessionId}`]);
+    await fixture.holdRecordingJoins();
+    assert.equal((await fixture.job('end_watchdog', await fixture.claim('end_watchdog'))).status, 200);
+    const failed = (await (await read(owner)).json()).data;
+    assert.deepEqual([failed.attempt, failed.status, failed.state], [3, 'Failed', 'no_transcript']);
+
+    // The candidate never joined before the link ran out: Missed, and no transcript.
+    const absent = await fixture.upload(undefined, first.candidateId);
+    await fixture.query('UPDATE candidates."Invitation" SET "expiresAtUtc"=now()-interval \'1 minute\' WHERE id=(SELECT "invitationId" FROM candidates."InterviewSession" WHERE id=$1)', [absent.sessionId]);
+    await fixture.query(`DELETE FROM jobs."Job" WHERE type='no_show'`);
+    await fixture.holdRecordingJoins();
+    assert.equal((await fixture.job('no_show', await fixture.claim('no_show'))).status, 200);
+    const missed = (await (await read(owner)).json()).data;
+    assert.deepEqual([missed.attempt, missed.status, missed.state], [4, 'Missed', 'no_transcript']);
   } finally { await fixture.stop(); }
 });

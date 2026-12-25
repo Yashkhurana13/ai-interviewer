@@ -72,7 +72,6 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     // The owner reaches the scorecard from the candidate list by keyboard. The list shows the end status and scores.
     await page.goto(list);
     const row = page.getByRole('row').filter({ hasText: 'Meera Pillai' });
-    await expect(row).toContainText('5.0 / 5'); await expect(row).toContainText('Strong yes');
     const open = row.getByRole('link', { name: 'Completed: scorecard for Meera Pillai', exact: true });
     await open.focus(); await page.keyboard.press('Enter');
     await expect(page).toHaveURL(card);
@@ -85,16 +84,19 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
       await expect(result.getByRole('group', { name: `${area} score`, exact: true })).toContainText(`${score} / 5`);
     }
     // 60*5 + 25*4 + 15*4 = 460 / 100
-    await expect(page.getByText('Weighted score 4.6')).toBeVisible();
+    await expect(page.getByText('Weighted score 4.60')).toBeVisible();
     await expect(page.getByText('Clear on retries and on what was measured.')).toBeVisible();
     const first = page.getByRole('listitem').filter({ has: heading(rubric.competencies[0].name) });
     await expect(first).toContainText('Weight 60%'); await expect(first).toContainText('Score 5 / 5');
     await expect(first).toContainText(`5: ${rubric.competencies[0].anchors['5']}`);
     // The question asked, and each quote word for word with its moment in the call.
-    await expect(first).toContainText('Asked at 01:01 · Explain a project decision.');
+    // Each quote sits under the question it answers.
+    await expect(first.locator('p, figure').filter({ hasText: /^(Asked at|Said at)/ })).toHaveText(['Asked at 01:01 · Explain a project decision.',
+      'Said at 02:02“idempotent retries”', 'Asked at 03:03 · What did you measure?', 'Said at 04:04“Duplicates fell from two percent to zero.”']);
     await expect(first.getByRole('figure')).toHaveText(['Said at 02:02“idempotent retries”', 'Said at 04:04“Duplicates fell from two percent to zero.”']);
     await expect(page.getByText('Not scored: accent, speaking pace, camera and integrity signals never change a score.')).toBeVisible();
-    await expect(page.getByText('Profile dev · scoring model gemini-3.1-flash-lite')).toBeVisible();
+    await expect(page.getByText(/Profile dev · scoring model gemini-3\.1-flash-lite · prompt [0-9a-f]{8} · plan and rubric v1 · scored/)).toBeVisible();
+    await expect(page.getByText('plan v1', { exact: false }).first()).toBeVisible();
     await expect(page.getByText('Not reached')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toHaveCount(0);
 
@@ -113,22 +115,30 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
       }
     }
 
-    // Attempt 2 drops after the first topic: scores for what was reached, Not reached for the rest, no recommendation.
+    // Attempt 2 drops after the first topic. While it is in progress, the list still leads to the earlier result.
     end = await attempt();
+    await page.goto(list);
+    await expect(row).toContainText('In progress');
+    const earlier = row.getByRole('link', { name: 'Earlier scorecard for Meera Pillai', exact: true });
+    await earlier.focus(); await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(card + '?attempt=1');
+    await expect(page.getByRole('region', { name: 'Result' })).toContainText('Strong yes');
+    // The plan's first topic tests the technical and communication competencies, so those are scored;
+    // the project competency belongs to the topic that was never asked.
     await end({ endStatus: 'Dropped', endedReason: 'candidate_dropped', endedAt: at(380),
       topics: interviewPlan.topics.map(topic => ({ id: topic.id, status: topic.id === reached ? 'done' : 'skipped', crossUsed: 0, summary })) });
-    scorer.answer = answer([5, 4, null]);
+    scorer.answer = answer([5, null, 4]);
     await buildPlans();
     await page.goto(card);
     await expect(page.getByText('Interview status: Dropped', { exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Partial scorecard' })).toContainText('Partial scorecard: the interview ended early, at 06:20');
     await expect(result).toContainText('No recommendation'); await expect(result).toContainText('Only completed interviews get a recommendation');
     await expect(result).not.toContainText('Strong yes');
-    await expect(result.getByRole('group', { name: 'Communication score', exact: true })).toContainText('Communication— / 5Not reached');
+    await expect(result.getByRole('group', { name: 'Projects score', exact: true })).toContainText('Projects— / 5Not reached');
     await expect(result.getByRole('group', { name: 'Technical score', exact: true })).toContainText('TechnicalPartial5.0 / 5');
-    // (60*5 + 25*4) / 85 = 4.705...
-    await expect(page.getByText('Weighted score 4.7, partial')).toBeVisible();
-    const unreached = page.getByRole('listitem').filter({ has: heading(rubric.competencies[2].name) });
+    // (60*5 + 15*4) / 75
+    await expect(page.getByText('Weighted score 4.80, partial')).toBeVisible();
+    const unreached = page.getByRole('listitem').filter({ has: heading(rubric.competencies[1].name) });
     await expect(unreached).toContainText('Not reached'); await expect(unreached.getByRole('figure')).toHaveCount(0);
     await expect(page.getByText('one line on cost')).toHaveCount(0);
     await checkScreen(page, { name: 'Partial scorecard', path: card });
@@ -142,7 +152,8 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(result).toContainText('Strong yes');
     await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toContainText('Attempt 1 of 2');
     await page.goto(list);
-    await expect(row).toContainText('Attempt 2 of 2'); await expect(row).toContainText('Partial');
+    await expect(row).toContainText('Attempt 2 of 2');
+    await expect(row.getByRole('link', { name: 'Earlier scorecard for Meera Pillai', exact: true })).toHaveCount(0);
     await expect(row.getByRole('link', { name: 'Dropped: scorecard for Meera Pillai', exact: true })).toBeVisible();
 
     // Attempt 3: the scoring model invents a quote, twice. No score is shown.

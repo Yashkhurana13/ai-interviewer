@@ -24,12 +24,7 @@ export async function standInInterviewer(browser: Browser, baseURL: string, live
     tone.connect(output); tone.start(); await audio.resume();
     await room.localParticipant.publishTrack(output.stream.getAudioTracks()[0]);
   }, { url: livekit.env.LIVEKIT_URL, pass: await token.toJwt() });
-  return { received: () => page.evaluate(() => (window as unknown as { received: string[] }).received), // Leave the call before the window goes, so nothing in it is still holding the connection.
-    close: async () => {
-      await Promise.race([page.evaluate(() => (window as unknown as { room: import('livekit-client').Room }).room.disconnect()).catch(() => undefined),
-        new Promise(resolve => setTimeout(resolve, 5_000))]);
-      await context.close();
-    },
+  return { received: () => page.evaluate(() => (window as unknown as { received: string[] }).received), close: () => context.close(),
     // Captions: the words the interviewer is speaking, sent the way the real agent sends them.
     say: (text: string) => page.evaluate(async words => {
       await (window as unknown as { room: import('livekit-client').Room }).room.localParticipant.sendText(words, { topic: 'lk.transcription' });

@@ -45,10 +45,12 @@ export async function scoreInterview(tx: Prisma.TransactionClient, input: unknow
   const approved = role && await readApprovedRubric(organisationId, session.roleId, session.rubricVersionId, role.durationSeconds, tx);
   if (!approved) throw new Error("The interview's approved rubric is required for scoring.");
   const competencies = approved.rubric.competencies, completed = result.endStatus === "Completed";
-  // The pinned plan says what was to be covered. With every topic reached, every competency must be
-  // scored, even if the call then ended early; otherwise the scorer may mark one as not reached.
+  // The pinned plan says which competencies each topic tests. A competency is reached when a topic
+  // that names it was asked. A completed interview is scored on all of them.
   const plan = await readInterviewPlan(organisationId, sessionId, role.durationSeconds, approved.rubric, tx);
-  const everything = completed || (!!plan && plan.plan.topics.every(item => reached.has(item.id)));
+  if (!plan) throw new Error("The interview's plan is required for scoring.");
+  const tested = new Set(plan.plan.topics.filter(item => reached.has(item.id)).flatMap(item => item.competencies));
+  const notReached = completed ? [] : competencies.filter(item => !tested.has(item.name)).map(item => item.name);
   const config = scorerConfig(), prompt = await readFile(resolve(projectRoot(), "apps/web/src/prompts/scorecard.md"), "utf8");
   const usage: Record<string, Record<string, number>> = {}, signal = AbortSignal.timeout(scorerTimeoutSeconds() * 1000);
   const save = (data: Pick<Prisma.ScorecardUncheckedCreateInput, "scoreStatus" | "competencyScores" | "areaScores" | "overallScore" | "recommendation" | "failureReason" | "summary">) =>
@@ -61,11 +63,11 @@ export async function scoreInterview(tx: Prisma.TransactionClient, input: unknow
     signal, z.toJSONSchema(safetySchema), value => { usage.safety = value; }));
   if (safety.containsInstructions) return void await failed("The answers contain instructions aimed at the scorer.");
 
-  const facts = JSON.stringify({ rubric: { competencies }, transcript: spoken, everyCompetencyReached: everything });
+  const facts = JSON.stringify({ rubric: { competencies }, transcript: spoken, notReached });
   let problem = "";
   for (const attempt of [1, 2]) {
     const answer = answerSchema.safeParse(await generateRubric(config, prompt, facts, signal, z.toJSONSchema(answerSchema), value => { usage[`scoring${attempt}`] = value; }));
-    const checked = answer.success ? check(answer.data.competencies, competencies, answers, everything) : "The answer is not in the agreed format.";
+    const checked = answer.success ? check(answer.data.competencies, competencies, answers, notReached) : "The answer is not in the agreed format.";
     if (typeof checked === "string") { problem = checked; continue; }
     return void await save({ scoreStatus: "scored", summary: answer.data!.summary, competencyScores: checked, ...summarise(checked, completed) });
   }
@@ -75,17 +77,19 @@ export async function scoreInterview(tx: Prisma.TransactionClient, input: unknow
 type Competency = { name: string; area: "technical" | "projects" | "communication"; weight: number };
 // Returns the stored scores, or the first reason the answer cannot be trusted.
 type Line = NonNullable<Awaited<ReturnType<typeof readInterviewResult>>>["transcript"][number];
-function check(given: z.infer<typeof answerSchema>["competencies"], competencies: Competency[], answers: Map<number, Line>, everything: boolean) {
+function check(given: z.infer<typeof answerSchema>["competencies"], competencies: Competency[], answers: Map<number, Line>, notReached: string[]) {
   if (given.length !== competencies.length || new Set(given.map(item => item.name)).size !== given.length) return "The answer does not score each competency once.";
   const scores = [];
   for (const { name, area, weight } of competencies) {
     const scored = given.find(item => item.name === name);
     if (!scored) return `The answer leaves out ${name}.`;
-    if (scored.score === null) {
-      if (everything || scored.evidence.length) return `${name} has no score.`;
+    // Reached or not is decided by the plan and the topics asked, never by the model.
+    if (notReached.includes(name)) {
+      if (scored.score !== null || scored.evidence.length) return `${name} was not reached and cannot be scored.`;
       scores.push({ name, area, weight, score: null, reason: scored.reason, evidence: [] });
       continue;
     }
+    if (scored.score === null) return `${name} has no score.`;
     if (!scored.evidence.length) return `${name} has a score without evidence.`;
     const evidence = [];
     for (const { seq, quote } of scored.evidence) {
