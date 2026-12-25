@@ -33,9 +33,13 @@ export async function admittedCandidate(owner: BrowserContext, candidate: Browse
 }
 
 // The dev server can tell the page to reload at any moment, for example when another page is first
-// compiled, which redraws the page under the test. A built app has no such channel, so these tests
-// give the page a channel that stays open and says nothing.
-export const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/webpack-hmr/, () => {});
+// compiled, which redraws the page under the test or undoes a link it just followed. A built app has no
+// such messages, so these tests drop them. The rest pass: the page needs them to become usable.
+const reloads = ['sync', 'addedPage', 'removedPage', 'reloadPage', 'serverComponentChanges', 'clientChanges', 'serverOnlyChanges', 'middlewareChanges', 'building', 'built'];
+export const withoutHotReload = (context: BrowserContext) => context.routeWebSocket(/_next\/(webpack-)?hmr/, page => {
+  const server = page.connectToServer();
+  server.onMessage(message => { if (typeof message !== 'string' || !reloads.includes(JSON.parse(message).type)) page.send(message); });
+});
 
 // Closes a test's browser windows. A window that still holds a call connection has been seen to
 // never finish closing in CI, after every check had passed; the worker's browser is closed at the
