@@ -1,7 +1,7 @@
 {
   "accounting_since": "2026-12-25T05:52:25.025057+00:00",
   "branch": "task/PROTO-T19",
-  "human_touches": 0,
+  "human_touches": 1,
   "known": [
     {
       "area": "apps/web/src/server/recordings/recording.service.ts",
@@ -74,7 +74,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-25T05:52:25.019195+00:00",
@@ -102,12 +102,23 @@
       "at": "2026-12-25T06:34:28.085593+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-25T06:36:31.090049+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-25T06:34:28.085593+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "tests/privacy/deletion.test.ts",
-    "wait_id": "71e4de0c-7e5f-4ff3-9609-024748bd4d5f"
+    "reason": "Owner delegated this call: one more round. The finding is a correct, one-line test repair that is already made.",
+    "wait_id": "71e4de0c-7e5f-4ff3-9609-024748bd4d5f",
+    "worker_round": 2
   },
   "stuck": {
     "close": "fe9db5ee-f195-451a-b946-d99e613f09e1",
@@ -115,6 +126,10 @@
     "keys": {},
     "round": 1
   },
+  "touch_ids": [
+    "6bd68b46493b06edfe69560d"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "worker": "claude"
 }
