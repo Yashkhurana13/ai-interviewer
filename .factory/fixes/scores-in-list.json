@@ -2,6 +2,17 @@
   "accounting_since": "2026-12-25T23:06:44.212225+00:00",
   "base": "aa0884f20e3874be5b9bd4b33d249a9f89e75cd6",
   "branch": "fix/scores-in-list",
+  "chat": {
+    "approval": null,
+    "claude": {
+      "id": "d06b2851-be07-4242-b2c3-c5b702403d4a",
+      "rounds": 0,
+      "start": "b75511412da529a231a2eb25d42ac20f1cdc3e36"
+    },
+    "conversation": null,
+    "head": null,
+    "start": null
+  },
   "done_when": "The candidate list shows a finished interview's three scores and its recommendation, says when scoring failed, and shows a dash when there is no score yet",
   "fix_kind": "ui",
   "fix_kind_explicit": true,
