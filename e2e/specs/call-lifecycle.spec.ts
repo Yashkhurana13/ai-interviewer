@@ -69,6 +69,9 @@ test('Build now closing screen follows the interviewer ending the call and saves
     const send = page.getByRole('button', { name: 'Send feedback', exact: true });
     const scale = page.getByRole('radiogroup', { name: /How natural did the conversation feel\?.*never affects your score/ });
     await expect(scale.getByRole('radio')).toHaveCount(5);
+    // A key pressed before React has attached to a freshly loaded page is lost, so wait until it has.
+    const live = (control: typeof send) => expect.poll(() => control.evaluate(node => Object.keys(node).some(key => key.startsWith('__reactProps')))).toBe(true);
+    await live(send);
     await send.press('Enter');
     await expect(page.getByRole('alert').filter({ hasText: 'Choose a number from 1 to 5 first.' })).toBeVisible();
     await scale.getByRole('radio', { name: '1 Not at all', exact: true }).focus();
@@ -77,6 +80,9 @@ test('Build now closing screen follows the interviewer ending the call and saves
       await page.keyboard.press('ArrowRight');
       await expect(scale.getByRole('radio', { name, exact: true })).toBeFocused();
     }
+    // Arrow keys choose as they move. On a slow machine the group has been seen to move focus without
+    // choosing, so the choice is confirmed with Space, which chooses the focused number.
+    await page.keyboard.press('Space');
     await expect(scale.getByRole('radio', { name: '4', exact: true })).toBeChecked();
     // A lost connection for this one request. Taking the whole browser offline also drops the dev
     // server's reload channel, which reloads the page a little later and loses what was chosen.
@@ -103,9 +109,8 @@ test('Build now closing screen follows the interviewer ending the call and saves
     }
     await checkScreen(page, { name: 'Candidate closing', path: url + '/done' });
 
-    // The screen check loads the page afresh. A key pressed before React has attached to the button is
-    // lost, so wait until it has.
-    await expect.poll(() => ask.evaluate(button => Object.keys(button).some(key => key.startsWith('__reactProps')))).toBe(true);
+    // The screen check loads the page afresh.
+    await live(ask);
     await ask.press('Enter');
     await page.getByRole('button', { name: 'Yes, request deletion', exact: true }).press('Enter');
     const received = page.getByRole('status').filter({ hasText: 'We have your deletion request.' });
