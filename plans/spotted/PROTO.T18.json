@@ -34,6 +34,17 @@
       "closed_by": null
     },
     {
+      "key": "edge\tapps/web/src/server/jobs/service.ts\ta job that used its last attempt is marked failed only on the next queue pass, so \"Scoring could not run\" appears one pass late.",
+      "kind": "edge",
+      "path": "apps/web/src/server/jobs/service.ts",
+      "line": 37,
+      "text": "a job that used its last attempt is marked failed only on the next queue pass, so \"Scoring could not run\" appears one pass late.",
+      "from": "worker",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\tapps/web/src/server/scoring/scorecard-query.service.ts\ta scoring job that has used all its retries still reads as \"Scoring is not finished\"; the page cannot tell it from a job that is waiting.",
       "kind": "edge",
       "path": "apps/web/src/server/scoring/scorecard-query.service.ts",
@@ -51,6 +62,17 @@
       "line": 70,
       "text": "Not done: every interview with a saved transcript produces content-only scores with quoted evidence for the parts it covered",
       "from": "review",
+      "item": "PROTO/T18",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\tapps/web/src/server/scoring/scoring.service.ts\ta completed interview is scored on every competency even if an optional topic was skipped; if the only topic testing a competency was skipped, the scorer may find no quote and scoring fails.",
+      "kind": "edge",
+      "path": "apps/web/src/server/scoring/scoring.service.ts",
+      "line": 52,
+      "text": "a completed interview is scored on every competency even if an optional topic was skipped; if the only topic testing a competency was skipped, the scorer may find no quote and scoring fails.",
+      "from": "worker",
       "item": "PROTO/T18",
       "status": "open",
       "closed_by": null
