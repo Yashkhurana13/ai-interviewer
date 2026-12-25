@@ -36,3 +36,12 @@ export const withoutHotReload = (context: BrowserContext) => context.routeWebSoc
     if (!message.toString().includes('serverComponentChanges')) socket.send(message);
   });
 });
+
+// Closes a test's browser windows. A window that still holds a call connection has been seen to
+// never finish closing in CI, after every check had passed; the worker's browser is closed at the
+// end of the run either way, so give each window a limited time instead of failing the test on it.
+export async function closeAll(...contexts: (Pick<BrowserContext, 'close'> | undefined)[]) {
+  for (const context of contexts) {
+    await Promise.race([context?.close().catch(() => undefined), new Promise(resolve => setTimeout(resolve, 15_000))]);
+  }
+}
