@@ -120,6 +120,32 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
     assert.deepEqual(await held(), { results: 0, scorecards: 0, plans: 0, segments: 0, recordings: 0, feedback: 0, jobs: 0, personal: 0 });
     assert.equal(recorder.egresses.length, 1);
 
+    // Scheduling: a candidate whose booking email is still waiting to be sent asks to be deleted.
+    // The stored link goes with them and the waiting send is cancelled; another candidate's still goes out.
+    fixture.mail.mode = 'down';
+    const add = async (name: string) => {
+      const address = `${name.toLowerCase()}-${crypto.randomUUID()}@example.test`;
+      const added = await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { method: 'POST', headers: fixture.owner(), body: JSON.stringify({ name: `${name} Volunteer`, email: address }) });
+      assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
+      return { id: (await added.json()).data.candidateId as string, address };
+    };
+    const { id: waiting, address: waitingEmail } = await add('Waiting'), staying = await add('Staying');
+    const emails = async (candidateId: string) => (await one('SELECT count(*)::int AS n, count("linkCipher")::int AS links FROM email."EmailDelivery" WHERE "candidateId"=$1', [candidateId]));
+    assert.deepEqual(await emails(waiting), { n: 1, links: 1 });
+    const othersEmails = await emails(bystander.candidateId);
+    assert.equal((await deletions({ candidateId: waiting, confirm: 'delete' })).status, 200);
+    await retry(200);
+    assert.deepEqual(await emails(waiting), { n: 0, links: 0 });
+    fixture.mail.mode = 'accept';
+    await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type='send_invite' AND "jobStatus"='pending'`);
+    // One send is left, and it is the other candidate's.
+    assert.equal((await one(`SELECT count(*)::int AS n FROM jobs."Job" WHERE type='send_invite' AND "jobStatus"='pending'`)).n, 1);
+    assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
+    const reached = (address: string) => fixture.mail.sent.filter((item: { to: string[] }) => item.to[0] === address).length;
+    assert.deepEqual([reached(waitingEmail), reached(staying.address)], [0, 1]);
+    // Another candidate's email record is untouched.
+    assert.deepEqual(await emails(bystander.candidateId), othersEmails); assert.equal(othersEmails.n, 1);
+
     // The owner's documented command signs in and makes the same calls. Without --confirm it sends nothing;
     // with it, asking again reports that the deletion is done. The request has left the owner's list.
     const command = (...args: string[]) => spawnSync(process.execPath, ['--import', 'tsx', 'scripts/privacy.ts', ...args], { input: ownerPassword, encoding: 'utf8',

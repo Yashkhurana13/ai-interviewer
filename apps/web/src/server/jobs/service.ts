@@ -109,11 +109,11 @@ export async function jobGaveUp(idempotencyKey: string) {
   return Boolean(await database().job.findFirst({ where: { idempotencyKey, jobStatus: "failed" }, select: { id: true } }));
 }
 
-// Privacy: removes every job that names one of these interviews. One that a runner is working on now
+// Privacy: removes every job that names one of these interviews or emails. One that a runner is working on now
 // could still write a file, so the caller is told to wait and try again.
-export async function eraseSessionJobs(sessionIds: string[], tx: import('@/generated/prisma/client').Prisma.TransactionClient) {
-  const busy = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM jobs."Job" WHERE payload->>'sessionId'=ANY(${sessionIds})
+export async function eraseJobs(named: 'sessionId' | 'deliveryId', ids: string[], tx: import('@/generated/prisma/client').Prisma.TransactionClient) {
+  const busy = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM jobs."Job" WHERE payload->>${named}=ANY(${ids})
     AND "jobStatus"='claimed' AND "claimExpiresAtUtc">now()`;
-  if (busy.length) throw new AccessError('ACCESS_DENIED', 'A job for this interview is still running. Try again shortly.', 409);
-  await tx.$executeRaw`DELETE FROM jobs."Job" WHERE payload->>'sessionId'=ANY(${sessionIds})`;
+  if (busy.length) throw new AccessError('ACCESS_DENIED', 'A job for this candidate is still running. Try again shortly.', 409);
+  await tx.$executeRaw`DELETE FROM jobs."Job" WHERE payload->>${named}=ANY(${ids})`;
 }

@@ -1,0 +1,286 @@
+{
+  "accounting_since": "2026-12-25T07:15:30.615817+00:00",
+  "branch": "task/SCHED-T1",
+  "human_touches": 1,
+  "known": [
+    {
+      "area": "apps/web/src/server/core/config.ts",
+      "file": "apps/web/src/server/core/config.ts",
+      "gain": 5,
+      "harm": 4,
+      "line": 32,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Reject the sample encryption key in production",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/SCHED/email.md",
+      "file": "docs/evidence/SCHED/email.md",
+      "gain": 4,
+      "harm": 4,
+      "line": 42,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": true,
+      "title": "Redact live invitation links from controlled-inbox evidence",
+      "work": 1
+    },
+    {
+      "area": "apps/web/src/server/email/delivery.service.ts",
+      "file": "apps/web/src/server/email/delivery.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 61,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Keep invitation retries within Resend's idempotency contract",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/email/delivery.service.ts",
+      "file": "apps/web/src/server/email/delivery.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 78,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Do not put a failed delivery back on Queued when its Retry key is replayed",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/email/delivery.service.ts",
+      "file": "apps/web/src/server/email/delivery.service.ts",
+      "gain": 4,
+      "harm": 3,
+      "line": 56,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Resolve Queued status when the worker cannot open the stored link",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/email/resend.ts",
+      "file": "apps/web/src/server/email/resend.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 22,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Distinguish Resend setup failures from recipient rejections",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/app/(recruiter)/roles/[roleId]/candidates/page.tsx",
+      "file": "apps/web/src/app/(recruiter)/roles/[roleId]/candidates/page.tsx",
+      "gain": 3,
+      "harm": 3,
+      "line": 49,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Distinguish a copied replacement link from the invitation that was emailed",
+      "work": 2
+    },
+    {
+      "area": "apps/web/src/server/privacy/deletion.service.ts",
+      "file": "apps/web/src/server/privacy/deletion.service.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 63,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: pending invitation cancellation during deletion",
+      "work": 2
+    },
+    {
+      "area": "docs/evidence/SCHED/email.md",
+      "file": "docs/evidence/SCHED/email.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 5,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: functional check",
+      "work": 1
+    },
+    {
+      "area": "docs/evidence/SCHED/email.md",
+      "file": "docs/evidence/SCHED/email.md",
+      "gain": 3,
+      "harm": 3,
+      "line": 32,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: controlled-inbox Resend proof",
+      "work": 2
+    },
+    {
+      "area": "e2e/specs/invitations.spec.ts",
+      "file": "e2e/specs/invitations.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 5,
+      "outcome": "follow-up",
+      "reason": "Human accepted the remaining finding: Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
+      "round": 1,
+      "security": false,
+      "title": "Test: Booking, waiting and read-only candidate plan screens have approved designs before implementation.",
+      "work": 1
+    },
+    {
+      "area": "e2e/specs/invitations.spec.ts",
+      "file": "e2e/specs/invitations.spec.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 99,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: Add a candidate by email: status, Retry and the emailed link work in both themes with keyboard and clear errors",
+      "work": 1
+    },
+    {
+      "area": "tests/candidates/invitations.test.ts",
+      "file": "tests/candidates/invitations.test.ts",
+      "gain": 3,
+      "harm": 3,
+      "line": 83,
+      "outcome": "fixed in round 2",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Test: candidate creation refuses a missing retry key",
+      "work": 1
+    }
+  ],
+  "land": {
+    "rounds": 1,
+    "stop": null
+  },
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "13cbbec1e0080465da88c261b4c3bae2fe01947ec118745400a089c425ceb981",
+    "changed": "7e258133a1e5f0922c3911fc06bfa0622bea1bb680d093a16df3a749799ff8a8",
+    "commit": "3d25b31a6bfe89d693d798c3a91125f13ec8177e",
+    "dismissals": [
+      {
+        "accepted": true,
+        "because": "Human accepted the remaining finding: Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
+        "finding": 2
+      }
+    ],
+    "family": "codex",
+    "finding_numbers": {
+      "1": 3,
+      "2": 11
+    },
+    "findings": [
+      {
+        "body": "Gain 4, Work 2, Harm 3\nRaise: Functional. The 23-hour cutoff also starts when Resend explicitly refuses a send with a 429 quota error. The adapter returns `unavailable`, so the delivery records an uncertain send and eventually disables Retry even though Resend declined the request. If the quota resets after the cutoff, the recruiter cannot retry the original email while its link is still valid. Start the cutoff only for an ambiguous outcome and preserve it if an earlier attempt was already ambiguous.\nCase: normal use - the free-tier quota is exhausted and the recruiter retries after it resets.\nAdds work: distinguish a definitive quota refusal from an uncertain send; F 2 x H 2 = 4; 2 x C = 4\n[Resend error reference](https://resend.com/docs/api-reference/errors)",
+        "file": "apps/web/src/server/email/delivery.service.ts",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 4,
+        "harm": 3,
+        "line": 80,
+        "priority": "P1",
+        "title": "Keep invitation retries within Resend's idempotency contract",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Gate. The proof list still names the invitation browser test as the check for item 1. Its assertions would pass without approval of the booking, waiting, or read-only plan designs. The entry now cites the dated owner sign-off at `docs/design/SCHED/SCREENS.md:3` in its notes. Use that sign-off as the proof for item 1 and keep the browser journey under item 2.\nCase: normal use - the owner checks the proof listed for each acceptance item.",
+        "file": "e2e/specs/invitations.spec.ts",
+        "gain": 3,
+        "harm": 3,
+        "line": 5,
+        "priority": "P1",
+        "title": "Test: Booking, waiting and read-only candidate plan screens have approved designs before implementation.",
+        "work": 1
+      }
+    ],
+    "id": "a1d688c9-2400-420d-93eb-c51a6ea7ee19",
+    "last_finding_number": 13,
+    "status": "clean"
+  },
+  "round": 2,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-25T07:15:30.612455+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-25T07:15:43.871138+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T08:38:08.146144+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T08:38:13.746945+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2026-12-25T09:30:08.025092+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2026-12-25T09:30:08.028204+00:00",
+      "round": 2,
+      "step": "hold"
+    },
+    {
+      "at": "2026-12-25T09:30:41.992617+00:00",
+      "by": "owner",
+      "choice": "accept",
+      "round": 2,
+      "step": "owner decision"
+    }
+  ],
+  "stop": {
+    "at": "2026-12-25T09:30:08.028204+00:00",
+    "by": "owner",
+    "choice": "accept",
+    "file": "e2e/specs/invitations.spec.ts",
+    "reason": "Chosen by the agent under the owner's standing instruction to make these calls. Item 1 is proved by the owner's dated sign-off in docs/design/SCHED/SCREENS.md line 3; no test can prove an approval, but forge test --handback refuses a proof list that names no test for item 1, so the line names the browser test and cites the sign-off. The advice about a used-up Resend quota starting the 23-hour limit is fixed in SCHED/T2, which changes the same file.",
+    "wait_id": "c4ac24ee-5ba5-4c17-a2b4-81bc0d09df4f",
+    "worker_round": 2
+  },
+  "stuck": {
+    "close": "419e1a8b-0f25-4ae4-8576-a8837f485251",
+    "head": "70865801bb81ca150913d71929a16d173687e9a9",
+    "keys": {
+      "the open P0 redact live invitation links from controlled-inbox evidence in docs/evidence/sched/email.md": 1,
+      "the open P0 reject the sample encryption key in production in apps/web/src/server/core/config.ts": 1
+    },
+    "round": 1
+  },
+  "touch_ids": [
+    "f1769e7ca20cf1e2d0b597f8"
+  ],
+  "touch_tracking": true,
+  "touches": 1,
+  "worker": "claude"
+}

@@ -18,7 +18,9 @@ test('Build now resume upload works in both themes with correction and retry sta
     for (const [suffix, data] of [['/plans', {}], ['/plans/approve', { action: 'approve', version: 1 }]] as const) {
       expect((await owner.request.post(`${api}/${id}${suffix}`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data })).ok()).toBe(true);
     }
-    const invite = await owner.request.post(`${api}/${id}/candidates`, { headers: { Origin: app.baseURL }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+    const added = await owner.request.post(`${api}/${id}/candidates`, { headers: { Origin: app.baseURL, 'Idempotency-Key': crypto.randomUUID() }, data: { name: 'Meera Pillai', email: 'meera@example.com' } });
+    // A new candidate's link goes out by email only. These tests need the link itself, so they take a copied link for that candidate.
+    const invite = await owner.request.post(`${api}/${id}/candidates/${(await added.json()).data.candidateId}/invitations`, { headers: { Origin: app.baseURL }, data: {} });
     const path = (await invite.json()).data.url, page = await candidate.newPage();
     await page.goto(path + '/resume');
     await expect(page.getByRole('link', { name: 'Review consent', exact: true })).toBeVisible();

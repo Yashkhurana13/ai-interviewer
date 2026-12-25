@@ -4,8 +4,9 @@ import { candidateSessions, deletionRequests, erasePerson, withdrawCandidate } f
 import { database } from "@/server/core/database";
 import { AccessError } from "@/server/core/errors";
 import type { requirePrincipal } from "@/server/core/principal";
+import { eraseCandidateEmails } from "@/server/email/delivery.service";
 import { closeInterviewRooms, eraseInterviews } from "@/server/interviews/end.service";
-import { enqueue, eraseSessionJobs } from "@/server/jobs/service";
+import { enqueue, eraseJobs } from "@/server/jobs/service";
 import { eraseSessionPlan } from "@/server/plans/interview-plan.service";
 import { eraseSessionRecordings } from "@/server/recordings/recording.service";
 import { anonymiseScorecards, eraseScorecards } from "@/server/scoring/scoring.service";
@@ -52,11 +53,13 @@ export async function eraseCandidate(tx: Prisma.TransactionClient, payload: unkn
   const { organisationId, candidateId, keepAnonymous } = eraseJob.parse(payload);
   const sessionIds = await candidateSessions(organisationId, candidateId, tx, true);
   await eraseInterviews(organisationId, sessionIds, keepAnonymous, tx);
-  await eraseSessionJobs(sessionIds, tx);
+  await eraseJobs("sessionId", sessionIds, tx);
   for (const sessionId of sessionIds) {
     await eraseSessionRecordings(tx, organisationId, sessionId);
     await eraseSessionPlan(organisationId, sessionId, tx);
   }
   await (keepAnonymous ? anonymiseScorecards : eraseScorecards)(sessionIds, tx);
+  // The encrypted link and the delivery status. A send that is still waiting is cancelled.
+  await eraseCandidateEmails(organisationId, candidateId, tx);
   await erasePerson(organisationId, candidateId, keepAnonymous, tx);
 }

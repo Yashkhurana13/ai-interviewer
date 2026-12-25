@@ -116,6 +116,13 @@ there. Payloads are private database data. A deletion request or a role closure
 removes the jobs that name the candidate's interviews; see
 `docs/operations/privacy.md`.
 
+`send_invite` emails a new candidate their booking link through Resend (settings in
+`.env.example`). The job carries identifiers only: the link is kept encrypted in the
+delivery log until it expires or the candidate is deleted. A mail service that is down
+is tried three times, 30 seconds apart; the candidate list then shows "Not sent" with a
+Retry button. Resend receives the delivery's id as its retry key, so a repeated try
+does not send a second email.
+
 The first handler is a no-op heartbeat. Each poll inserts the current minute's
 heartbeat once, using the database clock and a unique period key. Missed heartbeat
 periods are skipped. This part adds no retention or scoring work. Later parts add

@@ -16,6 +16,8 @@ export const candidatePath = z.object({ roleId: z.uuid(), candidateId: z.uuid().
 export type CandidateInput = z.infer<typeof candidateInput>;
 export type CandidateQuery = z.infer<typeof candidateQuery>;
 export type IssuedInvitation = { candidateId: string; url: string; expiresAtUtc: string };
+// Names one request, so sending it again cannot repeat its effect.
+export const retryKey = z.string().regex(/^[A-Za-z0-9_-]{8,200}$/);
 
 // The closing screen's optional answers. The form and the endpoint share the rating rule.
 export const closingRating = z.object({ rating: z.int("Choose a number from 1 to 5 first.").min(1).max(5) });

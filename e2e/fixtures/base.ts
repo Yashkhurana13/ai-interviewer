@@ -2,16 +2,22 @@ import { test as base, expect, mergeTests } from '@playwright/test';
 import { createEnvironment, startApp } from './app.mjs';
 import { signInAsOwner } from '../api/owner';
 
-type WorkerFixtures = { app: { baseURL: string }; ownerState: string; appEnv: Record<string, string> };
+type Environment = Awaited<ReturnType<typeof createEnvironment>>;
+// `mail` is the stand-in mail service the app sends candidate email to (mail.mjs).
+type WorkerFixtures = { app: { baseURL: string }; ownerState: string; appEnv: Record<string, string>; environment: Environment; mail: Environment['mail'] };
 const appTest = base.extend<{}, WorkerFixtures>({
   baseURL: async ({ app }, use) => { await use(app.baseURL); },
   appEnv: [{}, { scope: 'worker', option: true }],
-  app: [async ({ appEnv }, use) => {
+  environment: [async ({}, use) => {
     const environment = await createEnvironment();
+    try { await use(environment); } finally { await environment.dispose(); }
+  }, { scope: 'worker' }],
+  mail: [async ({ environment }, use) => { await use(environment.mail); }, { scope: 'worker' }],
+  app: [async ({ appEnv, environment }, use) => {
     let app;
     try { app = await startApp({ ...environment.env, ...appEnv }); await use(app); }
     catch (error) { console.error(app?.output()); throw error; }
-    finally { await app?.stop(); await environment.dispose(); }
+    finally { await app?.stop(); }
   }, { scope: 'worker' }],
   ownerState: [async ({ browser, app }, use, workerInfo) => {
     const context = await browser.newContext();
