@@ -90,8 +90,11 @@ test('A booked interview from the email to the room, on the booked clock', async
     await expect(page.getByText('10 min', { exact: true })).toBeVisible();
     await accessible(page, 'wait-locked');
     await checkScreen(page, { name: 'Wait for a booked interview', path: link + '/wait' });
-    // Offline, the page says so and stops promising; reconnected, it asks again.
-    await candidate.setOffline(true); await expect(page.getByRole('alert').filter({ hasText: 'You are offline.' })).toBeVisible();
+    // Offline, the page says so and stays, also when it would ask the server again; reconnected, it asks.
+    const offline = page.getByRole('alert').filter({ hasText: 'You are offline.' });
+    await candidate.setOffline(true); await expect(offline).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(3000);
+    await expect(offline).toBeVisible(); await expect(page.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
     await candidate.setOffline(false); await expect(page.getByText('You are offline.', { exact: false })).toHaveCount(0);
     // A computer whose clock is changed does not open anything early, and does not keep Start locked either.
     const wrong = await candidate.newPage(), clock = (hours: number) => wrong.clock.setSystemTime(Date.now() + hours * 3_600_000);

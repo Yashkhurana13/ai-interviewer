@@ -47,7 +47,9 @@ try {
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
   await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/plans/candidate-plan-access.test.ts', 'tests/privacy/retention.test.ts', 'tests/email/delivery.test.ts', 'tests/email/confirmation.test.ts', 'tests/scheduling/booking.test.ts', 'tests/scheduling/timeline.test.ts', 'tests/privacy/deletion.test.ts', 'tests/privacy/role-close.test.ts', 'tests/recordings/segments.test.ts', 'tests/recordings/segment-recovery.test.ts', 'tests/interviews/end-push.test.ts', 'tests/interviews/lifecycle.test.ts', 'tests/scoring/scorecard.test.ts', 'tests/scoring/recommendation.test.ts', 'tests/scoring/access.test.ts'], env);
-  await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], env);
+  // Each browser test has its own app, database and ports. Two at a time on CI keeps the nightly run, which
+  // repeats them all in Edge, well inside the job's hour.
+  await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], process.env.CI ? { WORKERS: '2', ...env } : env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });
 }
