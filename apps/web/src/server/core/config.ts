@@ -33,6 +33,8 @@ if (config.APP_ENV === "production" && new URL(config.AUTH_URL).protocol !== "ht
 if (config.APP_ENV === "production") {
   if (config.RESEND_API_URL !== "https://api.resend.com") throw new Error("RESEND_API_URL cannot be changed in production.");
   for (const name of ["RESEND_API_KEY", "RESEND_FROM", "INTERVIEW_REPLY_TO", "EMAIL_DELIVERY_KEY"] as const) if (!config[name]) throw new Error(`${name} is required in production.`);
+  // The sample value is public, so links encrypted with it could be read by anyone who gets a copy of the table.
+  if (config.EMAIL_DELIVERY_KEY.startsWith("replace-with")) throw new Error("EMAIL_DELIVERY_KEY is still the sample value. Generate one with: openssl rand -base64 32");
 }
 // Local development without email settings: Resend's own test sender, replies to the owner, and a
 // link key derived from the sign-in secret.

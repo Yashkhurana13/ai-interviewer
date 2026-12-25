@@ -121,12 +121,15 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
     assert.equal(recorder.egresses.length, 1);
 
     // Scheduling: a candidate whose booking email is still waiting to be sent asks to be deleted.
-    // The stored link goes with them, and the waiting send then emails nobody.
+    // The stored link goes with them and the waiting send is cancelled; another candidate's still goes out.
     fixture.mail.mode = 'down';
-    const waitingEmail = `waiting-${crypto.randomUUID()}@example.test`;
-    const added = await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { method: 'POST', headers: fixture.owner(), body: JSON.stringify({ name: 'Waiting Volunteer', email: waitingEmail }) });
-    const waiting = (await added.json()).data.candidateId as string;
-    assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
+    const add = async (name: string) => {
+      const address = `${name.toLowerCase()}-${crypto.randomUUID()}@example.test`;
+      const added = await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { method: 'POST', headers: fixture.owner(), body: JSON.stringify({ name: `${name} Volunteer`, email: address }) });
+      assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
+      return { id: (await added.json()).data.candidateId as string, address };
+    };
+    const { id: waiting, address: waitingEmail } = await add('Waiting'), staying = await add('Staying');
     const emails = async (candidateId: string) => (await one('SELECT count(*)::int AS n, count("linkCipher")::int AS links FROM email."EmailDelivery" WHERE "candidateId"=$1', [candidateId]));
     assert.deepEqual(await emails(waiting), { n: 1, links: 1 });
     const othersEmails = await emails(bystander.candidateId);
@@ -135,8 +138,11 @@ test('Done when 3: a confirmed deletion closes the live room, ends access and re
     assert.deepEqual(await emails(waiting), { n: 0, links: 0 });
     fixture.mail.mode = 'accept';
     await fixture.query(`UPDATE jobs."Job" SET "dueAtUtc"=now() WHERE type='send_invite' AND "jobStatus"='pending'`);
+    // One send is left, and it is the other candidate's.
+    assert.equal((await one(`SELECT count(*)::int AS n FROM jobs."Job" WHERE type='send_invite' AND "jobStatus"='pending'`)).n, 1);
     assert.equal((await fixture.job('send_invite', await fixture.claim('send_invite'))).status, 200);
-    assert.equal(fixture.mail.sent.filter((item: { to: string[] }) => item.to[0] === waitingEmail).length, 0);
+    const reached = (address: string) => fixture.mail.sent.filter((item: { to: string[] }) => item.to[0] === address).length;
+    assert.deepEqual([reached(waitingEmail), reached(staying.address)], [0, 1]);
     // Another candidate's email record is untouched.
     assert.deepEqual(await emails(bystander.candidateId), othersEmails); assert.equal(othersEmails.n, 1);
 

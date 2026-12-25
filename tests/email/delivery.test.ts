@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { configuration } from '../../apps/web/src/server/core/config';
 import { planningFixture } from '../plans/planning-fixture';
 import { interviewPlan } from '../plans/fixture';
 
@@ -17,7 +19,7 @@ import { interviewPlan } from '../plans/fixture';
 test('Done when 2: a booking email is retried, reported and resent without a second candidate, email or dead link', async () => {
   const f = await planningFixture(interviewPlan);
   try {
-    const candidates = `${f.baseURL}/api/v1/roles/${f.role}/candidates`;
+    let candidates = `${f.baseURL}/api/v1/roles/${f.role}/candidates`;
     const add = async (name: string) => {
       const response = await fetch(candidates, { method: 'POST', headers: f.owner(), body: JSON.stringify({ name, email: `${name.toLowerCase()}@example.test` }) });
       assert.equal(response.status, 201, await response.clone().text());
@@ -90,6 +92,34 @@ test('Done when 2: a booking email is retried, reported and resent without a sec
     await laterTryIsDue(); await send();
     assert.deepEqual([(await row(arjun.id)).deliveryStatus, emailsTo(arjun.email).length], ['sent', 1]);
 
+    // The role is renamed before that reply is settled: the same words are repeated, or the service would refuse them.
+    f.mail.mode = 'lose-reply';
+    const leela = await add('Leela');
+    await send();
+    await f.database.query(`UPDATE roles."Role" SET title='Platform engineer' WHERE id=$1`, [f.role]);
+    await laterTryIsDue(); await send();
+    assert.deepEqual([(await row(leela.id)).deliveryStatus, emailsTo(leela.email).length], ['sent', 1]);
+    // The service forgets a key after a day. An email it may have taken is then never sent again.
+    f.mail.mode = 'lose-reply';
+    const omar = await add('Omar');
+    await send(); f.mail.mode = 'down'; await laterTryIsDue(); await send(); await laterTryIsDue(); await send();
+    assert.equal((await listed(omar.id)).reason, 'unavailable');
+    f.mail.mode = 'accept'; f.mail.forget();
+    await f.database.query(`UPDATE email."EmailDelivery" SET "firstUnclearAtUtc"=now()-interval '23 hours 1 minute' WHERE "candidateId"=$1`, [omar.id]);
+    assert.equal((await listed(omar.id)).reason, 'unconfirmed'); assert.equal((await retry(omar.id)).status, 409);
+    assert.equal(emailsTo(omar.email).length, 1);
+
+    // Our own settings are refused: the recruiter is told that, not that the address is wrong. Once they are
+    // fixed, Retry sends. The same Retry sent again after its try failed does not show it as sending.
+    f.mail.mode = 'setup';
+    const noor = await add('Noor'); await send();
+    assert.deepEqual(await listed(noor.id).then(email => [email.status, email.reason]), ['failed', 'setup']);
+    const same = f.owner(); await retry(noor.id, same); await send();
+    assert.equal((await (await retry(noor.id, same)).json()).data.emailStatus, 'failed');
+    assert.equal((await listed(noor.id)).status, 'failed');
+    f.mail.mode = 'accept'; await retry(noor.id); await send();
+    assert.deepEqual([(await listed(noor.id)).status, emailsTo(noor.email).length], ['sent', 1]);
+
     // A refused address is not tried again by itself.
     f.mail.mode = 'reject';
     const typo = await add('Divya');
@@ -102,8 +132,9 @@ test('Done when 2: a booking email is retried, reported and resent without a sec
     const replaced = await add('Farhan');
     assert.equal((await fetch(`${candidates}/${replaced.id}/invitations`, { method: 'POST', headers: f.owner(), body: '{}' })).status, 201);
     await send();
-    assert.deepEqual(await listed(replaced.id).then(email => [email.status, email.reason]), ['failed', 'expired']);
-    assert.equal((await row(replaced.id)).linkCipher, null); assert.equal(emailsTo(replaced.email).length, 0);
+    // The list speaks of the link in use, which was copied; the dead one's email is not shown.
+    assert.equal(await listed(replaced.id), null);
+    assert.deepEqual([(await row(replaced.id)).failureReason, (await row(replaced.id)).linkCipher], ['expired', null]); assert.equal(emailsTo(replaced.email).length, 0);
     assert.equal((await retry(replaced.id)).status, 409);
 
     // A link that expired while its email waited is not sent either. Seven days pass.
@@ -123,5 +154,24 @@ test('Done when 2: a booking email is retried, reported and resent without a sec
     const swept = await row(meera.id);
     assert.deepEqual([swept.linkCipher, swept.deliveryStatus, swept.providerReceipt], [null, 'sent', sent.providerReceipt]);
     assert.ok((await row(arjun.id)).linkCipher);
+
+    // The email key is changed while an email waits: it ends as Not sent instead of trying for ever.
+    const kiran = await add('Kiran');
+    await f.restart({ EMAIL_DELIVERY_KEY: crypto.randomUUID() }); candidates = `${f.baseURL}/api/v1/roles/${f.role}/candidates`; await send();
+    assert.deepEqual(await listed(kiran.id).then(email => [email.status, email.reason]), ['failed', 'unreadable']);
+    assert.equal((await retry(kiran.id)).status, 409); assert.equal(emailsTo(kiran.email).length, 0);
   } finally { await f.stop(); }
+});
+
+// Contract: production does not start with the public sample key, which would protect no stored link.
+// New; no test covered production settings. The sample is read from .env.example, so changing it there is noticed.
+test('production refuses the sample key for stored links', () => {
+  const sample = readFileSync('.env.example', 'utf8').match(/^EMAIL_DELIVERY_KEY=(.+)$/m)![1], before = process.env;
+  const settings = { DATABASE_URL: 'postgresql://a:b@db.example.test/a', AUTH_URL: 'https://interviews.example.test', AUTH_SECRET: 's'.repeat(32), APP_ENV: 'production',
+    OWNER_PASSWORD_HASH: '$argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ$aGFzaGhhc2g', ORGANISATION_ID: crypto.randomUUID(), ORGANISATION_NAME: 'Example', OWNER_EMAIL: 'owner@example.test',
+    LIVEKIT_URL: 'wss://rooms.example.test', LIVEKIT_API_KEY: 'key', LIVEKIT_API_SECRET: 'secret', RESEND_API_KEY: 'key', RESEND_FROM: 'Example <hi@example.test>', INTERVIEW_REPLY_TO: 'hi@example.test' };
+  try {
+    process.env = { ...settings, EMAIL_DELIVERY_KEY: 'k'.repeat(32) } as never; assert.equal(configuration().APP_ENV, 'production');
+    process.env = { ...settings, EMAIL_DELIVERY_KEY: sample } as never; assert.throws(() => configuration(), /EMAIL_DELIVERY_KEY is still the sample value/);
+  } finally { process.env = before; }
 });

@@ -27,16 +27,22 @@ export async function listCandidates(role: NonNullable<Awaited<ReturnType<typeof
     orderBy: [{ updatedAtUtc: previous ? "asc" : "desc" }, { id: previous ? "asc" : "desc" }],
       select: { id: true, name: true, email: true, updatedAtUtc: true,
         invitations: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "desc" }, { id: "desc" }], take: 1,
-          select: { expiresAtUtc: true, usedAtUtc: true, revokedAtUtc: true } },
+          select: { id: true, expiresAtUtc: true, usedAtUtc: true, revokedAtUtc: true } },
         sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "desc" }, { id: "desc" }], take: 1,
           select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true } },
         _count: { select: { sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null } } } },
       } });
   const emails = await deliveryStatuses(role.organisationId, rows.map(row => row.id));
+  const emailFor = (candidateId: string, invitationId?: string) => {
+    const email = emails.get(candidateId);
+    if (!email || email.invitationId !== invitationId) return null;
+    return { status: email.status, reason: email.reason, atUtc: email.atUtc };
+  };
   const more = rows.length > 25, items = rows.slice(0, 25).map(({ invitations, sessions, _count, ...candidate }) => ({
     ...candidate, invitation: invitations[0] ?? null, session: sessions[0] ?? null, attempts: _count.sessions,
-    // The latest booking email. Null for a candidate whose link was only ever copied by hand.
-    bookingEmail: emails.get(candidate.id) ?? null,
+    // The email that carried the latest link. Null when that link was copied by hand: an earlier email's
+    // link is dead, so its status would mislead.
+    bookingEmail: emailFor(candidate.id, invitations[0]?.id),
   }));
   if (previous) items.reverse();
   return { items, total: count.length, hasPrevious: previous ? more : Boolean(query.cursorId), hasNext: previous ? Boolean(query.cursorId) : more };

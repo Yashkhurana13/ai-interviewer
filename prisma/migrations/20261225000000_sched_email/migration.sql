@@ -9,15 +9,17 @@ CREATE TABLE email."EmailDelivery" (
  "candidateId" uuid NOT NULL, "invitationId" uuid NOT NULL, "sessionId" uuid,
  "retryKey" text NOT NULL, "deliveryStatus" text NOT NULL DEFAULT 'queued', "failureReason" text,
  attempts integer NOT NULL DEFAULT 0,
- -- AES-256-GCM under EMAIL_DELIVERY_KEY. Null once no further email needs the link.
+ -- AES-256-GCM under EMAIL_DELIVERY_KEY: the link and, after an unclear try, the request to repeat. Null once no further email needs the link.
  "linkCipher" text, "linkExpiresAtUtc" timestamptz(3) NOT NULL,
  "providerReceipt" text, "sentAtUtc" timestamptz(3),
+ -- The first try the mail service gave no clear answer to. A repeat is safe only for a day after it.
+ "firstUnclearAtUtc" timestamptz(3),
  "createdAtUtc" timestamptz(3) NOT NULL DEFAULT now(), "updatedAtUtc" timestamptz(3) NOT NULL DEFAULT now(),
  CONSTRAINT "EmailDelivery_retryKey_key" UNIQUE ("organisationId", "retryKey"),
  CONSTRAINT "EmailDelivery_kind_allowed" CHECK (kind IN ('invite','booking_confirmation','reminder')),
  CONSTRAINT "EmailDelivery_retryKey_length" CHECK (char_length("retryKey") BETWEEN 8 AND 200),
  CONSTRAINT "EmailDelivery_deliveryStatus_allowed" CHECK ("deliveryStatus" IN ('queued','sent','failed')),
- CONSTRAINT "EmailDelivery_failureReason_allowed" CHECK ("failureReason" IN ('rejected','unavailable','expired')),
+ CONSTRAINT "EmailDelivery_failureReason_allowed" CHECK ("failureReason" IN ('rejected','setup','unavailable','expired','unreadable','unconfirmed')),
  CONSTRAINT "EmailDelivery_failed_has_reason" CHECK (("deliveryStatus"='failed') = ("failureReason" IS NOT NULL)),
  CONSTRAINT "EmailDelivery_sent_has_time" CHECK (("deliveryStatus"='sent') = ("sentAtUtc" IS NOT NULL)),
  CONSTRAINT "EmailDelivery_attempts_positive" CHECK (attempts >= 0)

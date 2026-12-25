@@ -96,8 +96,8 @@ test('Add a candidate by email: status, Retry and the emailed link work in both 
     try {
       const opened = await candidate.newPage();
       await opened.goto(original);
-      await expect(opened.getByRole('heading', { level: 1 })).toBeVisible();
-      await expect(opened.getByText('This invite link is unavailable', { exact: false })).toHaveCount(0);
+      await expect(opened.getByRole('heading', { level: 1, name: 'Hi Meera, welcome to your first-round interview', exact: true })).toBeVisible();
+      await expect(opened.getByRole('button', { name: 'Agree and continue', exact: true })).toBeVisible();
     } finally { await candidate.close(); }
     // A copied link for an existing candidate still works as before, and replaces the emailed one.
     await page.reload();
@@ -112,6 +112,9 @@ test('Add a candidate by email: status, Retry and the emailed link work in both 
     await issued.getByRole('button', { name: 'Done', exact: true }).press('Enter');
     await page.reload();
     await expect(page.getByRole('row').filter({ hasText: 'meera@example.com' })).toHaveCount(1);
+    // The emailed link is dead now, so the row no longer says Sent.
+    await expect(row).toContainText('Link created'); await expect(row).toContainText('No email was sent with it.');
+    await expect(row.getByText('Sent', { exact: true })).toHaveCount(0);
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
       const results = await new AxeBuilder({ page }).analyze();
@@ -160,7 +163,7 @@ test('Add a candidate by email: status, Retry and the emailed link work in both 
     await expect(issued).not.toBeVisible();
     await expect(row).toHaveCount(0);
     await page.getByRole('link', { name: 'All', exact: true }).press('Enter');
-    await expect(row).toContainText('Sent');
+    await expect(row).toContainText('Link created');
     await page.goto(`${app.baseURL}/roles/00000000-0000-4000-8000-000000000000/candidates`);
     await expect(page.getByRole('link', { name: 'Back to Roles', exact: true })).toBeVisible();
   } finally { await context.close(); }

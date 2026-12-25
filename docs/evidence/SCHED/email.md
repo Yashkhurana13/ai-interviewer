@@ -39,4 +39,5 @@ Not done. It needs `RESEND_API_KEY`, a verified `RESEND_FROM` sender, `INTERVIEW
 2. Run the job runner. The row shows Sent with a time.
 3. In the inbox: sender and reply address are right, the button and the text link open the
    candidate's page, the expiry time is right in India time and UTC.
-4. Record here: date, the Resend receipt id shown in Resend's log, and a screenshot of the email.
+4. Record here only the date and whether each check passed. The email holds a working link and a private
+   address, so keep its text, any screenshot of it and the receipt out of this repository.

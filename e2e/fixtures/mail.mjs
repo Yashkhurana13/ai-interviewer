@@ -2,11 +2,12 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 
 // Stands in for the mail service (Resend's POST /emails). It answers as Resend does: one receipt per
-// retry key however often that key is sent, 422 for an email it refuses ('reject'), 503 when it is
-// down ('down'). 'lose-reply' takes the next email and then drops the connection, once.
+// retry key however often that same request is sent, 409 when the request changed, 422 for an address it
+// refuses ('reject'), 403 for a sender that is not verified ('setup'), 503 when it is down ('down').
+// `forget` drops the receipts, as Resend does after a day. 'lose-reply' takes the next email and then drops the connection, once.
 // `sent` holds each email once; `requests` counts every call, repeats included.
 export async function mailServer() {
-  const mail = { mode: 'accept', sent: [], requests: 0, url: '',
+  const mail = { mode: 'accept', sent: [], requests: 0, url: '', forget: () => receipts.clear(),
     // The candidate's link, as it stands in the newest email to that address.
     link(to) {
       const email = mail.sent.findLast(item => item.to[0] === to);
@@ -21,12 +22,14 @@ export async function mailServer() {
     mail.requests++;
     const key = request.headers['idempotency-key'];
     if (request.method !== 'POST' || request.url !== '/emails' || !request.headers.authorization?.startsWith('Bearer ') || !key) { response.statusCode = 400; return void response.end(); }
-    if (mail.mode === 'reject' || mail.mode === 'down') { response.statusCode = mail.mode === 'reject' ? 422 : 503; return void response.end('{}'); }
-    if (!receipts.has(key)) { receipts.set(key, crypto.randomUUID()); mail.sent.push({ ...JSON.parse(body), key }); }
+    const refusal = { reject: [422, 'Invalid `to` field.'], setup: [403, 'The domain is not verified.'], down: [503, 'Unavailable'] }[mail.mode]
+      ?? (receipts.has(key) && receipts.get(key).body !== body ? [409, 'The idempotency key was used with another request.'] : null);
+    if (refusal) { response.statusCode = refusal[0]; return void response.end(JSON.stringify({ message: refusal[1] })); }
+    if (!receipts.has(key)) { receipts.set(key, { id: crypto.randomUUID(), body }); mail.sent.push({ ...JSON.parse(body), key }); }
     // The service took the email, but its reply never arrives.
     if (mail.mode === 'lose-reply') { mail.mode = 'accept'; return void request.socket.destroy(); }
     response.setHeader('Content-Type', 'application/json');
-    response.end(JSON.stringify({ id: receipts.get(key) }));
+    response.end(JSON.stringify({ id: receipts.get(key).id }));
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   mail.url = `http://127.0.0.1:${server.address().port}`;

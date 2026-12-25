@@ -82,6 +82,11 @@ test('Expiring invitations bind one browser, revoke unused links and preserve ea
     const keyless = await fetch(app.baseURL + `/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { Cookie: ownerCookie, Origin: app.baseURL, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: '', email: 'nobody' }) });
     assert.equal(keyless.status, 400);
     assert.deepEqual((await keyless.json()).error.details.fieldErrors.map((item: { field: string }) => item.field).sort(), ['Idempotency-Key', 'email', 'name']);
+    // A valid candidate without a retry key is refused too, and is not added.
+    const valid = await fetch(`${app.baseURL}/api/v1/roles/${role}/candidates`, { method: 'POST', headers: { Cookie: ownerCookie, Origin: app.baseURL, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Keyless volunteer', email: 'keyless@example.com' }) });
+    assert.equal(valid.status, 400);
+    assert.deepEqual((await valid.json()).error.details.fieldErrors.map((item: { field: string }) => item.field), ['Idempotency-Key']);
+    assert.equal((await fixture.database.query(`SELECT 1 FROM candidates."Candidate" WHERE email='keyless@example.com'`)).rows.length, 0);
     await denied(await admit(first, other.candidateId));
     await denied(await admit(first, first.candidateId, '', inviteId + '.' + 'f'.repeat(64)));
     const replacement = await issue(`/${first.candidateId}/invitations`, {});

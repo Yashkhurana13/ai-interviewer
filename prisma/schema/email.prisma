@@ -17,6 +17,7 @@ model EmailDelivery {
   linkCipher String?
   linkExpiresAtUtc DateTime @db.Timestamptz(3)
   providerReceipt String?
+  firstUnclearAtUtc DateTime? @db.Timestamptz(3)
   sentAtUtc DateTime? @db.Timestamptz(3)
   @@unique([organisationId, retryKey], map: "EmailDelivery_retryKey_key")
   @@index([organisationId], map: "idx_EmailDelivery_organisationId_fk")
