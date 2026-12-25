@@ -75,6 +75,7 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     const open = row.getByRole('link', { name: 'Completed: scorecard for Meera Pillai', exact: true });
     const cells = async () => (await row.getByRole('cell').allInnerTexts()).slice(-5, -1).map(text => text.trim());
     await expect.poll(cells).toEqual(['5.0', '4.0', '4.0', 'Strong yes']);
+    await checkScreen(page, { name: 'Role candidate list with scores', path: list });
     await open.focus(); await page.keyboard.press('Enter');
     await expect(page).toHaveURL(card);
     await expect(heading('Meera Pillai')).toBeVisible();
