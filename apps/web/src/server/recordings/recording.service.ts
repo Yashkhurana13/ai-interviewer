@@ -142,3 +142,18 @@ export async function expireRecordings(cutoff: Date, tx: Tx) {
   }
   await tx.livekitEvent.deleteMany({ where: { createdAtUtc: { lte: cutoff } } });
 }
+
+// Privacy: every file and row of one interview's recording. A file that is still being written
+// would arrive after this, so the caller is told to wait and try again.
+export async function eraseSessionRecordings(tx: Tx, organisationId: string, sessionId: string) {
+  const interview = await interviewForSession(organisationId, sessionId, tx);
+  const listed = interview ? await listRoomRecordings(interview.roomName) : [];
+  if (listed.some(item => item.state === "recording"))
+    throw new AccessError("ACCESS_DENIED", "A recording file is still being written. Try this job again later.", 409);
+  const rows = await tx.recordingSegment.findMany({ where: { organisationId, sessionId }, select: { objectKey: true } });
+  // LiveKit's list covers a file whose report never arrived. Only keys in this interview's folder are trusted.
+  const keys = [joinedKey(sessionId), ...rows.map(row => row.objectKey), ...listed.map(item => item.objectKey).filter(key => key.startsWith(folder(sessionId)))];
+  for (const key of new Set(keys)) await deletePrivateObject(key);
+  await tx.recordingSegment.deleteMany({ where: { organisationId, sessionId } });
+  await tx.recording.deleteMany({ where: { organisationId, sessionId } });
+}

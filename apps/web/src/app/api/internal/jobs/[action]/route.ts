@@ -3,6 +3,7 @@ import { emptyInput, receiptInput } from '@/server/jobs/contracts';
 import { closeWithdrawnRoom } from '@/server/interviews/interview.service';
 import { endWatchdog, noShow } from '@/server/interviews/end.service';
 import { buildInterviewPlan } from '@/server/plans/interview-plan.service';
+import { eraseCandidate } from '@/server/privacy/deletion.service';
 import { retentionSweep } from '@/server/privacy/retention.service';
 import { stitchInput } from '@/server/recordings/recording.contract';
 import { saveStitchResult, stitchPlan } from '@/server/recordings/recording.service';
@@ -14,7 +15,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
   try {
     requireWorker(request);
     const { action } = await context.params;
-    if (!['claim', 'fail', 'heartbeat', 'build_plan', 'retention_sweep', 'close_room', 'stitch_recording', 'end_watchdog', 'no_show', 'score_interview'].includes(action)) return Response.json({ error: { message: 'Unknown job endpoint.' } }, { status: 404 });
+    if (!['claim', 'fail', 'heartbeat', 'build_plan', 'retention_sweep', 'close_room', 'stitch_recording', 'end_watchdog', 'no_show', 'score_interview', 'erase_candidate'].includes(action)) return Response.json({ error: { message: 'Unknown job endpoint.' } }, { status: 404 });
     let body: unknown;
     try { body = await request.json(); } catch { return invalidInput(); }
     const parsed = (action === 'claim' ? emptyInput : action === 'stitch_recording' ? stitchInput : receiptInput).safeParse(body);
@@ -25,7 +26,7 @@ export async function POST(request: Request, context: { params: Promise<{ action
       const data = result ? await perform(receipt, action, (tx, payload) => saveStitchResult(tx, payload, result)) : await stitchPlan(receipt);
       return Response.json({ success: true, data: data ?? null, error: null }, { headers: { 'Cache-Control': 'no-store' } });
     }
-    const handlers = { build_plan: buildInterviewPlan, retention_sweep: retentionSweep, close_room: closeWithdrawnRoom, end_watchdog: endWatchdog, no_show: noShow, score_interview: scoreInterview };
+    const handlers = { build_plan: buildInterviewPlan, retention_sweep: retentionSweep, close_room: closeWithdrawnRoom, end_watchdog: endWatchdog, no_show: noShow, score_interview: scoreInterview, erase_candidate: eraseCandidate };
     const data = action === 'claim' ? await claim() : await (Object.hasOwn(handlers, action)
       ? perform(receiptInput.parse(parsed.data), action, handlers[action as keyof typeof handlers])
       : (action === 'heartbeat' ? heartbeat : fail)(receiptInput.parse(parsed.data)));

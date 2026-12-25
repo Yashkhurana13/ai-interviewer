@@ -112,8 +112,9 @@ The web service owns the queue. Server modules call `enqueue` from
 `apps/web/src/server/jobs/service.ts` with a type, a stable idempotency key and an
 object payload. A repeated key returns the first job unchanged, including after
 completion. Use opaque identifiers in keys; never put personal text or secrets
-there. Payloads are private database data and must be erased by their owning
-privacy workflow when that work is added.
+there. Payloads are private database data. A deletion request or a role closure
+removes the jobs that name the candidate's interviews; see
+`docs/operations/privacy.md`.
 
 The first handler is a no-op heartbeat. Each poll inserts the current minute's
 heartbeat once, using the database clock and a unique period key. Missed heartbeat

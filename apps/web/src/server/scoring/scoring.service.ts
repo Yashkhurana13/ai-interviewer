@@ -110,6 +110,15 @@ export async function eraseScorecards(sessionIds: string[], tx: Prisma.Transacti
   await tx.scorecard.deleteMany({ where: { sessionId: { in: sessionIds } } });
 }
 
+// Role closure: the numbers stay. The summary, reasons and quotes are the candidate's own words or
+// about them, so they go.
+export async function anonymiseScorecards(sessionIds: string[], tx: Prisma.TransactionClient) {
+  for (const card of await tx.scorecard.findMany({ where: { sessionId: { in: sessionIds } }, select: { id: true, competencyScores: true } })) {
+    const competencyScores = ((card.competencyScores ?? []) as Record<string, unknown>[]).map(item => ({ ...item, reason: "", evidence: [] })) as Prisma.InputJsonValue;
+    await tx.scorecard.update({ where: { id: card.id }, data: { summary: null, competencyScores } });
+  }
+}
+
 // How long both scorer calls may take together. Below the job's 55-second limit.
 function scorerTimeoutSeconds() {
   return z.coerce.number().int().min(1).max(50).parse(process.env.SCORER_TIMEOUT_SECONDS ?? 45);
