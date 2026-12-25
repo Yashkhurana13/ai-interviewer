@@ -7,13 +7,26 @@
   "fix_kind_explicit": true,
   "human_touches": 0,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-25T23:06:44.206312+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-25T23:08:22.593578+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
+  "stuck": {
+    "close": null,
+    "head": "c154c15c47d745ca05421038af9750adbfa23d34",
+    "keys": {},
+    "round": null
+  },
   "touch_tracking": true,
-  "why": "Show the scores in the candidate list"
+  "why": "Show the scores in the candidate list",
+  "worker": "claude"
 }
