@@ -313,7 +313,7 @@
     "status": "blocked"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "hotspot",
   "steps": [
     {
       "at": "2026-12-25T10:14:01.227578+00:00",
@@ -337,8 +337,19 @@
       "at": "2026-12-25T15:47:32.628786+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2026-12-25T16:27:57.394229+00:00",
+      "round": 3,
+      "step": "hold"
     }
   ],
+  "stop": {
+    "at": "2026-12-25T16:27:57.394229+00:00",
+    "question": "Schedule interviews by email: Reserve a capacity-limited slot is stuck. It should deliver: Apply S3/S4; candidate books and reloads a local-time slot, continues to consent showing the booked time, and receives confirmation. Save the immutable session timeline and due jobs with the booking; pin fields/services for preparation and admission. About 400 lines.\nTwo rounds in a row left the open P0 a booking retry can take over the session after consent in apps/web/src/server/candidates/booked-session.service.ts.\nThe worker tried: Fix the review findings on booking a time.\nChoose one: switch this item to Codex; keep Claude for one more round; or narrow or split it.",
+    "tool": "claude",
+    "wait_id": "8325cc88-6800-412d-94b5-ae001b40fc4c"
+  },
   "stuck": {
     "close": "e9790225-604e-4b2d-a72c-bc1c7cc227ee",
     "head": "b17ad5917ba0a9c0c882df452cf81b2cea445bbf",
