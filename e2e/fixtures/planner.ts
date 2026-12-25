@@ -7,6 +7,9 @@ import { interviewPlan, rubric } from '../../tests/plans/fixture';
 // 'unavailable' makes the scoring service refuse the call.
 export const scorer: { answer: unknown } = { answer: null };
 
+// 'unusable' makes the planning model answer with something that is not a plan.
+export const planner: { answer: 'plan' | 'unusable' } = { answer: 'plan' };
+
 // Replace only the external planner. The app still validates and persists its response.
 export const test = base.extend({
   appEnv: [async ({}, use) => {
@@ -14,7 +17,7 @@ export const test = base.extend({
       let body = ''; for await (const chunk of request) body += chunk;
       // The role rubric draft, or one of the two calls that build a candidate plan.
       const properties = JSON.parse(body).generationConfig.responseJsonSchema?.properties ?? {};
-      const result = properties.containsInstructions ? { containsInstructions: false } : properties.topics ? interviewPlan
+      const result = properties.containsInstructions ? { containsInstructions: false } : properties.topics ? (planner.answer === 'plan' ? interviewPlan : {})
         : properties.summary ? scorer.answer : rubric;
       if (properties.summary && scorer.answer === 'unavailable') { response.statusCode = 503; response.end(); return; }
       response.setHeader('Content-Type', 'application/json');

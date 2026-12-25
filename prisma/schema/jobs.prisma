@@ -6,7 +6,8 @@ model Job {
   payload Json @default("{}") @db.JsonB
   jobStatus String @default("pending")
   attempts Int @default(0)
-  dueAtUtc DateTime @default(now()) @db.Timestamptz(3)
+  // The database sets this, not the app: the queue compares it with the database clock, and the two can differ.
+  dueAtUtc DateTime @default(dbgenerated("CURRENT_TIMESTAMP")) @db.Timestamptz(3)
   claimToken String? @db.Uuid
   claimExpiresAtUtc DateTime? @db.Timestamptz(3)
   lastError String?

@@ -52,5 +52,5 @@ export async function listCandidates(role: NonNullable<Awaited<ReturnType<typeof
 export async function candidateAttempts(role: NonNullable<Awaited<ReturnType<typeof readRole>>>, candidateId: string) {
   return database().candidate.findFirst({ where: { id: candidateId, organisationId: role.organisationId, roleId: role.id, deletedAtUtc: null },
     select: { id: true, name: true, sessions: { where: { organisationId: role.organisationId, deletedAtUtc: null }, orderBy: [{ createdAtUtc: "asc" }, { id: "asc" }],
-      select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true, rubricVersionId: true } } } });
+      select: { id: true, status: true, startedAtUtc: true, endedAtUtc: true, rubricVersionId: true, scheduledStartUtc: true, scheduledEndUtc: true, resumeUploadedAtUtc: true } } } });
 }

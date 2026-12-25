@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\te2e/specs/candidate-plan.spec.ts\tGate: Browser proof of the unchanged plan and keyboard path\tSCHED/T3",
+      "kind": "bug",
+      "path": "e2e/specs/candidate-plan.spec.ts",
+      "line": 61,
+      "text": "Gate: Browser proof of the unchanged plan and keyboard path",
+      "from": "blocking",
+      "item": "SCHED/T3",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\ttests/plans/candidate-plan-access.test.ts\tGate: Booked-plan consent and retry coverage\tSCHED/T3",
+      "kind": "bug",
+      "path": "tests/plans/candidate-plan-access.test.ts",
+      "line": 28,
+      "text": "Gate: Booked-plan consent and retry coverage",
+      "from": "blocking",
+      "item": "SCHED/T3",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
