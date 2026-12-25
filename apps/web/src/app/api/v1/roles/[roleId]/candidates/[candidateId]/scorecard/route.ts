@@ -14,7 +14,7 @@ export async function GET(request: Request, context: { params: Promise<{ roleId:
     const path = candidatePath.safeParse(await context.params), number = attempt.safeParse(new URL(request.url).searchParams.get("attempt") ?? undefined);
     // A malformed attempt number is the caller's mistake; an address that leads nowhere is not told apart from no access.
     if (!number.success) return Response.json({ success: false, data: null, error: { code: "INVALID_INPUT", message: "Check the attempt number.",
-      details: { attempt: ["Enter a whole number from 1."] }, errorId: crypto.randomUUID() } }, { status: 400, headers: { "Cache-Control": "no-store" } });
+      details: { fieldErrors: [{ field: "attempt", reason: "Enter a whole number from 1." }] }, errorId: crypto.randomUUID() } }, { status: 400, headers: { "Cache-Control": "no-store" } });
     const role = path.success && path.data.candidateId ? await readRole(principal, path.data.roleId) : null;
     const data = role && await readScorecard(role, path.data!.candidateId!, number.data);
     if (!data) throw new AccessError("ACCESS_DENIED", "This scorecard is unavailable.", 404);

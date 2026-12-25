@@ -2,14 +2,16 @@ import { test as base, expect, mergeTests } from '@playwright/test';
 import { createEnvironment, startApp } from './app.mjs';
 import { signInAsOwner } from '../api/owner';
 
-type WorkerFixtures = { app: { baseURL: string }; ownerState: string; appEnv: Record<string, string> };
+// `query` reads or sets up rows in this worker's own database, for states the app reaches only over time.
+type WorkerFixtures = { app: { baseURL: string; query: (sql: string, values?: unknown[]) => Promise<unknown[]> }; ownerState: string; appEnv: Record<string, string> };
 const appTest = base.extend<{}, WorkerFixtures>({
   baseURL: async ({ app }, use) => { await use(app.baseURL); },
   appEnv: [{}, { scope: 'worker', option: true }],
   app: [async ({ appEnv }, use) => {
     const environment = await createEnvironment();
     let app;
-    try { app = await startApp({ ...environment.env, ...appEnv }); await use(app); }
+    try { app = await startApp({ ...environment.env, ...appEnv });
+      await use({ baseURL: app.baseURL, query: async (sql, values = []) => (await environment.database.query(sql, values)).rows }); }
     catch (error) { console.error(app?.output()); throw error; }
     finally { await app?.stop(); await environment.dispose(); }
   }, { scope: 'worker' }],

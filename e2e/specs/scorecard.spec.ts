@@ -168,7 +168,20 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByText('/ 5')).toHaveCount(0); await expect(page.getByText('Recommendation')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Back to candidates', exact: true })).toHaveAttribute('href', new URL(list).pathname);
 
-    // Attempt 4: the call ended before the candidate said anything. No transcript, nothing scored.
+    // The scoring service never answered and the job used its last try (tests/scoring/access.test.ts
+    // drives that through the queue; here the job is put in that end state). The page says scoring
+    // could not run, not that an answer failed its checks, and shows no score.
+    end = await attempt();
+    await end({});
+    expect(await app.query(`UPDATE jobs."Job" SET "jobStatus"='failed', attempts=5, "lastError"='attempt_limit' WHERE "idempotencyKey"=$1 RETURNING id`, [`score_interview:${who!.sessionId}`])).toHaveLength(1);
+    await page.goto(card);
+    await expect(heading('Scoring could not run')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'The scoring service did not answer after several tries' })).toBeVisible();
+    await expect(page.getByText('did not pass the checks')).toHaveCount(0);
+    await expect(heading('Scoring is not finished')).toHaveCount(0);
+    await expect(page.getByText('/ 5')).toHaveCount(0); await expect(page.getByText('Recommendation')).toHaveCount(0);
+
+    // Attempt 5: the call ended before the candidate said anything. No transcript, nothing scored.
     end = await attempt();
     await end({ endStatus: 'Dropped', endedReason: 'candidate_dropped', transcript: transcript.slice(0, 1) });
     await buildPlans();
@@ -176,7 +189,7 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(heading('No transcript')).toBeVisible();
     await expect(page.getByText('Interview status: Dropped', { exact: true })).toBeVisible();
     await expect(page.getByText('/ 5')).toHaveCount(0);
-    await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toContainText('Attempt 4 of 4');
+    await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toContainText('Attempt 5 of 5');
 
     // A scorecard that does not exist, and a signed-out visit.
     await page.goto(`${list}/${crypto.randomUUID()}/scorecard`);

@@ -90,7 +90,7 @@ test('a scorecard is read only by a member with access to its role', async () =>
     for (const query of ['?attempt=0', '?attempt=x', '?attempt=1.5']) {
       const invalid = await read(owner, address(fixture.role, first.candidateId, query));
       assert.equal(invalid.status, 400, query);
-      assert.deepEqual((await invalid.json()).error.details, { attempt: ['Enter a whole number from 1.'] });
+      assert.deepEqual((await invalid.json()).error.details, { fieldErrors: [{ field: 'attempt', reason: 'Enter a whole number from 1.' }] });
     }
     assert.equal((await read(first.cookie, address(fixture.role, first.candidateId, '?attempt=x'))).status, 401);
 
