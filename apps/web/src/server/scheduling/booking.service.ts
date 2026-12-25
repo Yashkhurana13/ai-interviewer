@@ -82,5 +82,6 @@ export async function composeConfirmationEmail(facts: EmailFacts, tx: Prisma.Tra
 // The reminder. Once the interview has started it would only be confusing, so it is not sent.
 export async function composeReminderEmail(facts: EmailFacts, tx: Prisma.TransactionClient) {
   const booked = facts.sessionId ? await currentBooking(facts.organisationId, facts.sessionId, tx) : null;
-  return booked && booked.start > new Date() ? reminderEmail(booked.candidate, booked, facts.link) : null;
+  const role = booked && booked.start > new Date() && await readInvitedRole(facts.organisationId, booked.candidate.roleId);
+  return booked && role ? reminderEmail(booked.candidate, role, booked, facts.link) : null;
 }

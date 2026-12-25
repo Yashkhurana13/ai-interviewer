@@ -21,11 +21,14 @@ from test_lifecycle import CANDIDATE, OPENING, Call
 def test_a_prepared_room_waits_in_silence_and_the_call_starts_with_the_candidate(tmp_path, monkeypatch):
     async def run():
         async with Call(tmp_path, monkeypatch, seconds=7, present=False) as call:
+            call.microphone.send_speech(1000)
             await asyncio.sleep(3)
             assert ''.join(call.spoken) == '' and call.requests == []
+            assert not call.voice.input.audio_enabled and call.listener.boundaries == []  # nothing listens to an empty room
             joined = clock.utcnow()
             call.room.emit('participant_connected', CANDIDATE)
             await call.heard(OPENING)
+            assert call.voice.input.audio_enabled
             await asyncio.wait_for(call.ended.wait(), 7)
         payload, = call.requests
         assert datetime.fromisoformat(payload['startedAt']) >= joined       # not when the room was prepared
@@ -64,6 +67,8 @@ def test_nobody_came(tmp_path, monkeypatch):
 
 def test_a_dispatch_that_ends_before_it_starts_is_refused():
     data = dispatch()
-    data['startAt'] = data['endAt']
-    with pytest.raises(ValueError):
-        validate('dispatch', data)
+    end = datetime.fromisoformat(data['endAt'])
+    for start in (end, end + timedelta(minutes=1)):
+        data['startAt'] = start.isoformat()
+        with pytest.raises(ValueError):
+            validate('dispatch', data)

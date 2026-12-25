@@ -43,10 +43,10 @@ function bookedTime(start: Date, end: Date, zone: string) {
 }
 
 // Says how long is really left: a runner that was down can send this late.
-export function reminderEmail(to: { name: string; email: string }, booked: { start: Date; end: Date; timeZone: string }, link: string): Email {
+export function reminderEmail(to: { name: string; email: string }, role: { title: string }, booked: { start: Date; end: Date; timeZone: string }, link: string): Email {
   const { ORGANISATION_NAME: organisation } = configuration(), { start, end, timeZone } = booked, left = Math.max(1, Math.round((start.getTime() - Date.now()) / 60_000));
   const soon = `in ${left} ${left === 1 ? "minute" : "minutes"}`;
-  const body = layout(`Your interview starts ${soon}`, to.name.trim().split(/\s+/)[0], ["A quick reminder of your interview time:",
+  const body = layout(`Your interview starts ${soon}`, to.name.trim().split(/\s+/)[0], [`A quick reminder of your interview for ${role.title}:`,
     "Use Chrome or Edge on a computer, in a quiet room. Headphones help. The page opens with a short device check.",
   ], "Open your interview page", link, [`The Start button unlocks at ${timeText(start, timeZone)}, and the interview ends at ${timeText(end, timeZone)}.`], bookedTime(start, end, timeZone));
   return { to: to.email, subject: `Starts ${soon}: your ${organisation} interview`, ...body };

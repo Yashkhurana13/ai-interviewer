@@ -7,7 +7,7 @@ import { requireCandidateAccess } from "@/server/candidates/candidate-access.ser
 import { hasCurrentConsent, refuseConsent, requireCapturePermission } from "@/server/candidates/consent.service";
 import { lockInterviewSession, markInterviewLeft, markInterviewStarted } from "@/server/candidates/interview-session.service";
 import { readApprovedRubric, readInterviewPlan } from "@/server/plans/interview-plan.service";
-import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, openInterviewRoom } from "@/server/providers/livekit.provider";
+import { closeInterviewRoom, interviewRoomPass, interviewRoomReady, interviewerWaiting, openInterviewRoom } from "@/server/providers/livekit.provider";
 import { queueRecordingStitch } from "@/server/recordings/recording.service";
 import { readPlanningRole } from "@/server/roles/service";
 import { interviewDispatch, sha256 } from "./dispatch";
@@ -43,7 +43,7 @@ export async function openCall(ids: Ids, current: Current, role: NonNullable<Awa
 }
 
 // Starts the session once, then hands this browser a pass for its room. A booked interview's room is
-// usually open already; otherwise it is opened here. Repeating it rejoins, and a room that LiveKit
+// usually open already; if not, or if no interviewer came to it, it is opened here. Repeating it rejoins, and a room that LiveKit
 // lost is opened again with a new call for the interviewer.
 export async function joinInterview(token: string, browserSecret: string | undefined) {
   const { invite, role, session } = await requireCapturePermission(token, browserSecret);
@@ -63,7 +63,8 @@ export async function joinInterview(token: string, browserSecret: string | undef
 
     const existing = await tx.interview.findUnique({ where: { organisationId_sessionId: ids } });
     if (existing && existing.endAtUtc <= now) throw ended();
-    const endAt = existing?.endAtUtc ?? bookedEnd ?? new Date(now.getTime() + durationSeconds * 1000), open = existing && await interviewRoomReady(existing.roomName);
+    const endAt = existing?.endAtUtc ?? bookedEnd ?? new Date(now.getTime() + durationSeconds * 1000), open = existing && await interviewRoomReady(existing.roomName)
+      && (current.status !== "Not started" || await interviewerWaiting(existing.roomName));
     const plan = open ? null : await readInterviewPlan(organisationId, sessionId, durationSeconds, rubric, tx);
     if (!open && !current.resumeText) throw refused("Upload your resume before you join the interview.", 409);
     if (!open && !plan) throw refused("Your interview is still being prepared. This page tries again by itself.", 503);
