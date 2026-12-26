@@ -105,8 +105,10 @@ export async function holdClaim(receipt: Receipt, type: string, seconds: number)
 }
 
 // True when the job with this key has used every attempt and will not run again.
-export async function jobGaveUp(idempotencyKey: string) {
-  return Boolean(await database().job.findFirst({ where: { idempotencyKey, jobStatus: "failed" }, select: { id: true } }));
+export async function jobGaveUp(idempotencyKey: string) { return (await jobsGaveUp([idempotencyKey])).has(idempotencyKey); }
+export async function jobsGaveUp(idempotencyKeys: string[]) {
+  const jobs = await database().job.findMany({ where: { idempotencyKey: { in: idempotencyKeys }, jobStatus: "failed" }, select: { idempotencyKey: true } });
+  return new Set(jobs.map(job => job.idempotencyKey));
 }
 
 // Privacy: removes every job that names one of these interviews or emails. One that a runner is working on now

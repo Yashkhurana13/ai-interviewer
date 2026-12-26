@@ -10,17 +10,19 @@ import { listCandidates } from "@/server/candidates/candidates.service";
 import { Button } from "@/components/ui/button";
 import { LocalTime } from "@/components/recruiter-shell";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
+import { listScores } from "@/server/scoring/scorecard-query.service";
 import { AddCandidate, NewLink, RetryEmail, WatchQueued } from "./invite";
 
 export const metadata = { title: "Candidates · Screenly" };
 export default async function CandidatesPage({ params, searchParams }: { params: Promise<{ roleId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const path = candidatePath.safeParse(await params), { invite, ...filters } = await searchParams;
   const query = candidateQuery.safeParse(filters);
-  let role, plan, result;
+  let role, plan, result, scores: Awaited<ReturnType<typeof listScores>> = new Map();
   try {
     const principal = await requirePrincipal();
     if (path.success) role = await readRole(principal, path.data.roleId);
-    if (role && query.success) { [plan, result] = await Promise.all([latestPlan(role), listCandidates(role, query.data)]); }
+    if (role && query.success) { [plan, result] = await Promise.all([latestPlan(role), listCandidates(role, query.data)]);
+      scores = await listScores(role.organisationId, result.items.flatMap(item => item.session ? [item.session.id] : [])); }
   } catch (error) {
     if (error instanceof AccessError && error.status === 401) redirect("/sign-in");
     return <><h1>Candidates unavailable</h1><p role="alert" className="mb-4 text-muted-foreground">{error instanceof AccessError ? error.message : "We could not load the candidates. Return to Roles and try again."}</p><Link className="underline" href="/roles">Back to Roles</Link></>;
@@ -45,6 +47,7 @@ export default async function CandidatesPage({ params, searchParams }: { params:
     <div className="mb-3 flex flex-wrap items-baseline gap-x-3"><h2 className="mb-0 text-base font-medium">Candidates</h2></div>
     <nav aria-label="Candidate status" className="mb-4 flex flex-wrap gap-1">{[["all", "All"], ["ended", "Interview ended"], ["progress", "In progress"], ["attention", "Needs attention"]].map(([view, label]) => <Button asChild size="sm" variant="ghost" className={query.data.view === view ? "bg-muted" : "text-muted-foreground"} key={view}><Link href={`${base}?view=${view}`} aria-current={query.data.view === view ? "page" : undefined}>{label}</Link></Button>)}</nav>
     {result.items.length === 0 ? <section className="rounded-lg border border-border bg-card px-6 py-14 text-center"><h2 className="mb-2 text-base font-medium">{query.data.view === "all" ? "No candidates yet" : "No matching candidates"}</h2><p className="text-muted-foreground">{query.data.view === "all" ? disabled ? "Approve the plan, then add your first candidate." : "Add a candidate above. We email them a link to book a time, and they appear here with the email's status." : "Choose All to see every candidate."}</p>{query.data.view !== "all" && <Link className="mt-3 inline-block underline" href={base}>Clear filters</Link>}</section> : <div className="min-w-0 rounded-lg border border-border bg-card"><Table className="min-w-[1320px]"><TableHeader><TableRow>{["Candidate", "Booking email", "Interview time", "Interview plan", "Interview", "Date", "Duration", "Technical", "Projects", "Communication", "AI recommendation", "Actions"].map(name => <TableHead key={name} className={["Duration", "Technical", "Projects", "Communication"].includes(name) ? "text-right" : ""}>{name}</TableHead>)}</TableRow></TableHeader><TableBody>{result.items.map(candidate => {
+      const score = candidate.session ? scores.get(candidate.session.id) : undefined;
       const invitation = candidate.invitation, mail = candidate.bookingEmail;
       const invitationStatus = invitation?.usedAtUtc ? "Opened" : invitation?.revokedAtUtc ? "Cancelled" : invitation && invitation.expiresAtUtc <= new Date() ? "Expired" : "Link created";
       const status = candidate.session?.status ?? "Not started", ended = !["Not started", "In progress"].includes(status);
@@ -60,7 +63,7 @@ export default async function CandidatesPage({ params, searchParams }: { params:
         <TableCell className="whitespace-nowrap">{candidate.session ? <Link className="underline" href={`${base}/${candidate.id}/plan`} aria-label={`View plan for ${candidate.name}`}>View plan</Link> : <span className="text-muted-foreground">—</span>}</TableCell>
         <TableCell><span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-xs ${status === "Completed" ? "text-success" : attention ? "text-warning" : "text-muted-foreground"}`}>{status === "Completed" ? <CircleCheck size={12} aria-hidden="true" /> : ended ? <CircleX size={12} aria-hidden="true" /> : <CircleDashed size={12} aria-hidden="true" />}{ended ? <Link className="underline" href={`${base}/${candidate.id}/scorecard`} aria-label={`${status}: scorecard for ${candidate.name}`}>{status}</Link> : status}</span>{!ended && candidate.attempts > 1 && <Link className="mt-1 block whitespace-nowrap text-xs underline" href={`${base}/${candidate.id}/scorecard?attempt=${candidate.attempts - 1}`} aria-label={`Earlier scorecard for ${candidate.name}`}>Earlier scorecard</Link>}</TableCell>
         <TableCell className="text-muted-foreground">{candidate.session?.startedAtUtc ? <LocalTime value={candidate.session.startedAtUtc.toISOString()} /> : "—"}</TableCell><TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted-foreground">{candidate.session?.startedAtUtc && candidate.session.endedAtUtc ? `${Math.max(0, Math.round((candidate.session.endedAtUtc.getTime() - candidate.session.startedAtUtc.getTime()) / 60000))} min` : "—"}</TableCell>
-        {["Technical", "Projects", "Communication"].map(area => <TableCell className="whitespace-nowrap text-right text-muted-foreground" key={area}>—</TableCell>)}<TableCell className="text-xs text-muted-foreground">{status === "Missed" ? "No transcript" : "—"}</TableCell><TableCell><NewLink roleId={role.id} candidate={candidate} disabled={disabled} /></TableCell>
+        {["technical", "projects", "communication"].map(area => <TableCell className="whitespace-nowrap text-right font-mono text-xs tabular-nums text-muted-foreground" key={area}>{score?.areaScores[area]?.toFixed(1) ?? "—"}</TableCell>)}<TableCell className="text-xs text-muted-foreground">{status === "Missed" ? "No transcript" : score?.result ?? "—"}</TableCell><TableCell><NewLink roleId={role.id} candidate={candidate} disabled={disabled} /></TableCell>
       </TableRow>;
     })}</TableBody></Table></div>}
     <div className="mt-4 flex flex-wrap justify-between gap-4 text-xs text-muted-foreground"><p>{result.total > 10000 ? "More than 10,000 candidates" : `${result.total} ${result.total === 1 ? "candidate" : "candidates"}`}</p><nav aria-label="Candidate pages" className="flex gap-4">{result.hasPrevious && result.items[0] && <Link className="underline" href={cursor(result.items[0], "previous")}>Previous</Link>}{result.hasNext && result.items.at(-1) && <Link className="underline" href={cursor(result.items.at(-1)!, "next")}>Next</Link>}</nav></div>

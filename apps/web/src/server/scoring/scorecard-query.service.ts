@@ -2,7 +2,7 @@ import { z } from "zod";
 import { database } from "@/server/core/database";
 import { candidateAttempts } from "@/server/candidates/candidates.service";
 import { readInterviewResult } from "@/server/interviews/result.service";
-import { jobGaveUp } from "@/server/jobs/service";
+import { jobGaveUp, jobsGaveUp } from "@/server/jobs/service";
 import { readApprovedRubric } from "@/server/plans/interview-plan.service";
 import type { readRole } from "@/server/roles/service";
 
@@ -10,6 +10,8 @@ type Role = NonNullable<Awaited<ReturnType<typeof readRole>>>;
 const stored = z.array(z.object({ name: z.string(), area: z.enum(["technical", "projects", "communication"]), weight: z.number(), score: z.number().nullable(),
   reason: z.string(), evidence: z.array(z.object({ seq: z.number(), quote: z.string(), startAt: z.string() })) }));
 const areas = z.record(z.string(), z.number().nullable());
+// The queue key of an interview's scoring job (queueScoring makes the same key).
+const scoreJobKey = (sessionId: string) => `score_interview:${sessionId}`;
 
 // What the owner reads about one interview attempt. `state` says which of these the screen shows:
 // waiting (the interview has not ended), no_transcript (nothing was said that could be scored),
@@ -30,7 +32,7 @@ export async function readScorecard(role: Role, candidateId: string, attempt?: n
   if (["Not started", "In progress"].includes(session.status)) return { ...base, state: "waiting" as const };
   // A closed role keeps its scores after the words are removed, so a saved scorecard is shown without them.
   if (!result || (!card && !result.transcript.some(line => line.speaker === "candidate" && line.kind !== "filler"))) return { ...base, state: "no_transcript" as const };
-  if (!card) return { ...base, state: await jobGaveUp(`score_interview:${session.id}`) ? "unavailable" as const : "pending" as const };
+  if (!card) return { ...base, state: await jobGaveUp(scoreJobKey(session.id)) ? "unavailable" as const : "pending" as const };
   if (card.scoreStatus !== "scored") return { ...base, state: "failed" as const };
   // Seconds into the interview, for a line of the transcript.
   const at = (time: string) => Math.max(0, Math.round((new Date(time).getTime() - result.startedAtUtc.getTime()) / 1000));
@@ -45,4 +47,16 @@ export async function readScorecard(role: Role, candidateId: string, attempt?: n
   return { ...base, state: "scored" as const, partial: card.partial, recommendation: card.recommendation, overallScore: card.overallScore,
     areaScores: areas.parse(card.areaScores), summary: card.summary, competencies,
     scored: { profile: card.providerProfile, model: card.scorerModel, prompt: card.promptHash.slice(0, 8), atUtc: card.createdAtUtc } };
+}
+
+// The numbers for the candidate list, by interview. An interview that is not scored yet has no entry; one
+// whose scoring failed says so and has no numbers. No quotes, reasons or summary leave here.
+export async function listScores(organisationId: string, sessionIds: string[]) {
+  const cards = await database().scorecard.findMany({ where: { organisationId, sessionId: { in: sessionIds } },
+    select: { sessionId: true, scoreStatus: true, areaScores: true, recommendation: true } });
+  const scores = new Map(cards.map(card => [card.sessionId, card.scoreStatus === "scored"
+    ? { areaScores: areas.parse(card.areaScores), result: card.recommendation ?? "No recommendation" } : { areaScores: {}, result: "Scoring failed" }]));
+  const open = sessionIds.filter(id => !scores.has(id)), gaveUp = await jobsGaveUp(open.map(scoreJobKey));
+  for (const id of open) if (gaveUp.has(scoreJobKey(id))) scores.set(id, { areaScores: {}, result: "Scoring could not run" });
+  return scores;
 }

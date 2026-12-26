@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "bug\te2e/specs/scorecard.spec.ts\tTest: The candidate list shows dashes while a finished interview awaits scoring\tscores-in-list",
+      "kind": "bug",
+      "path": "e2e/specs/scorecard.spec.ts",
+      "line": 125,
+      "text": "Test: The candidate list shows dashes while a finished interview awaits scoring",
+      "from": "blocking",
+      "item": "scores-in-list",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
