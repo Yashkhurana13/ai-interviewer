@@ -16,7 +16,7 @@
   "done_when": "The candidate list shows a finished interview's three scores and its recommendation, says when scoring failed, and shows a dash when there is no score yet",
   "fix_kind": "ui",
   "fix_kind_explicit": true,
-  "human_touches": 0,
+  "human_touches": 1,
   "kind": "fix",
   "known": [
     {
@@ -60,7 +60,7 @@
     "status": "blocked"
   },
   "round": 2,
-  "status": "hotspot",
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-25T23:06:44.206312+00:00",
@@ -84,12 +84,23 @@
       "at": "2026-12-26T01:05:52.582787+00:00",
       "round": 2,
       "step": "hold"
+    },
+    {
+      "at": "2026-12-26T01:09:22.529789+00:00",
+      "by": "owner",
+      "choice": "more",
+      "round": 2,
+      "step": "owner decision"
     }
   ],
   "stop": {
     "at": "2026-12-26T01:05:52.582787+00:00",
+    "by": "owner",
+    "choice": "more",
     "file": "e2e/specs/scorecard.spec.ts",
-    "wait_id": "f73a39da-22c9-482d-ba28-a64a74d9da21"
+    "reason": "The owner left these choices to the coordinator: one more round to test the row of a finished interview that still waits for its score.",
+    "wait_id": "f73a39da-22c9-482d-ba28-a64a74d9da21",
+    "worker_round": 2
   },
   "stuck": {
     "close": null,
@@ -97,7 +108,11 @@
     "keys": {},
     "round": null
   },
+  "touch_ids": [
+    "0264bc67d38636aa21555496"
+  ],
   "touch_tracking": true,
+  "touches": 1,
   "why": "Show the scores in the candidate list",
   "worker": "claude"
 }
