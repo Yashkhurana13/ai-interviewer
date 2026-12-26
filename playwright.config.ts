@@ -8,5 +8,6 @@ export default defineConfig({
   reporter: process.env.CI ? [['blob'], ['list']] : [['list']],
   use: { trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [{ name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } }],
+    // A pull request walks the complete journey in Edge too; the nightly run repeats every test there.
+    { name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' }, ...(process.env.EDGE_JOURNEY_ONLY && { testMatch: /complete-journey/ }) }],
 });

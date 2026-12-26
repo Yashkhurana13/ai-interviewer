@@ -12,7 +12,8 @@ export function KeepCurrent({ startAt, endAt, serverNow, shown, asking }: { star
   useEffect(() => {
     const answered = performance.now();
     let tried = answered;
-    const ask = () => { tried = performance.now(); router.refresh(); };
+    // Offline, a refresh would end on the browser's own error page and this warning would be gone.
+    const ask = () => { if (!navigator.onLine) return; tried = performance.now(); router.refresh(); };
     const timer = setInterval(() => {
       const now = performance.now();
       const { phase, minutes } = waitState(new Date(startAt), new Date(endAt), new Date(Date.parse(serverNow) + now - answered));

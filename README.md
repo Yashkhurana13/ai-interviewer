@@ -55,7 +55,7 @@ This builds the app, checks TypeScript, starts a disposable Postgres 18 containe
 
 To use a **disposable** Postgres cluster, set `TEST_DATABASE_URL` to its admin database. The checks create and drop only their randomly named databases. They never run against `DATABASE_URL`. For focused checks, first generate the client with `npx prisma generate`, then run `npm run test:core` or `npm run test:browser` with `TEST_DATABASE_URL` set. `npm test` is the full CI entry.
 
-Pull requests check desktop Chromium. Scheduled checks include Microsoft Edge. Local checks use Chromium. To check an installed Microsoft Edge, run `npm run test:browser -- --project=edge` with `TEST_DATABASE_URL` set.
+Pull requests check desktop Chromium, and the complete journey in Microsoft Edge too. Scheduled checks repeat every browser test in Edge. Local checks use Chromium. To check an installed Microsoft Edge, run `npm run test:browser -- --project=edge` with `TEST_DATABASE_URL` set.
 
 The shared browser fixture signs in through the real owner login, with a hash and credentials for each disposable environment. There is no identity-provider mock or test identity switch in the app. Endpoint checks cover wrong credentials, forged and expired cookies, removed membership, organisation access, password privacy and removal of Google routes. Browser checks cover both themes, keyboard errors, redirects, reload and sign-out. Owner review of rendered screens remains part of the prototype sign-off.
 
