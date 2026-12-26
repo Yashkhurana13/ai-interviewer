@@ -56,11 +56,33 @@
       "closed_by": null
     },
     {
+      "key": "edge\tdocs/evidence/PROTO/browser-journey.md\tGate: Run the changed browser journey in Chrome and Edge",
+      "kind": "edge",
+      "path": "docs/evidence/PROTO/browser-journey.md",
+      "line": 38,
+      "text": "Gate: Run the changed browser journey in Chrome and Edge",
+      "from": "review",
+      "item": "PROTO/T20",
+      "status": "open",
+      "closed_by": null
+    },
+    {
       "key": "edge\te2e/specs/complete-journey.spec.ts\tFollow-up: Read saved interview records after an app restart",
       "kind": "edge",
       "path": "e2e/specs/complete-journey.spec.ts",
       "line": 154,
       "text": "Follow-up: Read saved interview records after an app restart",
+      "from": "review",
+      "item": "PROTO/T20",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "edge\te2e/specs/scheduled-interview.spec.ts\tStandard: Tests never sleep",
+      "kind": "edge",
+      "path": "e2e/specs/scheduled-interview.spec.ts",
+      "line": 100,
+      "text": "Standard: Tests never sleep",
       "from": "review",
       "item": "PROTO/T20",
       "status": "open",
