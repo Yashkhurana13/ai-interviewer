@@ -40,16 +40,17 @@ try {
   await run('uv', ['run', '--frozen', '--directory', 'apps/agent', 'pytest'], env);
   await run(npm, ['run', 'build'], env);
   await run(npm, ['run', 'typecheck'], env);
-  // Nightly includes the actual Edge channel. PRs use desktop Chromium as the brief requires.
+  // CI has the actual Edge: every browser test there at night, the complete journey on a pull request.
   const nightly = process.env.GITHUB_EVENT_NAME === 'schedule';
-  const browsers = nightly ? ['chromium', 'msedge'] : ['chromium'];
+  const browsers = process.env.CI ? ['chromium', 'msedge'] : ['chromium'];
   const installArgs = ['node_modules/playwright/cli.js', 'install', ...(process.env.CI ? ['--with-deps'] : []), ...browsers];
   await run(process.execPath, installArgs, env);
   await run(npm, ['run', 'test:core'], env);
   await run(process.execPath, ['--import', 'tsx', '--test', 'tests/jobs/worker.test.ts', 'tests/jobs/new-job-due.test.ts', 'tests/plans/interview-plan.test.ts', 'tests/plans/candidate-plan-access.test.ts', 'tests/privacy/retention.test.ts', 'tests/email/delivery.test.ts', 'tests/email/confirmation.test.ts', 'tests/scheduling/booking.test.ts', 'tests/scheduling/timeline.test.ts', 'tests/privacy/deletion.test.ts', 'tests/privacy/role-close.test.ts', 'tests/recordings/segments.test.ts', 'tests/recordings/segment-recovery.test.ts', 'tests/interviews/end-push.test.ts', 'tests/interviews/lifecycle.test.ts', 'tests/scoring/scorecard.test.ts', 'tests/scoring/recommendation.test.ts', 'tests/scoring/access.test.ts'], env);
   // Each browser test has its own app, database and ports. Two at a time on CI keeps the nightly run, which
   // repeats them all in Edge, well inside the job's hour.
-  await run(npm, ['run', 'test:browser', '--', ...(nightly ? [] : ['--project=desktop'])], process.env.CI ? { WORKERS: '2', ...env } : env);
+  await run(npm, ['run', 'test:browser', '--', ...(process.env.CI ? [] : ['--project=desktop'])],
+    process.env.CI ? { WORKERS: '2', ...env, ...(!nightly && { EDGE_JOURNEY_ONLY: '1' }) } : env);
 } finally {
   if (started) execFileSync('docker', ['stop', container], { stdio: 'inherit' });
 }

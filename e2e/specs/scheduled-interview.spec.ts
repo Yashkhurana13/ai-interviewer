@@ -93,7 +93,14 @@ test('A booked interview from the email to the room, on the booked clock', async
     // Offline, the page says so and stays, also when it would ask the server again; reconnected, it asks.
     const offline = page.getByRole('alert').filter({ hasText: 'You are offline.' });
     await candidate.setOffline(true); await expect(offline).toBeVisible();
-    await page.evaluate(() => window.dispatchEvent(new Event('focus'))); await page.waitForTimeout(3000);
+    // A request made after the tab came back marks the moment by which the page would have asked.
+    const asked: string[] = []; page.on('request', request => { asked.push(new URL(request.url()).pathname); });
+    await page.evaluate(async () => {
+      window.dispatchEvent(new Event('focus'));
+      for (let frame = 0; frame < 10; frame++) await new Promise(requestAnimationFrame);
+      await fetch('/health').catch(() => undefined);
+    });
+    await expect.poll(() => asked).toContain('/health'); expect(asked).toEqual(['/health']);
     await expect(offline).toBeVisible(); await expect(page.getByRole('button', { name: 'Start interview', exact: true })).toBeDisabled();
     await candidate.setOffline(false); await expect(page.getByText('You are offline.', { exact: false })).toHaveCount(0);
     // A computer whose clock is changed does not open anything early, and does not keep Start locked either.

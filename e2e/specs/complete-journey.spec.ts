@@ -1,15 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { test, expect } from '../fixtures/room';
+import { interviewer as interviewerWorker } from '../../tests/interviews/interviewer-worker';
+import { test, expect } from '../fixtures/clock';
 import { signInAsOwner } from '../api/owner';
 import { ownerEmail } from '../fixtures/app.mjs';
 import { closeAll } from '../fixtures/admitted';
-import { standInInterviewer } from '../fixtures/interviewer';
-import { observeMedia } from '../fixtures/media';
+import { observeMedia, silentMicrophone, speak } from '../fixtures/media';
 import { scorer } from '../fixtures/planner';
 import { press } from '../fixtures/press';
 import { resumePdf } from '../fixtures/resume-data';
-import { startIn } from '../fixtures/start-in';
-import { interviewPlan, rubric } from '../../tests/plans/fixture';
+import { rubric } from '../../tests/plans/fixture';
 
 // Contract (Done when 1, 2 and 6): decision 0010 steps 1 to 8 on the screens alone, in one sitting, from an
 // emailed booking link: role, plan, candidate, booking, consent, resume, devices, call with a repeat and a
@@ -17,14 +15,16 @@ import { interviewPlan, rubric } from '../../tests/plans/fixture';
 // Regression: two parts that each work do not meet: an approved plan that cannot be invited to, a booked
 // session the room does not know, a rejoin that starts again, a result the owner's list does not lead to.
 // New; closest scheduled-interview.spec.ts stops at the end of the call and sets the role up through the API.
-// Themes, axe and small screens stay with each screen's own spec. Real app, Postgres, storage, jobs and
-// LiveKit. Stand-ins only for the outside services (planner, scorer, mail), the hardware and the voice.
+// Themes, axe and small screens stay with each screen's own spec. Real app, Postgres, storage, jobs, LiveKit and
+// interviewer program, which ends the call at its booked end and reports it. Stand-ins only for the outside
+// services (planner, scorer, mail, speech, the interviewer's models) and the hardware. No saved row is edited.
 test.use({ timezoneId: 'Asia/Kolkata', launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
-test('The complete interview: from a new role to a scorecard', async ({ browser, app, mail, livekit, buildPlans, environment }, testInfo) => {
-  test.setTimeout(300_000);
-  const owner = await browser.newContext({ viewport: { width: 1440, height: 900 } }), candidate = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: 'Asia/Kolkata' });
-  let interviewer: Awaited<ReturnType<typeof standInInterviewer>> | undefined;
+test('The complete interview: from a new role to a scorecard', async ({ browser, app, mail, livekit, buildPlans, environment, clock }, testInfo) => {
+  test.setTimeout(840_000);
+  const owner = await browser.newContext({ viewport: { width: 1440, height: 900 } }), candidate = await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: clock.zone });
+  const answers = ['I moved it to idempotent retries and measured duplicates.', 'I write the options down with one line on cost for each.'];
+  let interviewer: Awaited<ReturnType<typeof interviewerWorker>> | undefined;
   try {
     await observeMedia(candidate);
     const desk = await owner.newPage(), page = await candidate.newPage();
@@ -40,6 +40,8 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
     await signInAsOwner(desk, ownerEmail, 'wrong-password');
     await expect(desk.getByRole('alert').filter({ hasText: 'Email or password is incorrect' })).toBeVisible();
     await expect(desk).toHaveURL(/\/sign-in$/);
+    await desk.goto(`${app.baseURL}/roles`); await expect(desk).toHaveURL(/\/sign-in$/);
+    await expect(button('Sign in', desk)).toBeEnabled();
     await signInAsOwner(desk);
     await press(link('New role', desk).first());
     await expect(button('Create role', desk)).toBeEnabled();
@@ -74,21 +76,28 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
       await buildPlans();
       return mail.link(email) as string;
     };
-    const invited = await add('Meera Pillai', 'meera@example.com'), unused = await add('Arjun Rao', 'arjun@example.com');
+    const unused = await add('Arjun Rao', 'arjun@example.com');
+    // Eight days later the owner signs in again, and that link has run out.
+    clock.behind(40 * 60_000);
+    await desk.goto(list); await expect(button('Sign in', desk)).toBeEnabled(); await signInAsOwner(desk);
+    await expect(heading('Roles', desk)).toBeVisible(); await desk.goto(list);
+    const invited = await add('Meera Pillai', 'meera@example.com');
     const row = desk.getByRole('row').filter({ hasText: 'meera@example.com' });
     await expect(row).toContainText('Sent', { timeout: 15_000 }); await expect(row).toContainText('Not booked yet');
     await keep('2-candidate-invited', desk);
-    await environment.database.query(`UPDATE candidates."Invitation" SET "createdAtUtc"="createdAtUtc"-interval '8 days',"expiresAtUtc"=now()-interval '1 minute' WHERE id=$1`, [new URL(unused).pathname.split('/')[2].split('.')[0]]);
     await page.goto(unused);
     await expect(heading(/expired/i)).toBeVisible();
     await expect(button('Book this time')).toHaveCount(0);
 
     // 4. The volunteer books from the email, reads what is recorded and agrees. Nothing is captured before.
+    interviewer = await interviewerWorker({ ...livekit.env, CANDIDATE_ANSWERS: JSON.stringify(answers) });
+    const booked = clock.offering();
     await page.goto(invited);
     await press(page.getByRole('radio').first(), 'Space');
     await press(button('Book this time'));
     await expect(heading('Your interview is booked')).toBeVisible();
     await keep('3-booked');
+    clock.behind(Date.now() - (booked.start - 180_000)); // three minutes before the booked time
     await press(link('Continue to consent'));
     await press(page.getByRole('checkbox', { name: /agree to be recorded/ }), 'Space'); await press(page.getByRole('checkbox', { name: /I am a volunteer/ }), 'Space');
     await press(button('Agree and continue'));
@@ -102,28 +111,32 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
     await expect(heading(/^Your interview is ready to start at \d{2}:\d{2}$/)).toBeVisible();
     await expect(button('Start interview')).toBeDisabled();
     await keep('4-waiting');
-    const { rows: [{ id: sessionId, candidateId }] } = await environment.database.query('SELECT id,"candidateId" FROM candidates."InterviewSession" WHERE "scheduledStartUtc" IS NOT NULL ORDER BY "createdAtUtc" DESC LIMIT 1');
-    await buildPlans(); await startIn(environment.database, sessionId, -0.1); await buildPlans();
-    // The room is prepared, and the interviewer it called waits in it.
+    const { rows: [{ id: sessionId, candidateId, start }] } = await environment.database.query('SELECT id,"candidateId","scheduledStartUtc" AS start FROM candidates."InterviewSession" WHERE "scheduledStartUtc" IS NOT NULL ORDER BY "createdAtUtc" DESC LIMIT 1');
+    expect(start.getTime()).toBe(booked.start);
+    // The booked time has come. The room is prepared, and the interviewer it called waits in it.
+    clock.real(); await buildPlans();
     const room = `int-${sessionId}`, calls = async () => (await livekit.dispatches.listDispatch(room)).filter(item => item.agentName === 'interviewer');
     const [call] = await calls();
-    interviewer = await standInInterviewer(browser, app.baseURL, livekit, room);
+    const waiting = await interviewer.takes(1);
+    expect([waiting.sessionId, waiting.firstName, Date.parse(waiting.endAt)]).toEqual([sessionId, 'Meera', booked.end]);
     await page.reload();
     await press(link('Start interview'));
     await press(button('Allow camera and microphone'));
     await expect(page.getByText('Microphone is picking up sound', { exact: true })).toBeVisible();
     await press(button('Play test sound')); await press(button('I heard it'));
     await press(button('Answer out loud')); await press(button('Finish practice'));
+    await silentMicrophone(page);
     await press(button('Start interview'));
 
     // 6. The call: they hear and read the interviewer, ask for a repeat, drop out and come back to the same call.
     await expect(page).toHaveURL(invited + '/room');
     const listening = page.getByRole('status').filter({ hasText: 'Listening' });
     await expect(listening).toBeVisible();
-    await interviewer.say('Tell me about the payments service.');
-    await expect(page.getByText('Tell me about the payments service.', { exact: true })).toBeVisible();
+    const said = () => interviewer!.spoken().map(line => line.text.trim()), shows = (text: string) => expect(page.getByText(text, { exact: true })).toBeVisible();
+    await shows('Explain a project decision.');
     await press(button('Repeat the question'));
-    await expect.poll(interviewer.received).toEqual(['interview.control {"type":"repeat"}']);
+    const greeting = ['Hello Meera, I am the AI interviewer for the Backend Engineer (Go) role.', 'Explain a project decision.'];
+    await expect.poll(said).toEqual([...greeting, 'Explain a project decision.']);
     await keep('5-in-the-call');
     const present = async () => (await livekit.rooms.listParticipants(room)).filter(item => item.identity.startsWith('cand-')).map(item => item.identity);
     await page.goto('about:blank'); await expect.poll(present).toEqual([]);
@@ -131,33 +144,35 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
     await expect.poll(present).toEqual([`cand-${candidateId}`]);
     expect((await calls()).map(item => item.id)).toEqual([call.id]);
 
-    // 7. The interviewer reports the end with what both said. The volunteer reads that it is over.
-    const began = Date.now() - 900_000, at = (second: number) => new Date(began + second * 1000).toISOString();
-    const say = (seq: number, speaker: string, text: string, kind: string, topic = 0) => ({ seq, speaker, text, startAt: at(seq * 61), endAt: at(seq * 61 + 30), interrupted: false, topicId: interviewPlan.topics[topic].id, kind });
-    const transcript = [say(1, 'ai', 'Tell me about the payments service.', 'question'), say(2, 'candidate', 'I moved it to idempotent retries and measured duplicates.', 'answer'),
-      say(3, 'ai', 'How do you explain a trade-off?', 'question', 1), say(4, 'candidate', 'I write the options down with one line on cost for each.', 'answer', 1)];
-    const summary = { covered: [], claims: [], weakAnswers: [], openThreads: [] };
-    const pushed = await fetch(`${app.baseURL}/api/internal/interviews/${sessionId}/end`, { method: 'POST',
-      headers: { Authorization: `Bearer ${JSON.parse(call.metadata).agentToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...JSON.parse(readFileSync('contracts/fixtures/end-push.json', 'utf8')), sessionId, startedAt: at(0), endedAt: at(900), transcript, topics: interviewPlan.topics.map(topic => ({ id: topic.id, status: 'done', crossUsed: 0, summary })) }) });
-    expect(pushed.status, await pushed.clone().text()).toBe(200);
-    await expect(heading('This interview has ended')).toBeVisible();
+    await expect.poll(said).toEqual([...greeting, 'Explain a project decision.', 'Welcome back.', 'Explain a project decision.']);
+
+    // 7. They answer both topics out loud. At the booked end the interviewer closes the call and reports it.
+    await expect(listening).toBeVisible(); await speak(page); await shows('How do you explain a trade-off?');
+    await expect(listening).toBeVisible(); await speak(page); await shows('That is clear.');
+    expect(Date.now()).toBeLessThan(booked.end);
+    await expect(heading('This interview has ended')).toBeVisible({ timeout: booked.end - Date.now() + 45_000 });
     await press(link('See what happens next and your data choices'));
     await expect(heading('Thank you, Meera')).toBeVisible();
     await keep('6-thank-you');
-    const { rows: [saved] } = await environment.database.query('SELECT transcript AS entries FROM interviews."InterviewResult" WHERE "sessionId"=$1', [sessionId]);
-    expect(saved.entries.map((entry: { speaker: string; startAt: string }) => [entry.speaker, new Date(entry.startAt).toISOString()])).toEqual(transcript.map(entry => [entry.speaker, entry.startAt]));
+    const { rows: [saved] } = await environment.database.query('SELECT transcript,"startedAtUtc" AS started,"endedAtUtc" AS ended FROM interviews."InterviewResult" WHERE "sessionId"=$1', [sessionId]);
+    expect(saved.ended.getTime()).toBe(booked.end);
+    const lines: { seq: number; speaker: string; text: string; startAt: string; endAt: string }[] = saved.transcript;
+    expect(lines.map(line => [line.speaker, line.text])).toEqual([['ai', greeting.join(' ')], ['ai', greeting[1]], ['ai', `Welcome back. ${greeting[1]}`],
+      ['candidate', answers[0]], ['ai', 'Thank you.'], ['ai', 'How do you explain a trade-off?'], ['candidate', answers[1]], ['ai', 'That is clear.']]);
+    const times = lines.flatMap(line => [Date.parse(line.startAt), Date.parse(line.endAt)]);
+    expect(Math.min(...times)).toBeGreaterThanOrEqual(saved.started.getTime()); expect(Math.max(...times)).toBeLessThanOrEqual(booked.end);
 
     // 8. The owner follows the list to the scorecard and reads the scores, the quote with its time and the recommendation.
-    scorer.answer = { summary: 'Clear on retries and on what was measured.', competencies: rubric.competencies.map(item => ({ name: item.name, score: 4, reason: 'Gave a concrete example.', evidence: [{ seq: 2, quote: 'idempotent retries' }] })) };
+    scorer.answer = { summary: 'Clear on retries and on what was measured.', competencies: rubric.competencies.map(item => ({ name: item.name, score: 4, reason: 'Gave a concrete example.', evidence: [item.area === 'projects' ? { seq: 7, quote: 'one line on cost' } : { seq: 4, quote: 'idempotent retries' }] })) };
     await buildPlans();
     await desk.goto(list);
     await press(link('Completed: scorecard for Meera Pillai', desk));
     const result = desk.getByRole('region', { name: 'Result' });
     await expect(result.getByRole('group', { name: 'Technical score', exact: true })).toContainText('4.0 / 5');
     await expect(result).toContainText('Strong yes');
-    await expect(desk.getByRole('figure').first()).toHaveText('Said at 02:02“idempotent retries”');
+    const spokenAt = Math.round((Date.parse(lines[3].startAt) - saved.started.getTime()) / 1000), at = [Math.floor(spokenAt / 60), spokenAt % 60].map(part => String(part).padStart(2, '0')).join(':');
+    await expect(desk.getByRole('figure').first()).toHaveText(`Said at ${at}“idempotent retries”`);
     await expect(desk.getByText(/plan and rubric v2/)).toBeVisible();
     await keep('7-scorecard', desk);
-  } finally { await closeAll(interviewer, candidate, owner); }
+  } finally { await closeAll(candidate, owner); await interviewer?.stop(); }
 });
