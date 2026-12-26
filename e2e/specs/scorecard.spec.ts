@@ -183,6 +183,8 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     scorer.answer = 'unavailable';
     await page.goto(card);
     await expect(heading('Scoring is not finished')).toBeVisible();
+    await page.goto(list); await expect(row.getByRole('link', { name: 'Completed: scorecard for Meera Pillai', exact: true })).toBeVisible();
+    await expect.poll(cells).toEqual(['—', '—', '—', '—']); await page.goto(card);
     await expect(async () => { await failingJobs(); await page.reload(); await expect(heading('Scoring could not run')).toBeVisible({ timeout: 1000 }); })
       .toPass({ timeout: 150_000, intervals: [2000] });
     await expect(heading('Scoring could not run')).toBeVisible();
