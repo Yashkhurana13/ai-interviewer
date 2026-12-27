@@ -102,11 +102,12 @@ uv run --frozen --directory apps/agent python -m jobs.runner
 ```
 
 The worker image in `apps/agent/Dockerfile` needs only Python 3.11 and the two job
-settings. It has no database credentials. It polls every 60 seconds, handles one
-job at a time, and finishes the current request when stopped. Request waits are
-limited to 20 seconds. `--once` polls and handles at most one job for checks.
-The longer interval limits requests to the web host. Due work waits until the
-next poll.
+settings. It has no database credentials. It handles one job at a time and claims
+the next job immediately after handling one, including a job reported as failed.
+It waits 10 seconds only when no job is due or a request to the web app fails.
+A stop signal lets the current job finish, then exits before another claim.
+Each web request has a 50-second timeout. `--once` polls and handles at most one
+job for checks.
 
 The web service owns the queue. Server modules call `enqueue` from
 `apps/web/src/server/jobs/service.ts` with a type, a stable idempotency key and an
