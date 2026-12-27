@@ -1,0 +1,17 @@
+{
+  "base": "b84045c5582d57cfbd2aad617d4b6dc8911d1fb1",
+  "branch": "fix/completed-skipped-topic",
+  "done_when": "A Completed interview with a skipped topic stores a scored scorecard: competencies no asked topic tested are Not reached with no score and no evidence, the others keep their scores, and there is no recommendation (the existing rule in recommendation.ts); a Completed interview whose topics were all asked still must score every competency and gets its recommendation; the scorecard page and prompts/scorecard.md say truthfully that some competencies were not reached because time ran out, not that the interview was not completed; tests/scoring/scorecard.test.ts covers the Completed-with-skipped-topic case",
+  "fix_kind": "ui",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T07:58:11.128034+00:00",
+      "step": "start"
+    }
+  ],
+  "tool": "codex",
+  "why": "A completed interview that ran out of time before a topic loses its whole scorecard: scoring.service.ts sets notReached to [] for every Completed interview, but the skipped topic is left out of the transcript, so the scorer has nothing to quote for a competency only that topic tests and the scorecard is stored as scoring_failed"
+}
