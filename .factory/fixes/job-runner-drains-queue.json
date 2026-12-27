@@ -1,0 +1,16 @@
+{
+  "base": "b84045c5582d57cfbd2aad617d4b6dc8911d1fb1",
+  "branch": "fix/job-runner-drains-queue",
+  "done_when": "poll() claims the next job straight after one that was handled, including one reported back as failed, and waits only when the claim returns no job or a request to the web app itself fails, so a web app that is down is never called in a tight loop. The idle wait is 10 seconds instead of 60. A stop signal still ends the runner after the current job, before another claim. --once still handles at most one job. A focused test in apps/agent/tests/test_runner.py proves that several due jobs run with no wait between them, that an empty queue and an unreachable web app do wait, and that stop is honoured between jobs. The README Background jobs section describes the new behaviour. No API, database or handler change.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2026-12-27T14:41:35.571231+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The background job runner waits 60 seconds after every job, even when more jobs are due. poll() in apps/agent/jobs/runner.py calls run_once then always stop.wait(60), so a queue of five due jobs takes five minutes and invitation emails, reminders and room preparation arrive late (seen locally: a booking email was still queued after more than a minute behind retention_sweep and no_show). The 60 second wait was chosen to limit requests to a serverless web host; the app now runs on the same server as the runner."
+}
