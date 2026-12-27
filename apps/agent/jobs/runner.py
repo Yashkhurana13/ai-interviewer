@@ -39,7 +39,7 @@ class Client:
 def run_once(client):
     job = client.post('claim', {})
     if job is None:
-        return
+        return False
     receipt = {'id': job['id'], 'claimToken': job['claimToken']}
     try:
         kind = job['type']
@@ -51,12 +51,14 @@ def run_once(client):
         importlib.import_module(f'jobs.handlers.{kind}').run(client, receipt)
     except Exception:
         client.post('fail', receipt)
+    return True
 
 
-def poll(client, stop, interval=60):
+def poll(client, stop, interval=10):
     while not stop.is_set():
         try:
-            run_once(client)
+            if run_once(client):
+                continue
         except Exception:
             # Never print response bodies, payloads, URLs or authentication headers.
             print('Job request failed; polling will retry.', flush=True)
