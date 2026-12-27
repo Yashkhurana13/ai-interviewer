@@ -1,6 +1,13 @@
 {
   "base": "b84045c5582d57cfbd2aad617d4b6dc8911d1fb1",
   "branch": "fix/job-runner-drains-queue",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2b7f3-703a-7432-b8f1-c8863d082e32",
+    "head": null,
+    "start": "3214ecbbc17b30fe41505367e61e7623010bbe4b"
+  },
   "done_when": "poll() claims the next job straight after one that was handled, including one reported back as failed, and waits only when the claim returns no job or a request to the web app itself fails, so a web app that is down is never called in a tight loop. The idle wait is 10 seconds instead of 60. A stop signal still ends the runner after the current job, before another claim. --once still handles at most one job. A focused test in apps/agent/tests/test_runner.py proves that several due jobs run with no wait between them, that an empty queue and an unreachable web app do wait, and that stop is honoured between jobs. The README Background jobs section describes the new behaviour. No API, database or handler change.",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
