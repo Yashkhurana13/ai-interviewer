@@ -57,14 +57,14 @@ export default async function ScorecardPage({ params, searchParams }: { params: 
       <p role={stopped ? "alert" : "status"} className="text-muted-foreground">{text}</p>
       <p className="mt-4 flex flex-wrap gap-4">{shown.state === "pending" && <Link className="underline" href={`${here}?attempt=${shown.attempt}`}>Reload</Link>}<Link className="underline" href={list}>Back to candidates</Link></p></section></>;
   }
-  const partial = shown.partial;
+  const partial = shown.partial || shown.competencies.some(item => item.score === null);
   return <>{header}
-    {partial && <section aria-label="Partial scorecard" className={`${card} mb-6 flex gap-3`}><TriangleAlert size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" /><div><h2 className="mb-1 text-sm font-medium">Partial scorecard: the interview ended early{shown.seconds !== null ? <>, at <span className="font-mono tabular-nums">{clock(shown.seconds)}</span></> : null}</h2>
-      <p className="text-muted-foreground">Screenly scored only what the interview covered. Competencies it did not reach show Not reached, area and overall scores are partial, and there is no recommendation.</p></div></section>}
+    {partial && <section aria-label="Partial scorecard" className={`${card} mb-6 flex gap-3`}><TriangleAlert size={18} className="mt-0.5 shrink-0 text-warning" aria-hidden="true" /><div><h2 className="mb-1 text-sm font-medium">{completed ? "Partial scorecard: some competencies were not reached" : <>Partial scorecard: the interview ended early{shown.seconds !== null ? <>, at <span className="font-mono tabular-nums">{clock(shown.seconds)}</span></> : null}</>}</h2>
+      <p className="text-muted-foreground">{completed && "Some competencies were not reached because time ran out. "}Screenly scored only what the interview covered. Competencies it did not reach show Not reached, area and overall scores are partial, and there is no recommendation.</p></div></section>}
     <section aria-label="Result" className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="rounded-lg bg-accent-soft p-5"><h2 className="mb-2 text-sm font-normal text-muted-foreground">Recommendation</h2>
         <p className={`mb-2 flex items-center gap-2 text-2xl font-medium ${shown.recommendation === "Strong yes" ? "text-success" : shown.recommendation ? "" : "text-muted-foreground"}`}>{shown.recommendation === "Strong yes" && <CircleCheck size={20} aria-hidden="true" />}{shown.recommendation ?? "No recommendation"}</p>
-        <p className="text-xs text-muted-foreground">{shown.recommendation ? rules[shown.recommendation] : "Only completed interviews get a recommendation. Use New link on the candidate list to start a new attempt."}</p></div>
+        <p className="text-xs text-muted-foreground">{shown.recommendation ? rules[shown.recommendation] : <>{completed ? "A recommendation needs a completed interview and a score for every competency." : "Only completed interviews get a recommendation."} Use New link on the candidate list to start a new attempt.</>}</p></div>
       {areaNames.map(([key, name]) => { const score = shown.areaScores[key] ?? null, some = shown.competencies.filter(item => item.area === key);
         return <div className={card} key={key} role="group" aria-label={`${name} score`}><div className="mb-2 flex flex-wrap items-center gap-2"><h2 className="mb-0 text-sm font-normal text-muted-foreground">{name}</h2>{partial && score !== null && <span className={`${pill} text-warning`}>Partial</span>}</div>
           <p className="mb-2 whitespace-nowrap"><span className="text-2xl font-medium tabular-nums">{score === null ? "—" : one(score)}</span><span className="text-muted-foreground"> / 5</span></p>
