@@ -5,12 +5,25 @@
   "fix_kind": "backend",
   "fix_kind_explicit": true,
   "kind": "fix",
-  "status": "started",
+  "round": 1,
+  "status": "working",
   "steps": [
     {
       "at": "2026-12-27T14:41:35.571231+00:00",
       "step": "start"
+    },
+    {
+      "at": "2026-12-27T14:41:52.672012+00:00",
+      "round": 1,
+      "step": "resume"
     }
   ],
-  "why": "The background job runner waits 60 seconds after every job, even when more jobs are due. poll() in apps/agent/jobs/runner.py calls run_once then always stop.wait(60), so a queue of five due jobs takes five minutes and invitation emails, reminders and room preparation arrive late (seen locally: a booking email was still queued after more than a minute behind retention_sweep and no_show). The 60 second wait was chosen to limit requests to a serverless web host; the app now runs on the same server as the runner."
+  "stuck": {
+    "close": null,
+    "head": "0360ab3cd7d62d220248c0bbcbb95c7e7f5a731f",
+    "keys": {},
+    "round": null
+  },
+  "why": "The background job runner waits 60 seconds after every job, even when more jobs are due. poll() in apps/agent/jobs/runner.py calls run_once then always stop.wait(60), so a queue of five due jobs takes five minutes and invitation emails, reminders and room preparation arrive late (seen locally: a booking email was still queued after more than a minute behind retention_sweep and no_show). The 60 second wait was chosen to limit requests to a serverless web host; the app now runs on the same server as the runner.",
+  "worker": "codex"
 }
