@@ -1,6 +1,13 @@
 {
   "base": "f179b84308f6cfd5c86aed8fef4fa0c11e0b1369",
   "branch": "fix/nightly-suite",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d281-99cf-76a3-8c37-bd23ffd5f4ca",
+    "head": null,
+    "start": "3a2e907cc5d2a38b43391b7f3092f2dfe62062a5"
+  },
   "done_when": "The browser and endpoint tests run against the production build that npm test already makes, the live-reload interception is gone, a page that refreshes itself never loses its title (covered by a browser test), and the full suite passes on main",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
