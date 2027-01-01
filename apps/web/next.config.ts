@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  // Keep the title present while pages refresh. All our metadata is static.
+  htmlLimitedBots: /.*/,
   serverExternalPackages: ['pdfjs-dist'],
   async redirects() { return [{ source: '/', destination: '/sign-in', permanent: false }]; },
   async headers() { return [{ source: '/:path*', headers: [

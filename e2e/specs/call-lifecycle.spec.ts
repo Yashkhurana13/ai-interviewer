@@ -14,7 +14,7 @@ import { checkScreen } from '../../.forge/design/render-check.mjs';
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'] } });
 
 test('Build now closing screen follows the interviewer ending the call and saves the candidate\'s answers', async ({ browser, app, ownerState, livekit, buildPlans }, testInfo) => {
-  // The first browser test of a run pays for the dev server's first compile of every page it visits.
+  // This journey includes real media, jobs and screen checks.
   test.slow();
   const owner = await browser.newContext({ storageState: ownerState });
   const candidate = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -109,9 +109,7 @@ test('Build now closing screen follows the interviewer ending the call and saves
     await checkScreen(page, { name: 'Candidate closing', path: url + '/done' });
 
     // The screen check loads the page afresh.
-    // In CI the dev server has redrawn this page after the screen check, which puts the two-step
-    // request back to its first step. The request itself is saved once, so the two presses are
-    // repeated until the saved confirmation shows; each press has its own short limit.
+    // Complete the two-step request after the fresh load and check the saved confirmation.
     const received = page.getByRole('status').filter({ hasText: 'We have your deletion request.' });
     await expect(async () => {
       if (!await received.isVisible()) {
