@@ -1,4 +1,5 @@
 {
+  "allow_large": "The owner allowed it in chat on 2027-01-01: the eight files are all part of the one approved switch to Sarvam for speech",
   "base": "f179b84308f6cfd5c86aed8fef4fa0c11e0b1369",
   "branch": "fix/sarvam-speech",
   "chat": {
@@ -107,6 +108,10 @@
     },
     "round": null
   },
+  "touch_ids": [
+    "b0151b535ad4810f77fc536c"
+  ],
+  "touches": 1,
   "why": "The dev provider profile needs a Deepgram key and a Google Cloud billing account for speech. The owner has Sarvam free credits and chose on 2027-01-01 to use Sarvam for both speech to text and the interviewer's voice in the demo. Gemini stays for every model role. profile.py builds deepgram.STT and google.TTS directly, and disclosures.ts names Deepgram and Google Cloud Text-to-Speech as fixed text.",
   "worker": "codex"
 }
