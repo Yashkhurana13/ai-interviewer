@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
+import type { Page, Response } from '@playwright/test';
 import { test, expect } from '../fixtures/room';
 import { closeAll } from '../fixtures/admitted';
 import { observeMedia } from '../fixtures/media';
@@ -73,6 +73,34 @@ test('A booked interview from the email to the room, on the booked clock', async
     const start = page.getByRole('button', { name: 'Start interview', exact: true }), open = page.getByRole('link', { name: 'Start interview', exact: true });
     await expect(heading(page, /^Your interview is ready to start at \d{2}:\d{2}$/)).toBeVisible();
     await expect(start).toBeDisabled();
+    // Extend this journey: axe snapshots cannot catch a title lost between refreshes.
+    // Streaming metadata can remove the title until React reveals it. No production test seam.
+    const refreshes: number[] = [];
+    const refreshed = (response: Response) => {
+      if (new URL(response.url()).pathname === new URL(link + '/wait').pathname && response.request().headers()['rsc'] === '1')
+        refreshes.push(response.status());
+    };
+    page.on('response', refreshed);
+    try {
+      const blanks = await page.evaluate(async () => {
+        const blanks: number[] = document.title.trim() ? [] : [performance.now()];
+        const observer = new MutationObserver(() => { if (!document.title.trim()) blanks.push(performance.now()); });
+        observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+        try {
+          for (let refresh = 0; refresh < 30; refresh++) {
+            window.dispatchEvent(new Event('focus'));
+            // Observe through React's roughly 300 ms reveal delay before the next focus.
+            const began = performance.now();
+            while (performance.now() - began < 350) await new Promise(requestAnimationFrame);
+          }
+          return blanks;
+        } finally { observer.disconnect(); }
+      });
+      await expect.poll(() => refreshes.length).toBeGreaterThanOrEqual(30);
+      expect(refreshes.every(status => status === 200)).toBe(true);
+      expect(blanks, 'The title stays present during every focus refresh').toEqual([]);
+      await expect(start).toBeDisabled();
+    } finally { page.off('response', refreshed); }
     await expect(page.locator('li[aria-current=step]')).toContainText('Wait');
     for (const path of ['/check', '/room', '']) { await page.goto(link + path); await expect(page).toHaveURL(link + '/wait'); }
     await press(page.getByRole('link', { name: 'Review consent', exact: true }));
