@@ -1,6 +1,13 @@
 {
   "base": "9f67bd7a411b5c0b686e5e46ff52e2fd69dccf2d",
   "branch": "fix/stop-check-reset",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d2c6-a10d-72f1-aed0-9e79339378d6",
+    "head": null,
+    "start": "4209a65728ffab986bc78ba9ab3652c59ac1d7a5"
+  },
   "done_when": "The idle-connection check accepts a reset as well as a clean close, stop() can be called twice safely, and the full suite passes on main",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
