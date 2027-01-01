@@ -5,11 +5,80 @@
   "fix_kind": "backend",
   "fix_kind_explicit": true,
   "kind": "fix",
-  "status": "started",
+  "known": [
+    {
+      "area": "docs/decisions/0017-sarvam-speech.md",
+      "file": "docs/decisions/0017-sarvam-speech.md",
+      "gain": 5,
+      "harm": 3,
+      "line": 17,
+      "outcome": "open",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Not done: config/providers.dev.toml selects provider sarvam for [stt] and [tts] \u2026 profile.build picks the adapter \u2026 (full item in body)",
+      "work": 3
+    },
+    {
+      "area": "docs/decisions/0017-sarvam-speech.md",
+      "file": "docs/decisions/0017-sarvam-speech.md",
+      "gain": 4,
+      "harm": 2,
+      "line": 17,
+      "outcome": "lived with",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Gate: proof list",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P0",
+    "branch_diff": "4816917491f350056280461e063091cea538c3bac6c1cdec538ca5d14c233ad1",
+    "changed": "bd40293dfb1e10048fe2c06249fbd7bc02e498422e18c1fc1400365f2661c0ee",
+    "commit": "71fa570008fe82d8b781ebcc5f57660c942b8ab8",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 5, Work 3, Harm 3\nRaise: Not done. Case: normal use - starting the dev profile still requires a Deepgram key and Google Cloud credentials, and the consent notice still names Deepgram and Google; Sarvam is never used.\nItem (the full Done-when line is too long for the 140-character title limit): config/providers.dev.toml selects provider sarvam for [stt] (saaras:v4, en-IN) and [tts] (bulbul:v4-flash, en-IN, named en-IN speaker) at 0.49 rupees a minute and 2 rupees per 1,000 characters (at 90 rupees to the dollar); profile.build picks STT/TTS by provider name (sarvam, deepgram, google; an unknown name fails at start; only the chosen keys are read); sarvam.STTRealtime for interim transcripts; socket close and reconnect checked; stt and tts cost recorded; consent names the configured services and forces a new acceptance; voice-check.py, .env.example, docker-compose comments and the lock file match; focused tests with no network calls; keys never logged.\nEvidence: the branch adds only the decision record docs/decisions/0017-sarvam-speech.md and Forge's .factory record. No code, config, or test changed. config/providers.dev.toml:14-24 still sets [stt] provider \"deepgram\" model \"nova-3\" and [tts] provider \"google\" voice \"en-IN-Wavenet-D\". apps/agent/interviewer/providers/profile.py:8,27-30 still imports deepgram and google and builds deepgram.STT with os.environ['DEEPGRAM_API_KEY'] and google.TTS with os.environ['GOOGLE_APPLICATION_CREDENTIALS'] no matter what provider the file names. apps/web/src/server/providers/disclosures.ts, scripts/voice-check.py, .env.example, docker-compose.yml and apps/agent/uv.lock are unchanged, and there are no tests.",
+        "file": "docs/decisions/0017-sarvam-speech.md",
+        "gain": 5,
+        "harm": 3,
+        "line": 17,
+        "priority": "P1",
+        "title": "Not done: config/providers.dev.toml selects provider sarvam for [stt] and [tts] \u2026 profile.build picks the adapter \u2026 (full item in body)",
+        "work": 3
+      },
+      {
+        "body": "Gain 4, Work 2, Harm 2\nRaise: Gate. Case: normal use - the merge gate can't match any Done-when item to a test.\nEvidence: the Proof list is 'missing' and the branch adds no tests. The Done-when names focused tests for provider choice, unknown provider, missing key, and consent text for Sarvam and for Deepgram plus Google, with no network calls. None exist, and no proof-list entry maps those items to tests. The 'Approach before code' lines are also missing from the branch history. The commits contain only start/propose/accept records.",
+        "file": "docs/decisions/0017-sarvam-speech.md",
+        "gain": 4,
+        "harm": 2,
+        "line": 17,
+        "priority": "P1",
+        "title": "Gate: proof list",
+        "work": 2
+      }
+    ],
+    "id": "64ff9d6a-2954-47d9-a163-e06c9b9159b2",
+    "last_finding_number": 2,
+    "status": "blocked"
+  },
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T16:59:13.975410+00:00",
       "step": "start"
+    },
+    {
+      "at": "2027-01-01T17:00:51.890725+00:00",
+      "step": "review"
     }
   ],
   "why": "The dev provider profile needs a Deepgram key and a Google Cloud billing account for speech. The owner has Sarvam free credits and chose on 2027-01-01 to use Sarvam for both speech to text and the interviewer's voice in the demo. Gemini stays for every model role. profile.py builds deepgram.STT and google.TTS directly, and disclosures.ts names Deepgram and Google Cloud Text-to-Speech as fixed text."
