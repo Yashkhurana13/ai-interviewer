@@ -1,3 +1,4 @@
+import './speech-disclosure.test.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEnvironment, olderLink, startApp } from '../../e2e/fixtures/app.mjs';
