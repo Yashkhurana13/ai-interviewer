@@ -11,15 +11,18 @@ export function currentDisclosure() {
   const planner = plannerConfig();
   // Prices sit in the same file and are left out: a price change is not a change in who processes what.
   const file = parse(readFileSync(resolve(projectRoot(), "config", `providers.${planner.profile}.toml`), "utf8")) as {
-    stt?: { provider: string; model: string; language: string }; tts?: { provider: string; voice: string };
+    stt?: { provider: string; model: string; language: string }; tts?: { provider: string; model?: string; voice: string; language: string };
     llm?: Record<string, { model: string }> };
   const live = {
     speechToText: file.stt && `${file.stt.provider} ${file.stt.model} ${file.stt.language}`,
-    voice: file.tts && `${file.tts.provider} ${file.tts.voice}`,
+    voice: file.tts && `${file.tts.provider} ${file.tts.model ?? ""} ${file.tts.voice} ${file.tts.language}`,
     models: file.llm && Object.fromEntries(Object.entries(file.llm).map(([role, choice]) => [role, choice.model])),
   };
   const ai = planner.provider === "gemini" ? "Google Gemini" : "OpenAI";
-  const text = `We use ${ai} (AI), Deepgram (speech to text), and Google Cloud Text-to-Speech (voice). The interview runs on a server in India. These services may process your data outside India. Their specific processing regions still need confirmation. This prototype is for volunteers using fictional test data only.`;
+  const services: Record<string, string> = { sarvam: "Sarvam", deepgram: "Deepgram", google: "Google Cloud Text-to-Speech" };
+  const speech = [file.stt && `${services[file.stt.provider] ?? file.stt.provider} (speech to text)`,
+    file.tts && `${services[file.tts.provider] ?? file.tts.provider} (voice)`].filter(Boolean);
+  const text = `We use ${[`${ai} (AI)`, ...speech].join(", ")}. The interview runs on a server in India. These services may process your data outside India. Their specific processing regions still need confirmation. This prototype is for volunteers using fictional test data only.`;
   const notice = { consentVersion: "1", profile: planner.profile, plannerModel: planner.model, live, text,
     recording: "Audio, video and a written transcript for the hiring team's review.",
     use: "Scores use answer content only, never accent, face or background. A person makes the decision; the AI never rejects you.",

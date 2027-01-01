@@ -1,10 +1,11 @@
 """Recorded provider check for the dev profile (LLD 13, decision 0013).
 
-Run from apps/agent, with the three dev-profile keys in the environment:
+Run from apps/agent, with the configured providers' keys in the environment:
 
     uv run python ../../scripts/voice-check.py SPEECH_DIR
 
-Set GEMINI_API_KEY, DEEPGRAM_API_KEY, and GOOGLE_APPLICATION_CREDENTIALS.
+The default dev profile needs GEMINI_API_KEY and SARVAM_API_KEY.
+Deepgram STT instead needs DEEPGRAM_API_KEY; Google TTS needs GOOGLE_APPLICATION_CREDENTIALS.
 Keep the credentials and SPEECH_DIR outside the checkout.
 
 SPEECH_DIR holds consenting volunteers' test speech: mono 16-bit WAV files, each
@@ -36,6 +37,7 @@ sys.path.insert(0, str(ROOT / 'apps/agent'))
 
 import aiohttp
 from livekit import rtc
+from livekit.agents import stt
 
 from interviewer.backchannel import Backchannel, CLIPS
 from interviewer.entrypoint import ENDPOINT_SECONDS, GuardedMicrophone
@@ -95,6 +97,21 @@ class AudioSource:
         return result
 
 
+async def transcribe(listener, audio):
+    """Use the configured live stream, including manual end-of-turn, for each clip."""
+    if listener.capabilities.offline_recognize:
+        result = await listener.recognize(audio)
+        return result.alternatives[0].text if result.alternatives else ''
+    async with listener.stream() as stream:
+        for part in frames(audio, 1.0):
+            stream.push_frame(part)
+        stream.end_input()
+        async def collect():
+            return ' '.join([event.alternatives[0].text async for event in stream
+                             if event.type == stt.SpeechEventType.FINAL_TRANSCRIPT and event.alternatives])
+        return await asyncio.wait_for(collect(), timeout=30)
+
+
 async def guarded_clip_trial(path, volume, providers):
     """Play one real clip window, then compare raw and worker-guarded STT."""
     played = asyncio.Event()
@@ -118,11 +135,11 @@ async def guarded_clip_trial(path, volume, providers):
     raw_failed = guarded_failed = False
     raw_text = guarded_text = ''
     try:
-        raw_text = (await providers.stt.recognize(raw_audio)).alternatives[0].text
+        raw_text = await transcribe(providers.stt, raw_audio)
     except Exception:
         raw_failed = True
     try:
-        guarded_text = (await providers.stt.recognize(guarded_audio)).alternatives[0].text
+        guarded_text = await transcribe(providers.stt, guarded_audio)
     except Exception:
         guarded_failed = True
     return duration, bool(raw_text.strip()), bool(guarded_text.strip()), raw_failed, guarded_failed
@@ -156,7 +173,7 @@ async def main(speech_dir, volume=None):
                     audio, length = frame(clip)
                     started = time.monotonic()
                     try:
-                        heard = (await providers.stt.recognize(audio)).alternatives[0].text
+                        heard = await transcribe(providers.stt, audio)
                     except Exception:
                         heard = ''
                         stt_failed += 1
@@ -203,6 +220,9 @@ async def main(speech_dir, volume=None):
                         echo_trial_failed += 1
             finally:
                 await interview.cancel()
+                await providers.stt.aclose()
+                await providers.tts.aclose()
+                providers.llm.client.close()
         usd = sum(item['usd'] for item in interview.usage)
     usd += (seconds + echo_seconds) / 60 * prices['stt']['usd_per_minute']
     usd += characters / 1e6 * prices['tts']['usd_per_million_characters']
@@ -226,7 +246,9 @@ async def main(speech_dir, volume=None):
     tts_median = f'{statistics.median(voice_ms):.0f}' if voice_ms else 'n/a'
     packages = ', '.join(
         f'{name} {version(name)}' for name in
-        ('livekit-agents', 'livekit-plugins-deepgram', 'livekit-plugins-google', 'google-genai')
+        dict.fromkeys(('livekit-agents', 'google-genai',
+                       f"livekit-plugins-{prices['stt']['provider']}",
+                       f"livekit-plugins-{prices['tts']['provider']}"))
     )
     REPORT.write_text(f'''# Provider check: dev profile
 
@@ -245,7 +267,7 @@ Adapter versions: {packages}.
 |---|---|
 | Word error rate, Indian English | {errors / max(spoken, 1):.1%} ({errors} of {spoken} words) |
 | Estimated talker + TTS start, p50 / p90 / p95 | {start_percentiles} ms ({len(starts)} samples with first audio, {len(clips) - len(starts)} with no audio) |
-| Batch transcription request, median | {stt_median} ms ({len(clips) - stt_failed} succeeded, {stt_failed} failed) |
+| Transcription request, median | {stt_median} ms ({len(clips) - stt_failed} succeeded, {stt_failed} failed) |
 {role_results}
 | Listening clip STT results with words, raw at configured volume | {echo_raw_detected} of {echo_raw_results} results; {echo_raw_failed} failed requests |
 | Listening clip STT results with words, through worker guard | {echo_guarded_detected} of {echo_guarded_results} results; {echo_guarded_failed} failed requests |
@@ -254,8 +276,8 @@ Adapter versions: {packages}.
 | Estimated list-price cost of this check | US${usd:.4f} |
 
 The reply estimate adds the configured minimum pause ({ENDPOINT_SECONDS * 1000:.0f} ms)
-to the talker request and synthesis time to the first audio frame. Batch transcription
-is timed separately because it sends an entire file; a call streams the microphone.
+to the talker request and synthesis time to the first audio frame. Transcription
+is timed separately because it submits a recorded clip; a call streams the microphone.
 The estimate excludes LiveKit transport, the acknowledgement, and the turn detector.
 The echo probe compares raw clip audio with audio passed through the worker's guard.
 It sends both forms to the transcriber at the configured playback volume. Each line

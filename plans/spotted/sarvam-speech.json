@@ -1,0 +1,81 @@
+{
+  "items": [
+    {
+      "key": "bug\tdocker-compose.yml\tMoving part: Redis is a required recording service missing from the plan inventory\tPROTO/T12",
+      "kind": "bug",
+      "path": "docker-compose.yml",
+      "line": 36,
+      "text": "Moving part: Redis is a required recording service missing from the plan inventory",
+      "from": "blocking",
+      "item": "PROTO/T12",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    },
+    {
+      "key": "bug\tdocs/decisions/0017-sarvam-speech.md\tNot done: config/providers.dev.toml selects provider sarvam for [stt] and [tts] \u2026 profile.build picks the adapter \u2026 (full item in body)\tsarvam-speech",
+      "kind": "bug",
+      "path": "docs/decisions/0017-sarvam-speech.md",
+      "line": 17,
+      "text": "Not done: config/providers.dev.toml selects provider sarvam for [stt] and [tts] \u2026 profile.build picks the adapter \u2026 (full item in body)",
+      "from": "blocking",
+      "item": "sarvam-speech",
+      "status": "open",
+      "closed_by": null
+    },
+    {
+      "key": "bug\tscripts/voice-check.py\tExercise the microphone echo guard in the recorded check\tPROTO/T15",
+      "kind": "bug",
+      "path": "scripts/voice-check.py",
+      "line": 122,
+      "text": "Exercise the microphone echo guard in the recorded check",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    },
+    {
+      "key": "bug\tscripts/voice-check.py\tKeep provider-check results when a speech request fails\tPROTO/T15",
+      "kind": "bug",
+      "path": "scripts/voice-check.py",
+      "line": 110,
+      "text": "Keep provider-check results when a speech request fails",
+      "from": "blocking",
+      "item": "PROTO/T15",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tExercise the microphone echo guard in the recorded check",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 101,
+      "text": "Exercise the microphone echo guard in the recorded check",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tFollow-up: Count Hindi words in transcription accuracy",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 49,
+      "text": "Follow-up: Count Hindi words in transcription accuracy",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    },
+    {
+      "key": "edge\tscripts/voice-check.py\tFollow-up: Price recorded transcription at the batch rate",
+      "kind": "edge",
+      "path": "scripts/voice-check.py",
+      "line": 128,
+      "text": "Follow-up: Price recorded transcription at the batch rate",
+      "from": "review",
+      "item": "PROTO/T15",
+      "status": "done",
+      "closed_by": "sarvam-speech"
+    }
+  ]
+}
