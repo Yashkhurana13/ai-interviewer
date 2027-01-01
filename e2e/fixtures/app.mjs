@@ -88,13 +88,20 @@ export async function createEnvironment() {
     INTERVIEW_REPLY_TO: 'hiring@example.test', EMAIL_DELIVERY_KEY: randomUUID() + randomUUID() };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
+  // Pool.end() can resolve before its clients close; DROP FORCE must wait for them.
+  const connections = new Set();
+  database.on('connect', client => {
+    const closed = new Promise(resolve => client.once('end', resolve));
+    connections.add(closed);
+    closed.then(() => connections.delete(closed));
+  });
   try {
     await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], env);
     await run(process.execPath, ['--import', 'tsx', 'prisma/seed.ts'], env);
-  } catch (error) { await mail.dispose(); await database.end(); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
+  } catch (error) { await mail.dispose(); await database.end(); await Promise.all(connections); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
   return { env, database, mail, async dispose() {
     await mail.dispose();
-    await database.end();
+    await database.end(); await Promise.all(connections);
     await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
     await admin.end();
     await rm(home, { recursive: true, force: true });

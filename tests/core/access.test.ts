@@ -123,3 +123,19 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     assert.equal(output.includes('wrong-password'), false);
   } finally { await app?.stop(); await fixture.dispose(); }
 });
+
+// Contract: disposing a fixture closes its pooled connections before dropping its database.
+// Regression: pg Pool.end resolves before its sockets close; DROP FORCE can kill those clients.
+// New; closest the access restart test owns app shutdown, not pooled database teardown.
+// Real Postgres and the existing fixture; no mock or production seam.
+test('Disposable databases close pooled connections without terminating them', async () => {
+  const errors: string[] = [];
+  for (let round = 0; round < 5; round++) {
+    const fixture = await createEnvironment();
+    fixture.database.on('error', error => errors.push(error.message));
+    try {
+      await Promise.all(Array.from({ length: 10 }, () => fixture.database.query('SELECT 1')));
+    } finally { await fixture.dispose(); }
+  }
+  assert.deepEqual(errors, [], 'Closing the pool must finish before the database is dropped');
+});
