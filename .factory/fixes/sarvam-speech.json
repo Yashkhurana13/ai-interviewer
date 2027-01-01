@@ -1,0 +1,16 @@
+{
+  "base": "f179b84308f6cfd5c86aed8fef4fa0c11e0b1369",
+  "branch": "fix/sarvam-speech",
+  "done_when": "config/providers.dev.toml selects provider sarvam for [stt] (saaras:v4, en-IN) and [tts] (bulbul:v4-flash, en-IN, a named en-IN speaker that the installed livekit-plugins-sarvam accepts for that model), with list prices read 2027-01-01 converted at 90 rupees to the dollar: 0.49 rupees a minute and 2 rupees per 1,000 characters. profile.build picks the STT and TTS adapter from the provider named in that file: sarvam, deepgram and google all work, an unknown name fails at start, and only the chosen providers' keys are read (SARVAM_API_KEY; no DEEPGRAM_API_KEY or GOOGLE_APPLICATION_CREDENTIALS needed on sarvam). The live STT gives interim transcripts, because MIN_INTERRUPTION_WORDS relies on them, so use sarvam.STTRealtime unless the installed plugin source shows another class does this; keep LiveKit's own end-of-turn settings in charge, keep stt and tts usage and cost recorded, and check from the plugin source what happens when its socket closes after 60 quiet seconds or drops mid-call: the interview must keep hearing the candidate. The consent notice names the configured speech services from the same file, so it says Sarvam for both, and still forces a new acceptance when provider, model or voice changes. scripts/voice-check.py works with the configured providers and needs only their keys. .env.example, docker-compose.yml comments and the lock file match. Focused tests cover provider choice, unknown provider, missing key, and the consent text for sarvam and for deepgram plus google, with no network calls. Keys are never logged.",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T16:59:13.975410+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The dev provider profile needs a Deepgram key and a Google Cloud billing account for speech. The owner has Sarvam free credits and chose on 2027-01-01 to use Sarvam for both speech to text and the interviewer's voice in the demo. Gemini stays for every model role. profile.py builds deepgram.STT and google.TTS directly, and disclosures.ts names Deepgram and Google Cloud Text-to-Speech as fixed text."
+}
