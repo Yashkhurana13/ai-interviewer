@@ -9,19 +9,21 @@ model = "gemini-3.1-flash-lite"
 
 # Live interview roles. First candidates only: the recorded provider check
 # (scripts/voice-check.py) confirms or replaces each model and the voice.
-# Prices are list prices read on 2026-12-08 (docs/research); the dev profile
-# runs inside free tiers and credit, so they measure cost rather than bill it.
+# Speech list prices read 2027-01-01: https://docs.sarvam.ai/api/getting-started/pricing
+# At INR 90 per USD: INR 0.49/minute STT; INR 2/1,000 characters TTS.
+# Model prices remain from 2026-12-08 (docs/research). Credits do not change list cost.
 [stt]
-provider = "deepgram"
-model = "nova-3"
+provider = "sarvam"
+model = "saaras:v4"
 language = "en-IN"
-usd_per_minute = 0.0048
+usd_per_minute = 0.0054444444444444445
 
 [tts]
-provider = "google"
-voice = "en-IN-Wavenet-D"
+provider = "sarvam"
+model = "bulbul:v4-flash"
+voice = "simran_en_conversation"
 language = "en-IN"
-usd_per_million_characters = 4.0
+usd_per_million_characters = 22.22222222222222
 
 [llm.talker]
 model = "gemini-3.1-flash-lite"

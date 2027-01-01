@@ -3,9 +3,10 @@ name = "proto-agent"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "livekit-agents>=1.9,<2",
+    "livekit-agents>=1.9.8,<2",
     "livekit-plugins-deepgram>=1.9,<2",
     "livekit-plugins-google>=1.9,<2",
+    "livekit-plugins-sarvam>=1.9.8,<2",
     "livekit-plugins-silero>=1.9,<2",
 ]
 
