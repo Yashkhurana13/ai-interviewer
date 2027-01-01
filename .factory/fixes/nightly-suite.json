@@ -15,9 +15,9 @@
   "known": [],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "c6bc2e5233ea7546117a9e122736d7d7e0f14175ddce3a3e5aac29e76ccbedc1",
-    "changed": "5a1a38b820f96496172cfcf997feb657d0232fb011bf881639944231af411060",
-    "commit": "a2fba4584ec16191473da994196a962d4adec179",
+    "branch_diff": "b33527bd2ce8819c4e91e1aa4f014bb02900afa4af4de542ce82a6483eb633c3",
+    "changed": "0b4103731873a88b410b5d8bf68a567b6f640fc865f75f30623b2197e2bea81c",
+    "commit": "7cee970df838bd773292d6a02073fb75fafd16f2",
     "dismissals": [],
     "family": "claude",
     "finding_numbers": {
@@ -25,7 +25,7 @@
     },
     "findings": [
       {
-        "body": "Gain 2, Work 1, Harm 1\nThe last clause of the Done-when can only be shown after the merge: a full `npm test` run, or the scheduled nightly run, on the default branch. The proof list marks this clause `pending after merge; coordinator owns the nightly result`, so there is nothing on this branch that could prove it yet. Everything else in the Done-when is met on this branch:\n- `e2e/fixtures/app.mjs:50` runs `next start` with `NODE_ENV: 'production'` against the build that `scripts/check.mjs:41` makes before `test:core` and `test:browser`.\n- `no-reload.ts` and its `browser` fixture override are gone.\n- `htmlLimitedBots: /.*/` keeps the title, and the new test in `product-name.spec.ts` covers it.\nCheck: read the next scheduled (nightly) `npm test` run on the default branch after the merge. Every desktop and Edge browser spec and `test:core` must pass, with no timeouts in `press.ts`, `ownerState` or `app.stop()`.\nOwner: coordinator.",
+        "body": "Gain 2, Work 1, Harm 1\nCarried from the previous round. Nothing on this branch can close it: the last Done-when clause can only be shown by a full `npm test` run, or the scheduled nightly run, on the default branch after the merge. The proof list still marks it `pending after merge; coordinator owns the nightly result`. This round's change (wait for pooled clients to close before `DROP DATABASE ... WITH (FORCE)` in `e2e/fixtures/app.mjs:101-104`, plus the new teardown test in `tests/core/access.test.ts`) targets another nightly teardown failure, so it is part of what that run must confirm.\nCheck: read the next scheduled (nightly) `npm test` run on the default branch after the merge. Every desktop and Edge browser spec and `test:core` must pass, with no timeouts in `press.ts`, `ownerState` or `app.stop()`, and no 'terminating connection due to administrator command' errors during fixture disposal.\nOwner: coordinator.",
         "file": "e2e/fixtures/app.mjs",
         "follow_up": "Pending after merge",
         "gain": 2,
@@ -36,12 +36,12 @@
         "work": 1
       }
     ],
-    "id": "6a4bc4d9-514d-4162-952e-fd628416e051",
+    "id": "5410c3d2-3c1f-446b-8463-a097a3f7c34b",
     "last_finding_number": 1,
     "status": "clean"
   },
   "round": 4,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-01T18:26:53.151504+00:00",
@@ -70,6 +70,10 @@
       "at": "2027-01-01T19:04:06.609630+00:00",
       "round": 4,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-01T19:08:20.350711+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
