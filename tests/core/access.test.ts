@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createConnection } from 'node:net';
+import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { createEnvironment, startApp, ownerPassword } from '../../e2e/fixtures/app.mjs';
 import { sessionCookie } from '../../e2e/api/session.ts';
@@ -84,7 +86,17 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     assert.match(signedOut.headers.get('set-cookie')!, /screenly\.session=;.*Max-Age=0/i);
     // Persistence survives a process restart, with the same signed session.
     const previousOutput = app.output();
-    await app.stop();
+    // Extend the restart check: an idle browser connection must not hold teardown open.
+    // Graceful shutdown can wait forever; this uses the real socket and needs no test seam.
+    const idle = createConnection({ host: '127.0.0.1', port: Number(new URL(app.baseURL).port) });
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await once(idle, 'connect');
+      await Promise.race([
+        app.stop(),
+        new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('App stop waited for an idle connection')), 3000); }),
+      ]);
+    } finally { clearTimeout(deadline); idle.destroy(); }
     app = await startApp(fixture.env);
     const persisted = await fetch(endpoint(), { headers: { cookie } });
     assert.equal(persisted.status, 200);

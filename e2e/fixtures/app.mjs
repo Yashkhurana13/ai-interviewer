@@ -56,7 +56,8 @@ export async function startApp(env) {
     if (child.exitCode !== null) return;
     const exited = once(child, 'exit');
     if (process.platform === 'win32') await run('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-    else process.kill(-child.pid, 'SIGTERM');
+    // Disposable servers must stop even when a browser leaves an idle connection open.
+    else process.kill(-child.pid, 'SIGKILL');
     await exited;
   }
   try {
