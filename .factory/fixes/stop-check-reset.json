@@ -1,0 +1,16 @@
+{
+  "base": "9f67bd7a411b5c0b686e5e46ff52e2fd69dccf2d",
+  "branch": "fix/stop-check-reset",
+  "done_when": "The idle-connection check accepts a reset as well as a clean close, stop() can be called twice safely, and the full suite passes on main",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T19:41:46.362197+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The full suite on main failed in the new idle-connection check in tests/core/access.test.ts: a killed server can reset that connection, and the test socket has no error handler, so Node raises an uncaught ECONNRESET. Also, stop() in e2e/fixtures/app.mjs only checks exitCode, which stays null after SIGKILL, so a second stop() fails with ESRCH."
+}
