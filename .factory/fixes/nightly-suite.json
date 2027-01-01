@@ -40,8 +40,8 @@
     "last_finding_number": 1,
     "status": "clean"
   },
-  "round": 3,
-  "status": "waiting for checks",
+  "round": 4,
+  "status": "fixing",
   "steps": [
     {
       "at": "2027-01-01T18:26:53.151504+00:00",
@@ -65,13 +65,18 @@
     {
       "at": "2027-01-01T18:55:55.632163+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-01T19:04:06.609630+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "c88176a8917583bc07eea3e1f1544f02286830e3",
+    "close": "f6b54177-f77c-43c7-ac4f-57fadc86c32c",
+    "head": "f379e41acbf491634431765601a4c5e137d50446",
     "keys": {},
-    "round": null
+    "round": 3
   },
   "why": "The nightly full test suite failed twice on the same commit. The browser tests run against next dev, where a page becomes interactive only after React debug data arrives over the live-reload WebSocket; when that data is lost the page never becomes interactive. Separately, the app streams page metadata, so a self-refreshing page can have no title for about 300 ms, in production too.",
   "worker": "codex"
