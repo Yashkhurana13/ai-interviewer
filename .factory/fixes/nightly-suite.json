@@ -1,0 +1,16 @@
+{
+  "base": "f179b84308f6cfd5c86aed8fef4fa0c11e0b1369",
+  "branch": "fix/nightly-suite",
+  "done_when": "The browser and endpoint tests run against the production build that npm test already makes, the live-reload interception is gone, a page that refreshes itself never loses its title (covered by a browser test), and the full suite passes on main",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-01T18:26:53.151504+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The nightly full test suite failed twice on the same commit. The browser tests run against next dev, where a page becomes interactive only after React debug data arrives over the live-reload WebSocket; when that data is lost the page never becomes interactive. Separately, the app streams page metadata, so a self-refreshing page can have no title for about 300 ms, in production too."
+}
