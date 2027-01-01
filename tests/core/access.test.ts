@@ -87,15 +87,24 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     // Persistence survives a process restart, with the same signed session.
     const previousOutput = app.output();
     // Extend the restart check: an idle browser connection must not hold teardown open.
-    // Graceful shutdown can wait forever; this uses the real socket and needs no test seam.
+    // A killed server may reset the socket; other socket errors must still fail this check.
+    // Reuse the real restart boundary: repeated shutdown previously threw ESRCH after SIGKILL.
+    // No production seam; extend this check because it already owns idle-server teardown.
     const idle = createConnection({ host: '127.0.0.1', port: Number(new URL(app.baseURL).port) });
+    let socketError: Error | undefined;
+    idle.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ECONNRESET') socketError = error;
+    });
+    const closed = new Promise<void>(resolve => idle.once('close', () => resolve()));
     let deadline: ReturnType<typeof setTimeout> | undefined;
     try {
       await once(idle, 'connect');
       await Promise.race([
-        app.stop(),
+        Promise.all([app.stop(), closed]),
         new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('App stop waited for an idle connection')), 3000); }),
       ]);
+      await assert.doesNotReject(app.stop());
+      assert.equal(socketError, undefined);
     } finally { clearTimeout(deadline); idle.destroy(); }
     app = await startApp(fixture.env);
     const persisted = await fetch(endpoint(), { headers: { cookie } });

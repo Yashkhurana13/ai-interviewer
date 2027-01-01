@@ -53,7 +53,7 @@ export async function startApp(env) {
   child.stdout.on('data', value => { output = (output + value).slice(-12000); });
   child.stderr.on('data', value => { output = (output + value).slice(-12000); });
   async function stop() {
-    if (child.exitCode !== null) return;
+    if (child.exitCode !== null || child.signalCode !== null) return;
     const exited = once(child, 'exit');
     if (process.platform === 'win32') await run('taskkill', ['/pid', String(child.pid), '/T', '/F']);
     // Disposable servers must stop even when a browser leaves an idle connection open.
