@@ -30,7 +30,7 @@ def keyterms(dispatch):
 
     def add(value):
         value = value.strip(' \t.-:')
-        if (not value or len(value) > 80 or len(value.split()) > 6 or private.search(value)
+        if (not value or len(value) > 64 or len(value.split()) > 6 or private.search(value)
                 or not re.fullmatch(r"[\w .+#/&()-]+", value) or value.casefold() in seen):
             return
         seen.add(value.casefold())

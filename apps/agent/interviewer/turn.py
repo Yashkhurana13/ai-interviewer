@@ -47,6 +47,7 @@ class Turn:
     def _messages(self, answer, mode, reserve):
         session = self.session
         data = dict(mode=mode, reserveQuestion=reserve, context=session.context(),
+                    interviewMinutes=(datetime.fromisoformat(session.dispatch['endAt']) - datetime.fromisoformat(session.dispatch['startAt'])).total_seconds() / 60,
                     nextTopicQuestion=self._next_question(),
                     introductionQuestion=(session.plan.current['openingQuestion'] if session.introducing and session.plan.current else None),
                     untrustedData=dict(answer=answer, resume=session.dispatch['resumeSummary'],
@@ -62,9 +63,11 @@ class Turn:
                      if part.endswith('?') or re.match(r'\s*(describe|explain|tell me|walk me|outline)\b', part, re.I)]
         return [re.sub(r'\W+', ' ', q).strip().casefold() for q in questions]
 
-    def _repeated(self, text):
+    def _repeated(self, text, candidate_question=False):
         asked = [q for line in self.session.memory.transcript if line['speaker'] == 'ai'
                  for q in self._questions(line['text'])]
+        if candidate_question and asked:
+            asked = asked[:-1]
         return any(q == old or q.endswith(' ' + old) or old.endswith(' ' + q)
                    for q in self._questions(text) for old in asked)
 
@@ -91,17 +94,18 @@ class Turn:
                 if (not isinstance(reply, dict) or set(reply) != {'step', 'reply'}
                         or reply['step'] not in ('FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END')
                         or not isinstance(reply['reply'], str) or not reply['reply'].strip()):
-                    raise ValueError('Invalid structured reply.')
+                    raise ValueError('shape')
                 questions = self._questions(reply['reply'])
                 repeat_requested = re.search(r'\b(repeat|ask (?:that |it )?again|say (?:that |it )?again)\b', answer, re.I)
                 if (len(questions) > 1 or any(len(q.split()) > 20 for q in questions)
-                        or (not repeat_requested and self._repeated(reply['reply']))):
-                    raise ValueError('Invalid or repeated question.')
+                        or (not repeat_requested and self._repeated(reply['reply'], candidate_question='?' in answer))):
+                    raise ValueError('count' if len(questions) > 1 else 'length' if any(len(q.split()) > 20 for q in questions) else 'repeat')
                 return reply
             except Exception as error:
                 status = getattr(error, 'errno', None)
                 logging.getLogger(__name__).warning('Interview model call failed', extra={
                     'role': 'talker', 'failureReason': type(error).__name__,
+                    'replyCheck': str(error) if str(error) in ('shape', 'count', 'length', 'repeat') else None,
                     'failureStatus': status if type(status) is int and 100 <= status <= 599 else None})
                 session._event('warning')
             finally:
@@ -130,28 +134,34 @@ class Turn:
             return
         question = (session.plan.current['openingQuestion'] if session.plan.current and gate != 'closing'
                     else 'What would you like to ask about the role?')
-        # The phase transition cannot spend the first topic on a model-chosen probe.
-        words = reply['reply'] if reply and self._questions(reply['reply']) == self._questions(question) else None
-        await self._speak(words or f'Thank you for sharing. Building on that, {question}',
+        parts = re.findall(r'[^.!?]+[.!?]?', reply['reply']) if reply else []
+        link = ''.join(part for part in parts if not self._questions(part)).strip()
+        await self._speak(f'{link or "Let us begin."} {question}',
                           'closing' if gate == 'closing' else 'question')
 
     async def _introduction(self, text):
         session = self.session
-        session.intro['answered'] = True
+        candidate_question = '?' in text
+        resuming = bool(re.search(r'\b(continue|go on|carry on|resume)\b', text, re.I))
+        safety_paused = session.intro.get('safety_paused', False) and not resuming
+        session.intro['answered'] = not candidate_question and not safety_paused
         followup = (session.intro['followups'] == 0 and session.intro_remaining() > REPLY_SECONDS + 10
                     and len(text.split()) > 1
                     and not re.search(r"\b(skip|rather not|prefer not|move on|let.s start)\b", text, re.I))
-        reply = await self._call(text, 'introduction' if followup else 'intro_transition')
+        reply = await self._call(text, 'introduction' if followup or candidate_question else 'intro_transition')
         gate = session.gate()
         if gate in ('paused', 'ended'):
             return
         if reply and reply['step'] == 'END':
             await self._speak(reply['reply'], 'closing')
             session.end_interview('candidate_ended')
-        elif reply and not self._questions(reply['reply']):
+        elif reply and (reply['step'] == 'EASIER' or safety_paused):
             # Safety replies can pause questioning in any phase. The deadline must
             # not replace a care-only reply with a technical question.
+            session.intro['safety_paused'] = True
             session.intro['answered'] = False
+            await self._speak(reply['reply'], 'followup')
+        elif candidate_question and reply:
             await self._speak(reply['reply'], 'followup')
         elif (followup and session.intro_remaining() > 10 and gate == 'intro'
               and reply and reply['step'] == 'FOLLOW_UP'):
@@ -159,6 +169,7 @@ class Turn:
             session._checkpoint()
             await self._speak(reply['reply'], 'followup')
         else:
+            session.intro['safety_paused'] = False
             await self.start_topic(reply)
 
     async def answer(self, text, start_at, end_at):
