@@ -76,10 +76,31 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "a685eaeb6407453950247c0d7ac10ce85111484b57f40f7c3739556e250a1e9b",
-    "changed": "dbb3a548d84b3942ebbfa749576ad92eb69ee56b311e4619cd50a7abf48186cd",
-    "commit": "214e7fba336af8c11dae5a22aa10a383cd3246c2",
-    "dismissals": [],
+    "branch_diff": "5c852764892566cff7d100cacd7afb2a845e976f8440e28e042ab0b49fe0ba30",
+    "changed": "b1487cd1336a94dd298dd359ca4f73deba24dc8b8a3f65a535ecc85a833cd3bb",
+    "commit": "3253e6d1d427137dfd480602439f4918a987dc27",
+    "dismissals": [
+      {
+        "because": "known: Named follow-up at the round limit",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 2
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 3
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 4
+      }
+    ],
     "family": "claude",
     "finding_numbers": {
       "1": 1,
@@ -89,53 +110,52 @@
     },
     "findings": [
       {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. `last_question()` now counts lines of kind `followup` (entrypoint.py:108). It did this to let the introduction follow-up be repeated, but the change applies to the whole call. `say()` and `repeat()` already record the welcome-back line (`Welcome back. Q`), the restart line (`Sorry about that, let us continue. Q`) and every repeat as kind `followup` (entrypoint.py:121, 129, 162). So once a candidate has rejoined, pressing Repeat says `Welcome back. Q` again. A second drop makes the interviewer say `Welcome back. Welcome back. Q`, and after a worker restart the line becomes `Welcome back. Sorry about that, let us continue. Q`. Before this branch only `question`/`cross`/`closing` lines counted, so the original question was repeated cleanly. No test has two rejoins, or a Repeat after a rejoin, in the topic phase.\nCase: normal use - a candidate on home broadband drops and rejoins twice in a call, or presses Repeat after rejoining, and hears the prefix repeated.\nFix: keep `followup` out of this list except for the one introduction follow-up (for example, check `session.introducing`), or strip the returning prefix.",
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. Not fixed in this round. This is already a known follow-up ('Named follow-up at the round limit'), so it is repeated here only because the repair review asks for every unfixed finding. `last_question()` still counts `followup` lines (entrypoint.py:110). `say()` and `repeat()` still record lines like 'Welcome back. Q' and 'Sorry about that, let us continue. Q' as `followup` (entrypoint.py:123, 131, 167). So after a rejoin, pressing Repeat or dropping a second time speaks the prefix again. The new `care_pause` early return (entrypoint.py:105) covers only the care state.\nCase: normal use - a candidate drops and rejoins twice, or presses Repeat after rejoining, and hears 'Welcome back.' repeated.",
         "file": "apps/agent/interviewer/entrypoint.py",
-        "follow_up": "Named follow-up at the round limit",
         "gain": 3,
         "harm": 3,
-        "line": 108,
+        "line": 110,
         "priority": "P1",
         "title": "Repeat and rejoin now replay their own 'Welcome back.' prefix for the rest of the interview",
         "work": 1
       },
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. The candidate can drop after answering the introduction and getting the follow-up (`answered=True`, `followups=1`). If the introduction deadline passes while they are gone, the original `intro_timeout` fires during the pause and does nothing (gate is `paused`). On rejoin, `open()` starts a new `intro_timeout` with `intro_remaining()==0` (entrypoint.py:159-160). It then says `Welcome back. <follow-up>` through `say()`, which takes the uncontended lock first. As soon as that line ends, the timeout task gets the lock, sees `introducing`, `answered` and `began is None`, and calls `start_topic()`. So the candidate hears the follow-up re-asked and then, with no chance to answer, `Thank you for sharing. Building on that, <opening question>`. A worker restart after the deadline does the same with the `RESTORED` prefix. The `restart` and `rejoin` test cases recover before the deadline, so they miss this.\nCase: normal use - the candidate drops while thinking about the introduction follow-up and rejoins more than a minute later, past the 2-minute introduction.\nFix: in `open()`, when the introduction is answered and its time is up, start the topic with the welcome-back prefix instead of repeating the follow-up.",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. If care is not paused, `open()` still starts `intro_timeout()` with `intro_remaining()==0` (entrypoint.py:164-165). It then says `returning + last_question()` (entrypoint.py:167). Once that line ends, the timeout takes the lock and calls `start_topic()` (entrypoint.py:153-155). The candidate hears the follow-up again and then the first topic question, with no chance to answer in between.\nCase: normal use - the candidate drops during the introduction follow-up and rejoins after the 2-minute introduction has ended.",
         "file": "apps/agent/interviewer/entrypoint.py",
         "gain": 3,
         "harm": 2,
-        "line": 159,
+        "line": 165,
         "priority": "P1",
         "title": "A rejoin after the introduction deadline re-asks the follow-up and then immediately asks the first topic question",
         "work": 1
       },
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. `keyterms()` reads resume names only from lines that begin exactly with one of its labels followed by `:`/`|`/`-` (profile.py:51), or from experience prose. Common headings do not match:\n- `Technical Skills: Python, Django` (`technolog` does not match `Technical`)\n- `Programming Languages: ...`\n- `Frameworks & Tools: ...`\n- a `SKILLS` heading with the list on the next line\nThose lines contain no work verb, so the prose branch ignores them too. In prose, the CamelCase pattern misses single-word or all-capitals names (`Flipkart`, `Infosys`, `Python`, `PostgreSQL`, `GraphQL`) unless the line says `at X`. The resume text comes from pdfjs with line breaks kept (apps/web/src/server/providers/pdf.provider.ts:17), so real resumes reach this code in exactly these shapes. On them, the list falls back to the plan's competencies, which are generic words. The Done-when wants technology, product and company names from the resume. The new test only uses the ideal labels `Company:`/`Products:`/`Technologies:`, so it passes while typical resumes yield none.\nCase: normal use - a candidate whose resume says `Technical Skills: Python, FastAPI, PostgreSQL` gets no resume keyterms.\nFix: allow an optional qualifier word before the label (`technical`, `programming`, `&`-joined labels) and add one such line to the test.",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. This round only lowered the length cap from 80 to 64 (profile.py:33). The label match is still `\\s*(?:labels)\\s*[:|-]` anchored at the start of the line (profile.py:53), so 'Technical Skills: Python, FastAPI', 'Programming Languages: ...' and 'Frameworks & Tools: ...' still yield no resume keyterms.\nCase: normal use - a resume line 'Technical Skills: Python, FastAPI, PostgreSQL' adds no names to the keyterms.",
         "file": "apps/agent/interviewer/providers/profile.py",
         "gain": 3,
         "harm": 2,
-        "line": 51,
+        "line": 53,
         "priority": "P1",
         "title": "Keyterm extraction skips the most common resume skill headings, so most resumes add few or no names",
         "work": 1
       },
       {
-        "body": "Gain 3, Work 2, Harm 2\nRaise: Functional. `start_topic()` calls `finish_intro()`, which sets `intro['ended_at']` to the time after the talker call returns, up to 4 s after the candidate's turn ended (turn.py:127, session.py:73). `answer()` then drops any candidate turn that started before `ended_at`: it records the turn and returns without replying (turn.py:170-172). This guard was meant for late transcripts after the deadline timer, but it also covers the normal transition. A nervous candidate often pauses for more than the 1 s endpoint mid-introduction and keeps talking. That second turn waits for the lock while the transition question is spoken, and may interrupt it. Then it is silently ignored. The candidate gets no reply, and may have heard only part of the first topic question. Before this branch, an overlapping turn always got a reply.\nCase: normal use - the candidate adds a sentence to their introduction after a short pause, while the interviewer prepares the topic link.\nFix: set `ended_at` from the last introduction answer's end, not from the moment the model reply arrives, or only skip turns that started before the deadline timer fired.",
+        "body": "Gain 3, Work 2, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `finish_intro()` still sets `ended_at` when `start_topic()` runs, which is after the talker reply arrives (session.py:75). `answer()` still saves and silently drops any turn that started before `ended_at` (turn.py:191-193). So if the candidate keeps talking after a short pause, while the transition reply is being prepared, that speech gets no reply.\nCase: normal use - the candidate adds a sentence to their introduction after a one-second pause.",
         "file": "apps/agent/interviewer/turn.py",
         "gain": 3,
         "harm": 2,
-        "line": 170,
+        "line": 191,
         "priority": "P1",
         "title": "Speech that continues during the introduction-to-topic model call is saved but never answered",
         "work": 2
       }
     ],
-    "id": "6f4e90d0-36b1-4f22-84b2-a218a26f2c13",
+    "id": "9dc51cfa-5983-473b-9fab-e030b11a9022",
     "last_finding_number": 4,
     "status": "clean"
   },
   "round": 3,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-02T08:36:32.446953+00:00",
@@ -159,6 +179,10 @@
       "at": "2027-01-02T13:43:29.652755+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T14:02:21.783199+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
