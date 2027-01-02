@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { TokenVerifier } from 'livekit-server-sdk';
@@ -99,6 +100,13 @@ test('an interview starts once per invitation, with a scoped room pass and a con
     assert.equal(dispatch.profile, 'dev');
     assert.equal(dispatch.modelVersions.planner, plan.plannerModel);
     assert.equal(dispatch.promptVersions.planner, plan.promptHash);
+    // Extend this HTTP dispatch owner: deleting role prompts must not break admission,
+    // and the only live reply prompt hash must identify the file the worker reads.
+    // Old coverage checked only the planner hash; no new production seam is needed.
+    assert.equal(dispatch.promptVersions.talker, createHash('sha256').update(
+      readFileSync('apps/agent/interviewer/prompts/talker.md')).digest('hex'));
+    assert.equal(dispatch.promptVersions.judge, undefined);
+    assert.equal(dispatch.promptVersions.frontier, undefined);
     assert.equal(dispatch.consent.version, disclosure.version);
     assert.ok(dispatch.consent.acceptedAtUtc);
 

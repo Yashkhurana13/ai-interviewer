@@ -36,10 +36,10 @@ apps/agent/
     clock.py         end_at, topic budgets, grace, closing segment
     plan_state.py    topic cursor, cross budgets, extra-time mode
     memory.py        FullTranscript, WorkingContext, topic summaries
-    turn.py          per-turn pipeline: filler, time gate, judge, talker, frontier
+    turn.py          per-turn time gate, structured talker reply and playback
     backup.py        local crash backup and restore
-    providers/       stt.py, llm.py (talker, judge, frontier, summariser), tts.py, mocks
-    prompts/         talker.md, judge.md, frontier.md, summariser.md
+    providers/       stt.py, llm.py (talker, summariser), tts.py, mocks
+    prompts/         talker.md (summariser instruction lives in the adapter)
   jobs/
     runner.py        polls the jobs table and calls web job endpoints
     stitch.py        ffmpeg concat of recording segments
@@ -246,53 +246,68 @@ class PlanState:
     cursor: int; extra_time: bool; reserve_cursor: int; struggling: bool
 ```
 
-The cached prefix order is: tools, then `brief`, then `topic_summaries`, then `current_lines`, then the status line.
-Tool definitions never change during a call, because changing them breaks the cache.
+The context prefix contains `brief`, role and resume data, followed by summaries,
+current lines and the status line. The single talker request also receives the
+full heard conversation so that privacy and safety decisions survive compaction.
+There are no function tools.
 
 ### 6.3 Per-turn algorithm
 
 ```text
 on end_of_turn(candidate_text):
-    transcript.append(candidate line); context.current_lines.append(...)
-    if clock.closing_due():           reply = talker(mode="closing")
-    elif plan_state.topic_out_of_time(clock):                # time gate, code only
-        plan_state.force_or_nudge_topic_end()                # nudge first, force after grace
-        reply = talker(mode="next_topic")
-    else:
-        verdict = judge(context.current_topic_view(), candidate_text)   # CROSS | NO | NO_IDEA, 1 token
-        if verdict == CROSS and topic.cross_used < topic.cross_budget:
-            topic.cross_used += 1; reply = frontier(context.cross_view())
-        elif verdict == NO_IDEA:
-            topic.cross_budget = topic.cross_used; plan_state.struggling = True
-            reply = talker(mode="kind_move_on")
-        else:
-            reply = talker(mode="continue")
-    speak_streaming(reply)                                    # TTS streams sentence by sentence
-    on_spoken(heard_text): transcript.append(ai line, interrupted=heard_text != reply)
-    backup.schedule()                                         # background, off the reply path
+    record candidate answer on the topic they answered
+    gate = session.gate()                         # code owns time and closing
+    if ended or paused: return
+    result = talker(answer, context, nextTopicQuestion, mode, reserveQuestion)
+    validate JSON step and nonempty reply; reject long or repeated questions
+    retry once on failure, sharing the four-second total limit
+    recheck gate before any action or playback; never call again for a new gate
+    FOLLOW_UP -> session.cross('CROSS'); exhausted budget -> CONTINUE
+    EASIER -> session.cross('NO_IDEA')
+    MOVE_ON -> session.end_topic(); use the same reply for the next question
+    speak reply, or an unasked planned fallback when generation failed
+    record only the heard prefix, with interruption and timestamps
+    END -> session.end_interview('candidate_ended') after the spoken closing
 ```
 
-- Talker tools: `end_topic()` and `end_interview(reason)`. `end_interview` is honoured only for `candidate_ended` or `abuse`; code owns `time_up`.
-- When `end_topic()` fires, code advances the cursor and starts `summarise(topic)` in the background. When the summary is ready, it replaces that topic's lines in `current_lines`, keeping the last `KEEP_RAW_EXCHANGES` (default 3).
-- Extra-time mode starts when every topic is done and `clock.remaining_before_closing() > EXTRA_TIME_MIN_MINUTES * 60`. The talker gets the next reserve question: alternating technical and behavioural, easier variant first when `struggling`.
-- Every model call has a timeout:
-  - judge `JUDGE_TIMEOUT_MS` (default 800); on timeout the verdict is NO
-  - frontier `FRONTIER_TIMEOUT_MS` (default 4000); on timeout the talker replies
-  - talker `TALKER_TIMEOUT_MS` (default 4000); one retry shares the 4000 ms budget, then the next planned probe or opening question is spoken; logs include role and failure class, never candidate text
+The schema is a small object with required `step` and `reply`. `step` is an enum:
+`FOLLOW_UP`, `CONTINUE`, `EASIER`, `MOVE_ON`, `END`. Code validates exact keys and
+nonempty words before acting; there is no action-only function response. Gemini
+uses `response_mime_type=application/json` and `response_schema`, without array
+length constraints. Live generation is capped at 320 output tokens.
+
+`MOVE_ON` uses the next topic opening supplied to the call. Topic summaries run
+in the background as before. Forced time transitions and protected closing
+cannot be overridden by a late reply; code uses a planned fallback instead of
+making another call. END is only for a stop request or abuse; code alone owns
+`time_up`. The two-field schema records END as `candidate_ended` rather than
+asking the model to supply a separate end reason.
+
+The total reply deadline is four seconds. The first attempt has half the budget;
+one retry gets the remaining time. Logs record role, failure class and numeric
+provider status, never exception messages or candidate text. Fallbacks exclude
+questions already heard, including imperative plan openings. If all available
+questions are exhausted, code moves on or offers to pause instead of repeating.
+
+Extra-time mode still uses alternating technical and behavioural reserve
+questions, with easier variants when struggling. `session.cross()` and
+`plan_state` keep their existing budget behaviour and saved shapes. Historic
+`judge` events and judge/frontier usage remain accepted by stored contracts.
 
 ### 6.4 Listening and replies
 
 All spoken audio uses the configured TTS. There are no recorded acknowledgement
 or listening clips, player, clip echo guard or clip settings. Endpointing waits
 at least 1.0 second after speech stops so late STT finals join the same answer.
-Every topic answer, including short answers, reaches the judge. The talker uses
+Every finished answer, short or long, reaches the single structured talker call. The talker uses
 conversation context: acknowledge what was said without praise, answer candidate
 questions first, then ask one single-part question of at most 20 words. Make the
 first do-not-know easier on the same topic and end the topic on the second in a
 row. Never revisit a subject declined as private or confidential. Self-harm or
 wanting to die overrides interview questions: respond with care, suggest someone
 trusted or local emergency help, offer to end, and wait for explicit agreement
-to continue. The frontier uses the same question length limit.
+to continue. Company, team and culture facts must come only from supplied role
+data; missing facts are stated as unavailable.
 
 ### 6.5 Crash backup
 
@@ -313,9 +328,7 @@ to continue. The frontier uses the same question length limit.
 | Prompt | Input | Output |
 |---|---|---|
 | `planner` (web) | JD, resume text, approved rubric, `interview_minutes` | Plan JSON: topics (id, title, why, budget_s, opening_question, probes, must_cover), reserve_bank (id, kind, question, easier_variant) |
-| `talker` | Brief, summaries, current lines, status line, mode | One spoken reply, at most 2 sentences unless reading a question |
-| `judge` | Current topic title and probes, last answer, claims list | Exactly one token: `CROSS`, `NO` or `NO_IDEA` |
-| `frontier` | Brief, topic summaries, current lines, claims | One cross-question of at most 30 words, probing a stated-but-unshown claim |
+| `talker` | Brief, role, resume, summaries, heard conversation, topic, status, mode, next opening, reserve | JSON step and reply; one question of at most 20 words |
 | `summariser` | The topic's lines | TopicSummary JSON |
 | `scorer` (web) | Full transcript, rubric | Competency scores with quotes, seq numbers and timestamps |
 
@@ -326,7 +339,7 @@ Prompt files are versioned, and the version is stored with the session.
 
 ```python
 class STT(Protocol):  stream(audio) -> AsyncIterator[Transcript]
-class LLM(Protocol):  complete(role, messages, tools=None, max_tokens, timeout_ms) -> Stream | Result
+class LLM(Protocol):  complete(role, messages, *, max_tokens) -> Result
 class TTS(Protocol):  stream(text) -> AsyncIterator[AudioFrame]
 ```
 
@@ -349,7 +362,7 @@ Concrete models are filled in by the measurement test. Until then the profiles n
   - every `seq` and timestamp exists
 - On a validation failure it retries once, then sets the status to `scoring_failed`.
 - Area scores, the overall score and the recommendation are computed in code: decision 0010's rule, applied to unrounded values.
-- Delivery features, video, integrity flags and listening clips never reach the scorer.
+- Delivery features, video and integrity flags never reach the scorer.
 
 ## 10. Security details
 
@@ -377,11 +390,9 @@ Concrete models are filled in by the measurement test. Until then the profiles n
 | `CLOSING_MINUTES` | 5 | Protected closing segment |
 | `TOPIC_GRACE_SECONDS` | 90 | Grace after a topic budget before forcing |
 | `CROSS_BUDGET_PER_TOPIC` | 3 | Cross-question limit per topic |
-| `JUDGE_MIN_WORDS` | 20 | Shorter answers skip the judge |
 | `KEEP_RAW_EXCHANGES` | 3 | Exchanges kept verbatim after a topic summary |
 | `EXTRA_TIME_MIN_MINUTES` | 5 | Minimum time left to enter extra-time mode |
 | `MIN_INTERRUPTION_WORDS` | 2 | Words needed to interrupt the AI |
-| `JUDGE_TIMEOUT_MS`, `TALKER_TIMEOUT_MS`, `FRONTIER_TIMEOUT_MS` | 800, 4000, 4000 | Model timeouts |
 | `REJOIN_WINDOW_SECONDS` | 300 | Room departure timeout |
 | `END_PUSH_GRACE_SECONDS`, `AGENT_TOKEN_GRACE_SECONDS` | 300, 3600 | End handling |
 | `ROOM_TOKEN_TTL_SECONDS` | 600 | Candidate room pass lifetime |
@@ -413,4 +424,4 @@ Concrete models are filled in by the measurement test. Until then the profiles n
 - **Scripted interview sim:** a fake candidate script runs through the real `turn.py` with mock providers, covering all topics, forced topic end, extra time, disconnect and rejoin, crash restore and closing.
 - **Web integration:** the capacity race (two bookings for the last place), the join window, the end push (auth, idempotency, schema), webhook signatures, job claiming and retries, scoring validation and the recommendation boundaries.
 - **Browser (Playwright):** booking in a non-India time zone, consent, resume, the wait screen with the locked Start button, device check, room, closing message.
-- **Real-provider check (manual, consented):** latency per turn, echo test for the listening clips, Indian-English transcription. This is the measurement test in HLD section 13.
+- **Real-provider check (manual, consented):** latency per turn, the configured TTS voice, late final transcripts and Indian-English transcription. This is the measurement test in HLD section 13.

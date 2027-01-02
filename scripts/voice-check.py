@@ -103,7 +103,7 @@ async def main(speech_dir):
     references = [words(clip.with_suffix('.txt').read_text()) for clip in clips]
     if not all(references):
         raise SystemExit('Every speech sample needs a nonempty human-corrected reference.')
-    model_ms = {role: [] for role in ('judge', 'frontier', 'talker')}
+    model_ms = {role: [] for role in ('talker',)}
     failed = dict.fromkeys(model_ms, 0)
     errors = spoken = seconds = characters = 0
     stt_ms, stt_failed, voice_ms, tts_failed, starts = [], 0, [], 0, []
@@ -127,14 +127,25 @@ async def main(speech_dir):
                     spoken += len(said)
                     seconds += length
 
-                    # Probe each role independently with the live prompts, limits and validation.
-                    for role, timings in model_ms.items():
-                        started = time.monotonic()
-                        reply = await turn._call(role, heard, 'continue')
-                        timings.append((time.monotonic() - started) * 1000)
-                        failed[role] += int(reply is None)
-                        if role == 'talker':
-                            text = reply.text if reply else turn._fallback(interview.gate())
+                    # Exercise the same structured turn and playback path as a call.
+                    class CheckAudio:
+                        text = ''
+
+                        async def speak(self, text):
+                            from interviewer.turn import Heard
+                            self.text = text
+                            now = datetime.now(timezone.utc)
+                            return Heard(text, now, now)
+
+                    output = CheckAudio()
+                    turn.audio = output
+                    started = time.monotonic()
+                    before_warnings = sum(e['type'] == 'warning' for e in interview.events)
+                    now = datetime.now(timezone.utc)
+                    await turn.answer(heard or 'No transcript available.', now, now)
+                    model_ms['talker'].append((time.monotonic() - started) * 1000)
+                    failed['talker'] += int(sum(e['type'] == 'warning' for e in interview.events) > before_warnings)
+                    text = output.text
                     started = time.monotonic()
                     first_ms = None
                     try:
@@ -206,7 +217,7 @@ Adapter versions: {packages}.
 The reply estimate adds the configured minimum pause ({ENDPOINT_SECONDS * 1000:.0f} ms)
 to the talker request and synthesis time to the first audio frame. Transcription
 is timed separately because it submits a recorded clip; a call streams the microphone.
-The estimate excludes LiveKit transport, the acknowledgement, and the turn detector.
+The estimate excludes LiveKit transport, the turn detector. The acknowledgement is part of the model reply.
 The cost estimate applies list prices to submitted STT audio, returned model tokens,
 and requested TTS characters. Providers may bill failed requests differently.
 Acoustic quality through a room speaker and microphone still needs the room check.

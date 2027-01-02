@@ -1,34 +1,19 @@
 """STORY: listen-and-respond.
 Protect answer routing and recovery at the spoken-turn boundary. Existing
 short-answer and timeout tests expect the old contracts; extend their shared
-fixtures here. A skipped short-answer judge or missing retry fails these cases.
+fixtures here. A missing retry or an early endpoint fails these cases.
 No production test seam is needed; only provider and audio edges are replaced.
 """
 import asyncio
-import pytest
 from interviewer import clock
 from interviewer.turn import Turn
-from test_turn import setup, Model, Audio, ANSWER
-
-
-@pytest.mark.parametrize('answer', ["I don't know", 'can you ask simple questions', 'That project is confidential'])
-def test_short_answers_reach_the_judge(tmp_path, monkeypatch, answer):
-    async def run():
-        session = setup(tmp_path, monkeypatch)
-        model, audio = Model('NO'), Audio()
-        try:
-            await Turn(session, model, audio).answer(answer, clock.utcnow(), clock.utcnow())
-            assert model.calls[0][0] == 'judge'
-            assert not audio.clips
-        finally:
-            await session.drain()
-    asyncio.run(run())
+from test_turn import setup, Model, Audio
 
 
 def test_failed_talker_retries_then_uses_the_plan(tmp_path, monkeypatch, caplog):
     async def run():
         session = setup(tmp_path, monkeypatch)
-        model, audio = Model('NO', fail='talker'), Audio()
+        model, audio = Model(fail='talker'), Audio()
         try:
             await Turn(session, model, audio).answer('private candidate text', clock.utcnow(), clock.utcnow())
             assert [c[0] for c in model.calls].count('talker') == 2
@@ -74,7 +59,7 @@ def test_final_at_nine_tenths_joins_the_same_spoken_answer(tmp_path, monkeypatch
             def stream(self, *, language=None, conn_options=DEFAULT_API_CONNECT_OPTIONS):
                 return DelayedStream(stt=self, conn_options=conn_options)
         session = setup(tmp_path, monkeypatch)
-        model, mic = Model('NO'), Microphone()
+        model, mic = Model(), Microphone()
         voice = AgentSession(stt=DelayedListener(), tts=Voice(), vad=None,
             turn_handling=dict(turn_detection='stt', endpointing=dict(min_delay=entrypoint.ENDPOINT_SECONDS)))
         voice.input.audio, voice.output.audio, voice.output.transcription = mic, Speaker(), Captions()
@@ -112,31 +97,11 @@ def test_talker_recovers_without_repeating_candidate_answer(tmp_path, monkeypatc
                 if role == 'talker' and sum(c[0] == role for c in self.calls) == 1:
                     raise OSError('provider failure')
                 return result
-        model, audio = Recovering('NO'), Audio()
+        model, audio = Recovering(), Audio()
         try:
             await Turn(session, model, audio).answer('okay', clock.utcnow(), clock.utcnow())
             assert audio.spoken == ['What did you implement yourself?']
             assert sum(c[0] == 'talker' for c in model.calls) == 2
-        finally:
-            await session.drain()
-    asyncio.run(run())
-
-
-def test_overlong_cross_question_uses_talker_instead(tmp_path, monkeypatch):
-    """New; closest cross-budget test: it never returns an overlong frontier reply.
-    Prevent a 21-word cross question from reaching the speaker. No new seam.
-    """
-    async def run():
-        from dataclasses import replace
-        session = setup(tmp_path, monkeypatch)
-        class Wordy(Model):
-            async def complete(self, role, messages, **kwargs):
-                result = await super().complete(role, messages, **kwargs)
-                return replace(result, text=' '.join(['word'] * 21) + '?') if role == 'frontier' else result
-        model, audio = Wordy(), Audio()
-        try:
-            await Turn(session, model, audio).answer(ANSWER, clock.utcnow(), clock.utcnow())
-            assert audio.spoken == ['What did you implement yourself?']
         finally:
             await session.drain()
     asyncio.run(run())

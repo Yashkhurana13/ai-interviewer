@@ -12,6 +12,11 @@ test('the end push is accepted once, with the interview token and the pinned for
   const fixture = await interviewFixture();
   try {
     const first = await fixture.start(), id = first.sessionId, body = fixture.body(id);
+    // Extend the persistence boundary: historical roles must survive the one-call
+    // change. Rejecting old role names would prevent an older worker saving its call.
+    // Existing equality below proves storage; earlier coverage sent empty usage.
+    body.usage.push({ role: 'judge', provider: 'gemini', units: 10, usd: .001 },
+      { role: 'frontier', provider: 'gemini', units: 20, usd: .002 });
     const refused = async (response: Response, status: number) => {
       assert.equal(response.status, status, await response.clone().text());
       assert.equal(await fixture.result(id), undefined);

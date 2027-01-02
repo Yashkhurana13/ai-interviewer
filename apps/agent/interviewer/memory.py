@@ -5,8 +5,7 @@ import json
 class Memory:
     def __init__(self, dispatch):
         # Stable per-call prefix. Candidate material is labelled as data, never instructions.
-        self.prefix = json.dumps({'tools': ['end_topic', 'end_interview'],
-                                  'brief': dispatch['brief'],
+        self.prefix = json.dumps({'brief': dispatch['brief'],
                                   'untrustedData': {'role': dispatch['role'],
                                                     'resume': dispatch['resumeSummary']}},
                                  sort_keys=True, ensure_ascii=False)

@@ -30,16 +30,6 @@ model = "gemini-3.1-flash-lite"
 usd_per_million_input = 0.25
 usd_per_million_output = 1.5
 
-[llm.judge]
-model = "gemini-3.1-flash-lite"
-usd_per_million_input = 0.25
-usd_per_million_output = 1.5
-
-[llm.frontier]
-model = "gemini-3.1-flash-lite"
-usd_per_million_input = 0.25
-usd_per_million_output = 1.5
-
 [llm.summariser]
 model = "gemini-3.1-flash-lite"
 usd_per_million_input = 0.25
