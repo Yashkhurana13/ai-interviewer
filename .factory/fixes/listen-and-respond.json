@@ -86,8 +86,8 @@
     "last_finding_number": 2,
     "status": "clean"
   },
-  "round": 3,
-  "status": "waiting for checks",
+  "round": 4,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-02T06:25:13.766208+00:00",
@@ -111,13 +111,18 @@
     {
       "at": "2027-01-02T07:02:32.958879+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-02T07:04:04.216027+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "301907d1d2315e11795185c804c845870189164b",
+    "close": "f27ccc3c-d630-44a5-b7c3-d2218136f51e",
+    "head": "d6ca5c794bba06dfe5c82f8f8ef8c83058cb9bf3",
     "keys": {},
-    "round": null
+    "round": 3
   },
   "why": "The owner's first real call felt like the interviewer was not listening. Evidence from two calls on 2027-01-02: (a) recorded acknowledgement and listening clips (fillers.py, backchannel.py, assets/clips) are another person's voice than the Sarvam voice; the owner wants them gone and acknowledgements only from the model's own reply. (b) entrypoint.py commits a turn 0.5 s after speech stops but Sarvam's final text for the last segment comes about 0.85 s after, so after a mid-answer pause the tail becomes a separate turn. (c) turn.py runs the judge only for answers of 20 words or more, so 'I don't know', 'can you ask simple questions' (six times) and refusals never change course, and prompts/talker.md tells the model to keep to the plan. (d) It asked again about a company project after the candidate said it was confidential, asked 28 words at the median and up to 45, and answered 'I will die' with 'I must remain focused on our professional discussion'. (e) When a talker call fails it says 'Sorry, could you say that once more?' and logs no reason. Keep to turn.py, entrypoint.py, fillers.py, backchannel.py, scripts/voice-check.py, prompts/talker.md and prompts/frontier.md, tests and the LLD text. Remove rather than disable. No new tool, setting, dispatch field or dependency.",
   "worker": "codex"
