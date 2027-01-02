@@ -106,7 +106,7 @@ class Turn:
             finally:
                 logging.getLogger(__name__).info('Interview model call', extra={
                     'role': 'talker', 'durationMs': round((time.monotonic() - started) * 1000),
-                    'promptVersion': 'v3', 'promptHash': hashlib.sha256((PROMPTS / 'talker.md').read_bytes()).hexdigest(),
+                    'promptVersion': 'v4', 'promptHash': hashlib.sha256((PROMPTS / 'talker.md').read_bytes()).hexdigest(),
                     'modelVersion': session.dispatch['modelVersions'].get('talker', 'unselected')})
                 session._checkpoint()
         return None
