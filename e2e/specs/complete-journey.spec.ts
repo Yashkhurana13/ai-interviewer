@@ -146,10 +146,10 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
 
     await expect.poll(said).toEqual([...greeting, 'Explain a project decision.', 'Welcome back.', 'Explain a project decision.']);
 
-    // Updated contract: MOVE_ON delivers acknowledgement and the next question in one heard line;
-    // the removed function-call-only fixture split them and shifted scoring evidence. No new seam.
+    // MOVE_ON saves acknowledgement and question in one transcript line. Captions show
+    // the latest spoken sentence, so only the question remains visible. No new seam.
     // 7. They answer both topics out loud. At the booked end the interviewer closes the call and reports it.
-    await expect(listening).toBeVisible(); await speak(page); await shows('Thank you. How do you explain a trade-off?');
+    await expect(listening).toBeVisible(); await speak(page); await shows('How do you explain a trade-off?');
     await expect(listening).toBeVisible(); await speak(page); await shows('That is clear.');
     expect(Date.now()).toBeLessThan(booked.end);
     await expect(heading('This interview has ended')).toBeVisible({ timeout: booked.end - Date.now() + 45_000 });
