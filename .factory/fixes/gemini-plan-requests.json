@@ -1,0 +1,16 @@
+{
+  "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
+  "branch": "fix/gemini-plan-requests",
+  "done_when": "For Gemini only, the schema sent leaves out minItems and maxItems at every depth, the OpenAI request and the zod checks on the answer are unchanged; the interview plan facts state the exact total topic seconds allowed (duration minus intro and close) and the seconds per required topic, and the prompt tells the model to keep to them; the draft prompt asks for at least one competency with each area value technical, projects and communication; createDraft and buildInterviewPlan each ask once more when the answer fails the content checks, inside the existing deadline, and never retry a refused key or a detected instruction; tests cover the sent Gemini schema, the stated limit, one bad answer then a good one, and two bad answers failing as today",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-02T06:03:48.201380+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "Real Gemini refuses or fails the app's plan requests. (1) generateRubric in providers/llm.provider.ts sends minItems and maxItems inside responseJsonSchema; for the interview plan schema gemini-3.1-flash-lite answers every request with 400 INVALID_ARGUMENT 'too many states for serving', so build_plan fails five times and no candidate can start an interview. Removing only minItems and maxItems makes it answer 200; removing string or number limits alone does not. (2) With that fixed, 3 of 4 plans broke the topic time limit (700 to 1200 seconds against 660), because the model must work out the limit itself; stating it as a number in the facts gave 9 of 9 valid plans. (3) The role draft plan sometimes has no projects competency (3 of 24 live tries) and the owner sees an error. Keep to llm.provider.ts, interview-plan.service.ts, draft.service.ts, prompts/interview-plan.md and prompts/draft-plan.md plus tests."
+}
