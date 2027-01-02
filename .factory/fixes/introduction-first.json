@@ -76,17 +76,17 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "5c852764892566cff7d100cacd7afb2a845e976f8440e28e042ab0b49fe0ba30",
-    "changed": "b1487cd1336a94dd298dd359ca4f73deba24dc8b8a3f65a535ecc85a833cd3bb",
-    "commit": "3253e6d1d427137dfd480602439f4918a987dc27",
+    "branch_diff": "b8b999961e5c6e6f1d718b8d33a91ace36f3aec6062aef78ca02b75f58c10e40",
+    "changed": "f163177ab4fd3d7d008a858e87ed2d2a3e0b356f76e5753882112b931421b15d",
+    "commit": "f0c53e16c0c50e0a2c2d7b61a0d8128c8f5ed07f",
     "dismissals": [
       {
-        "because": "known: Named follow-up at the round limit",
+        "because": "known: below the bar (follow-up)",
         "carried": true,
         "finding": 1
       },
       {
-        "because": "known: below the bar (follow-up)",
+        "because": "known: Named follow-up at the round limit",
         "carried": true,
         "finding": 2
       },
@@ -103,14 +103,24 @@
     ],
     "family": "claude",
     "finding_numbers": {
-      "1": 1,
-      "2": 2,
-      "3": 3,
-      "4": 4
+      "1": 4,
+      "2": 1,
+      "3": 2,
+      "4": 3
     },
     "findings": [
       {
-        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. Not fixed in this round. This is already a known follow-up ('Named follow-up at the round limit'), so it is repeated here only because the repair review asks for every unfixed finding. `last_question()` still counts `followup` lines (entrypoint.py:110). `say()` and `repeat()` still record lines like 'Welcome back. Q' and 'Sorry about that, let us continue. Q' as `followup` (entrypoint.py:123, 131, 167). So after a rejoin, pressing Repeat or dropping a second time speaks the prefix again. The new `care_pause` early return (entrypoint.py:105) covers only the care state.\nCase: normal use - a candidate drops and rejoins twice, or presses Repeat after rejoining, and hears 'Welcome back.' repeated.",
+        "body": "Gain 3, Work 2, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `finish_intro()` still sets `ended_at` inside `start_topic()` (turn.py:149), which runs after the talker reply arrives. `answer()` still saves any turn that started before `ended_at` and then returns without replying (turn.py:192-194).\nCase: normal use - the candidate adds a sentence to their introduction after a one-second pause.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 192,
+        "priority": "P1",
+        "title": "Speech that continues during the introduction-to-topic model call is saved but never answered",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. Not fixed in this round. It is already a known follow-up ('Named follow-up at the round limit') and is repeated only because the repair review asks for every unfixed finding. `last_question()` still counts `followup` lines (entrypoint.py:110). `say()` and `repeat()` still record lines such as 'Welcome back. Q' as `followup` (entrypoint.py:131, 167). So a Repeat or a second rejoin speaks the prefix again.\nCase: normal use - a candidate drops and rejoins twice, or presses Repeat after rejoining.",
         "file": "apps/agent/interviewer/entrypoint.py",
         "gain": 3,
         "harm": 3,
@@ -120,7 +130,7 @@
         "work": 1
       },
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. If care is not paused, `open()` still starts `intro_timeout()` with `intro_remaining()==0` (entrypoint.py:164-165). It then says `returning + last_question()` (entrypoint.py:167). Once that line ends, the timeout takes the lock and calls `start_topic()` (entrypoint.py:153-155). The candidate hears the follow-up again and then the first topic question, with no chance to answer in between.\nCase: normal use - the candidate drops during the introduction follow-up and rejoins after the 2-minute introduction has ended.",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `open()` still starts `intro_timeout()` when `intro_remaining()==0` (entrypoint.py:165), then says `returning + last_question()` (entrypoint.py:167). When that line ends, the timeout calls `start_topic()`, so the candidate hears the follow-up and then the first topic question with no chance to answer in between.\nCase: normal use - the candidate drops during the introduction follow-up and rejoins after the 2-minute introduction has ended.",
         "file": "apps/agent/interviewer/entrypoint.py",
         "gain": 3,
         "harm": 2,
@@ -130,7 +140,7 @@
         "work": 1
       },
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. This round only lowered the length cap from 80 to 64 (profile.py:33). The label match is still `\\s*(?:labels)\\s*[:|-]` anchored at the start of the line (profile.py:53), so 'Technical Skills: Python, FastAPI', 'Programming Languages: ...' and 'Frameworks & Tools: ...' still yield no resume keyterms.\nCase: normal use - a resume line 'Technical Skills: Python, FastAPI, PostgreSQL' adds no names to the keyterms.",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. This round did not change profile.py. The label match at the start of the line (profile.py:53) still misses headings such as 'Technical Skills:', 'Programming Languages:' and 'Frameworks & Tools:'.\nCase: normal use - a resume line 'Technical Skills: Python, FastAPI, PostgreSQL' adds no keyterms.",
         "file": "apps/agent/interviewer/providers/profile.py",
         "gain": 3,
         "harm": 2,
@@ -138,24 +148,14 @@
         "priority": "P1",
         "title": "Keyterm extraction skips the most common resume skill headings, so most resumes add few or no names",
         "work": 1
-      },
-      {
-        "body": "Gain 3, Work 2, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `finish_intro()` still sets `ended_at` when `start_topic()` runs, which is after the talker reply arrives (session.py:75). `answer()` still saves and silently drops any turn that started before `ended_at` (turn.py:191-193). So if the candidate keeps talking after a short pause, while the transition reply is being prepared, that speech gets no reply.\nCase: normal use - the candidate adds a sentence to their introduction after a one-second pause.",
-        "file": "apps/agent/interviewer/turn.py",
-        "gain": 3,
-        "harm": 2,
-        "line": 191,
-        "priority": "P1",
-        "title": "Speech that continues during the introduction-to-topic model call is saved but never answered",
-        "work": 2
       }
     ],
-    "id": "9dc51cfa-5983-473b-9fab-e030b11a9022",
+    "id": "c4784f6a-79d6-43bc-bc27-111640be5a3c",
     "last_finding_number": 4,
     "status": "clean"
   },
   "round": 4,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-02T08:36:32.446953+00:00",
@@ -188,6 +188,10 @@
       "at": "2027-01-02T14:05:58.486687+00:00",
       "round": 4,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T15:04:31.171863+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
