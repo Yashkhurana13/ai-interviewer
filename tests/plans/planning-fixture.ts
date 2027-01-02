@@ -13,11 +13,16 @@ export async function planningFixture(initialPlan: unknown) {
   let storage: Awaited<ReturnType<typeof resumeStorage>> | undefined;
   let app: Awaited<ReturnType<typeof startApp>> | undefined;
   // `plan` may be a function of the request, for a model that answers differently each time.
-  const model = { plan: initialPlan, unsafe: false as boolean | ((body: string) => boolean), malformed: false, calls: 0, requests: [] as string[],
+  const model = { plan: initialPlan, unsafe: false as boolean | ((body: string) => boolean), malformed: false, status: 200, calls: 0, requests: [] as string[],
     hang: false, hung: [] as import('node:http').ServerResponse[] };
   const provider = createServer(async (request, response) => {
     let body = ''; for await (const chunk of request) body += chunk;
     model.calls++; model.requests.push(body);
+    if (model.status !== 200) {
+      response.writeHead(model.status, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ error: { details: [{ reason: 'API_KEY_INVALID' }] } }));
+      return;
+    }
     // A model that never answers, until the test lets go.
     if (model.hang) return void model.hung.push(response);
     const schema = JSON.parse(body).generationConfig.responseJsonSchema;

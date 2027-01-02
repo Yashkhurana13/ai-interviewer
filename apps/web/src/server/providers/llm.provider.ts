@@ -16,6 +16,16 @@ const geminiError = z.object({
   error: z.object({ details: z.array(z.object({ reason: z.string().optional() })).optional() }),
 });
 
+// Gemini's serving state limit rejects nested array cardinality constraints.
+// Keep the original schema for OpenAI and validate every answer in the caller.
+function geminiSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(geminiSchema);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => key !== "minItems" && key !== "maxItems")
+    .map(([key, child]) => [key, geminiSchema(child)]));
+  return value;
+}
+
 export class PlannerSetupError extends Error {}
 
 async function invalidGeminiKey(response: Response) {
@@ -50,7 +60,7 @@ export async function generateRubric(
     body: JSON.stringify(gemini ? {
       systemInstruction: { parts: [{ text: instruction }] },
       contents: [{ role: "user", parts: [{ text: facts }] }],
-      generationConfig: { responseMimeType: "application/json", responseJsonSchema: outputSchema, maxOutputTokens: 8192 },
+      generationConfig: { responseMimeType: "application/json", responseJsonSchema: geminiSchema(outputSchema), maxOutputTokens: 8192 },
     } : {
       model: config.model,
       messages: [{ role: "developer", content: instruction }, { role: "user", content: facts }],
