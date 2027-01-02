@@ -1,6 +1,13 @@
 {
   "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
   "branch": "fix/gemini-plan-requests",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d4ff-77b4-7f13-a428-1dc1967d1046",
+    "head": null,
+    "start": "f5cbba3acf9a4e86496d06e649e6efb531fb353f"
+  },
   "done_when": "For Gemini only, the schema sent leaves out minItems and maxItems at every depth, the OpenAI request and the zod checks on the answer are unchanged; the interview plan facts state the exact total topic seconds allowed (duration minus intro and close) and the seconds per required topic, and the prompt tells the model to keep to them; the draft prompt asks for at least one competency with each area value technical, projects and communication; createDraft and buildInterviewPlan each ask once more when the answer fails the content checks, inside the existing deadline, and never retry a refused key or a detected instruction; tests cover the sent Gemini schema, the stated limit, one bad answer then a good one, and two bad answers failing as today",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
