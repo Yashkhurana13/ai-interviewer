@@ -38,17 +38,26 @@ export async function buildInterviewPlan(tx: Prisma.TransactionClient, input: un
   const prompt = await readFile(resolve(projectRoot(), 'apps/web/src/prompts/interview-plan.md'), 'utf8');
   const started = Date.now();
   const usage: Record<string, Record<string, number>> = {};
-  // Both calls share a deadline below the job lease; queue retries are bounded by T9.
+  // Safety and both planning attempts share a deadline below the job lease; queue retries are bounded by T9.
   const signal = AbortSignal.timeout(40_000);
   const safety = safetySchema.parse(await generateRubric(config,
     safetyPrompt,
     JSON.stringify({ resume: session.resumeText, jobDescription: role.jobDescription }), signal,
     z.toJSONSchema(safetySchema), value => { usage.safety = value; }));
   if (safety.containsInstructions) throw new Error('Untrusted document instructions were refused.');
+  const totalTopicSeconds = role.durationSeconds - (rubric.sectionMinutes.intro + rubric.sectionMinutes.close) * 60;
   const facts = JSON.stringify({ jobDescription: role.jobDescription, resume: session.resumeText,
-    rubric, durationSeconds: role.durationSeconds });
-  const plan = parseInterviewPlan(await generateRubric(config, prompt, facts, signal,
-    z.toJSONSchema(interviewPlanSchema), value => { usage.planning = value; }), role.durationSeconds, rubric);
+    rubric, durationSeconds: role.durationSeconds, totalTopicSeconds,
+    secondsPerRequiredTopic: Math.floor(totalTopicSeconds / rubric.topicAreas.length) });
+  const answer = await generateRubric(config, prompt, facts, signal,
+    z.toJSONSchema(interviewPlanSchema), value => { usage.planning = value; });
+  let plan;
+  try {
+    plan = parseInterviewPlan(answer, role.durationSeconds, rubric);
+  } catch {
+    plan = parseInterviewPlan(await generateRubric(config, prompt, facts, signal,
+      z.toJSONSchema(interviewPlanSchema), value => { usage.planningRetry = value; }), role.durationSeconds, rubric);
+  }
   await tx.interviewPlan.create({ data: { organisationId, sessionId, rubricVersionId: approved.id,
     plan, usage, expiresAtUtc, plannerModel: config.model, providerProfile: config.profile,
     promptHash: createHash('sha256').update(safetyPrompt + '\n' + prompt).digest('hex'), durationMilliseconds: Date.now() - started } });
