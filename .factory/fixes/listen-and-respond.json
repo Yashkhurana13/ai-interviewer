@@ -1,0 +1,16 @@
+{
+  "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
+  "branch": "fix/listen-and-respond",
+  "done_when": "No recorded clip, clip player, echo guard for clips or BACKCHANNEL setting remains, and the only voice in the call is the configured TTS; a turn is committed no sooner than 1.0 s after speech stops, and a test shows a final that arrives 0.9 s after speech stops joins the same answer; the talker prompt makes each reply start with a short acknowledgement of what was actually said, varied and never praise or a grade, then ask one question of at most 20 words with a single part; it answers what the candidate asks first, asks an easier question on the same topic when they ask for one or do not know, ends the topic after a second do-not-know in a row, never returns to a subject they declined as private or confidential, and uses the conversation rather than the next plan line to choose the question; when a candidate mentions wanting to die or self-harm the reply stops the interview questions, responds with care, suggests talking to someone they trust or local emergency help, and offers to end the call, and only asks interview questions again if the candidate says they want to go on; a failed talker call is tried once more within its time limit, then the next planned probe or question is asked instead of asking the candidate to repeat, and the log records the role and failure reason without candidate text; the frontier prompt keeps the same 20-word limit; tests cover each code change",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "status": "started",
+  "steps": [
+    {
+      "at": "2027-01-02T06:25:13.766208+00:00",
+      "step": "start"
+    }
+  ],
+  "why": "The owner's first real call felt like the interviewer was not listening. Evidence from two calls on 2027-01-02: (a) recorded acknowledgement and listening clips (fillers.py, backchannel.py, assets/clips) are another person's voice than the Sarvam voice; the owner wants them gone and acknowledgements only from the model's own reply. (b) entrypoint.py commits a turn 0.5 s after speech stops but Sarvam's final text for the last segment comes about 0.85 s after, so after a mid-answer pause the tail becomes a separate turn. (c) turn.py runs the judge only for answers of 20 words or more, so 'I don't know', 'can you ask simple questions' (six times) and refusals never change course, and prompts/talker.md tells the model to keep to the plan. (d) It asked again about a company project after the candidate said it was confidential, asked 28 words at the median and up to 45, and answered 'I will die' with 'I must remain focused on our professional discussion'. (e) When a talker call fails it says 'Sorry, could you say that once more?' and logs no reason. Keep to turn.py, entrypoint.py, fillers.py, backchannel.py, scripts/voice-check.py, prompts/talker.md and prompts/frontier.md, tests and the LLD text. Remove rather than disable. No new tool, setting, dispatch field or dependency."
+}
