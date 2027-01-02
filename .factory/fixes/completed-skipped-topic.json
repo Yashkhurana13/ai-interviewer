@@ -26,8 +26,8 @@
     "last_finding_number": 0,
     "status": "clean"
   },
-  "round": 3,
-  "status": "waiting for checks",
+  "round": 4,
+  "status": "fixing",
   "steps": [
     {
       "at": "2026-12-27T07:58:11.128034+00:00",
@@ -55,13 +55,18 @@
     {
       "at": "2027-01-02T06:12:54.508771+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:21:30.548339+00:00",
+      "round": 4,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": "f1e8bd4d-af0e-47a1-8e67-73c9ae456785",
-    "head": "e6d17852d8cb3c7ed5503074a69997d96d879060",
+    "close": "0bd8a62a-df13-40d1-8716-660d0412a5e0",
+    "head": "222c34ac1549f68ab1c90a34edd19ef9353eeff8",
     "keys": {},
-    "round": 2
+    "round": 3
   },
   "tool": "codex",
   "why": "A completed interview that ran out of time before a topic loses its whole scorecard: scoring.service.ts sets notReached to [] for every Completed interview, but the skipped topic is left out of the transcript, so the scorer has nothing to quote for a competency only that topic tests and the scorecard is stored as scoring_failed",
