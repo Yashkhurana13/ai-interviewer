@@ -245,7 +245,7 @@ def test_live_interview_hears_interim_and_final_speech_after_an_idle_close_or_ne
         data = dispatch()
         data['endAt'] = (clock.utcnow() + timedelta(minutes=15)).isoformat()
         interview = Session(data, tmp_path, providers.summariser)
-        agent = entrypoint.wire(voice, interview, providers.llm, lambda _: None, providers.config)
+        agent = entrypoint.wire(voice, interview, providers.llm, providers.config)
         agent.ending = True  # Record input without asking Gemini for a reply in this transport trial.
         mic = Microphone()
         voice.input.audio = mic

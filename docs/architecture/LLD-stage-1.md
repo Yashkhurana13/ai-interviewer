@@ -37,15 +37,12 @@ apps/agent/
     plan_state.py    topic cursor, cross budgets, extra-time mode
     memory.py        FullTranscript, WorkingContext, topic summaries
     turn.py          per-turn pipeline: filler, time gate, judge, talker, frontier
-    backchannel.py   mid-answer listening clips
-    fillers.py       clip catalogue and selection
     backup.py        local crash backup and restore
     providers/       stt.py, llm.py (talker, judge, frontier, summariser), tts.py, mocks
     prompts/         talker.md, judge.md, frontier.md, summariser.md
   jobs/
     runner.py        polls the jobs table and calls web job endpoints
     stitch.py        ffmpeg concat of recording segments
-  assets/clips/      pre-recorded filler and backchannel clips
 contracts/
   dispatch.schema.json      T-5 dispatch metadata
   end-push.schema.json      end-of-interview push
@@ -223,7 +220,7 @@ If `build_plan` has not succeeded by T-5, `warm_start` builds the plan synchrono
 - Metadata stays under LiveKit's 512 KiB limit. The JD and resume are trimmed to `MAX_JD_CHARS` and `MAX_RESUME_SUMMARY_CHARS`.
 - Agent session options:
   - `close_on_disconnect = False`
-  - backchannel-safe interruption: `min_interruption_words = MIN_INTERRUPTION_WORDS` (default 2)
+  - interruption: `min_interruption_words = MIN_INTERRUPTION_WORDS` (default 2)
   - false-interruption resume on
   - local turn detector `v1-mini`
   - preemptive generation **off** (deferred, HLD section 13)
@@ -257,13 +254,10 @@ Tool definitions never change during a call, because changing them breaks the ca
 ```text
 on end_of_turn(candidate_text):
     transcript.append(candidate line); context.current_lines.append(...)
-    play_ack_clip(fillers.pick(context))                     # pre-recorded, instant
     if clock.closing_due():           reply = talker(mode="closing")
     elif plan_state.topic_out_of_time(clock):                # time gate, code only
         plan_state.force_or_nudge_topic_end()                # nudge first, force after grace
         reply = talker(mode="next_topic")
-    elif words(candidate_text) < JUDGE_MIN_WORDS:            # "yes", "okay"
-        reply = talker(mode="continue")
     else:
         verdict = judge(context.current_topic_view(), candidate_text)   # CROSS | NO | NO_IDEA, 1 token
         if verdict == CROSS and topic.cross_used < topic.cross_budget:
@@ -284,15 +278,21 @@ on end_of_turn(candidate_text):
 - Every model call has a timeout:
   - judge `JUDGE_TIMEOUT_MS` (default 800); on timeout the verdict is NO
   - frontier `FRONTIER_TIMEOUT_MS` (default 4000); on timeout the talker replies
-  - talker `TALKER_TIMEOUT_MS` (default 4000); on timeout a canned "Sorry, could you say that once more?" plays and the failure is logged
+  - talker `TALKER_TIMEOUT_MS` (default 4000); one retry shares the 4000 ms budget, then the next planned probe or opening question is spoken; logs include role and failure class, never candidate text
 
-### 6.4 Listening clips (backchannel)
+### 6.4 Listening and replies
 
-- Clips are in `assets/clips/backchannel/*.wav` and `assets/clips/ack/*.wav`, recorded in the selected voice. Never the same clip twice in a row.
-- They play through LiveKit `BackgroundAudioPlayer` on a separate track, at `BACKCHANNEL_VOLUME` (default 0.6).
-- Trigger: the candidate has spoken for at least 0.7 s, VAD shows a pause of `BACKCHANNEL_PAUSE_MS`, the turn detector says the turn is unfinished, the cooldown is at least 2.5 s since the last clip, and a random draw falls below `BACKCHANNEL_PROBABILITY` (default 0.8).
-- Echo guard: while a clip plays, and for `ECHO_TAIL_MS` after, candidate VAD and interruption are ignored.
-- Clips never enter the transcript or the working context.
+All spoken audio uses the configured TTS. There are no recorded acknowledgement
+or listening clips, player, clip echo guard or clip settings. Endpointing waits
+at least 1.0 second after speech stops so late STT finals join the same answer.
+Every topic answer, including short answers, reaches the judge. The talker uses
+conversation context: acknowledge what was said without praise, answer candidate
+questions first, then ask one single-part question of at most 20 words. Make the
+first do-not-know easier on the same topic and end the topic on the second in a
+row. Never revisit a subject declined as private or confidential. Self-harm or
+wanting to die overrides interview questions: respond with care, suggest someone
+trusted or local emergency help, offer to end, and wait for explicit agreement
+to continue. The frontier uses the same question length limit.
 
 ### 6.5 Crash backup
 
@@ -381,7 +381,6 @@ Concrete models are filled in by the measurement test. Until then the profiles n
 | `KEEP_RAW_EXCHANGES` | 3 | Exchanges kept verbatim after a topic summary |
 | `EXTRA_TIME_MIN_MINUTES` | 5 | Minimum time left to enter extra-time mode |
 | `MIN_INTERRUPTION_WORDS` | 2 | Words needed to interrupt the AI |
-| `BACKCHANNEL_ENABLED`, `BACKCHANNEL_PROBABILITY`, `BACKCHANNEL_VOLUME`, `BACKCHANNEL_PAUSE_MS`, `ECHO_TAIL_MS` | true, 0.8, 0.6, 400, 300 | Listening clips |
 | `JUDGE_TIMEOUT_MS`, `TALKER_TIMEOUT_MS`, `FRONTIER_TIMEOUT_MS` | 800, 4000, 4000 | Model timeouts |
 | `REJOIN_WINDOW_SECONDS` | 300 | Room departure timeout |
 | `END_PUSH_GRACE_SECONDS`, `AGENT_TOKEN_GRACE_SECONDS` | 300, 3600 | End handling |
@@ -410,7 +409,7 @@ Concrete models are filled in by the measurement test. Until then the profiles n
 
 ## 13. Testing
 
-- **Unit (Python):** clock and time gate, plan state and cross budgets, NO_IDEA, extra-time mode, working-context assembly and cache-prefix stability, summary replacement, backup round trip, backchannel trigger rules.
+- **Unit (Python):** clock and time gate, plan state and cross budgets, NO_IDEA, extra-time mode, working-context assembly and cache-prefix stability, summary replacement, backup round trip, late STT finals and talker recovery.
 - **Scripted interview sim:** a fake candidate script runs through the real `turn.py` with mock providers, covering all topics, forced topic end, extra time, disconnect and rejoin, crash restore and closing.
 - **Web integration:** the capacity race (two bookings for the last place), the join window, the end push (auth, idempotency, schema), webhook signatures, job claiming and retries, scoring validation and the recommendation boundaries.
 - **Browser (Playwright):** booking in a non-India time zone, consent, resume, the wait screen with the locked Start button, device check, room, closing message.

@@ -10,7 +10,7 @@ type Waiting = { room: string; sessionId: string; firstName: string; topics: str
 export async function interviewer(env: Record<string, string>) {
   const backup = mkdtempSync(path(tmpdir(), 'interviewer-')), calls: Waiting[] = []; let output = '';
   const worker = spawn('uv', ['run', '--frozen', 'python', 'tests/waiting_worker.py', 'start'], { cwd: 'apps/agent', detached: true,
-    env: { ...process.env, ...env, PYTHONPATH: '.', BACKUP_DIR: backup, BACKCHANNEL_ENABLED: 'false', APP_ENV: 'test' } });
+    env: { ...process.env, ...env, PYTHONPATH: '.', BACKUP_DIR: backup, APP_ENV: 'test' } });
   const read = (chunk: Buffer) => {
     output += chunk;
     calls.splice(0, calls.length, ...[...output.matchAll(/^WAITING (.*)\n/gm)].map(match => JSON.parse(match[1])));

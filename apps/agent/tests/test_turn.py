@@ -71,7 +71,7 @@ def test_answer_to_heard_transcript_and_cross_budget(tmp_path, monkeypatch):
             assert all(x['text'] == 'What' and x['interrupted']
                        for x in session.memory.transcript if x['speaker'] == 'ai')
             assert len(session.memory.transcript) == 8  # No acknowledgement lines.
-            assert all(a != b for a, b in zip(audio.clips, audio.clips[1:]))
+            assert not audio.clips
             assert all(u['provider'] == 'mock' for u in session.usage)
         finally:
             await session.drain()
@@ -88,11 +88,11 @@ def test_short_answers_and_no_idea_take_talker_path(tmp_path, monkeypatch, verdi
         try:
             await turn.answer(answer, clock.utcnow(), clock.utcnow())
             assert model.calls[-1][0] == 'talker'
-            assert ('judge' in [c[0] for c in model.calls]) == (answer == ANSWER)
+            assert 'judge' in [c[0] for c in model.calls]
             if verdict == 'NO_IDEA':
                 assert session.plan.struggling and session.plan.cross_budget == 0
                 await turn.answer(ANSWER, clock.utcnow(), clock.utcnow())
-                assert [c[0] for c in model.calls].count('judge') == 1
+                assert [c[0] for c in model.calls].count('judge') == 2
                 assert 'kind_move_on' in model.calls[1][1][-1]['content']
         finally:
             await session.drain()
@@ -109,7 +109,7 @@ def test_provider_timeouts_have_bounded_fallbacks(tmp_path, monkeypatch, failure
             model.verdict = 'NO'
         try:
             await Turn(session, model, audio).answer(ANSWER, clock.utcnow(), clock.utcnow())
-            assert audio.spoken[-1] == ('Sorry, could you say that once more?' if failure == 'talker'
+            assert audio.spoken[-1] == (session.plan.current['probes'][0] if failure == 'talker'
                                         else 'What did you implement yourself?')
             assert any(e['type'] == 'warning' for e in session.events)
         finally:
@@ -209,7 +209,8 @@ def test_valid_talker_tools_apply_after_heard_reply(tmp_path, monkeypatch, tool,
         class FinishingTalker(Model):
             async def complete(self, role, messages, **kwargs):
                 result = await super().complete(role, messages, **kwargs)
-                self.tool = None  # Only the first reply requests the transition.
+                if role == "talker":
+                    self.tool = None  # Only the first talker reply requests the transition.
                 if role == 'talker' and json.loads(messages[-1]['content'])['mode'] == 'next_topic':
                     return replace(result, text=opening, tool=None)
                 return result
