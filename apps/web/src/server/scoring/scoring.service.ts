@@ -46,11 +46,11 @@ export async function scoreInterview(tx: Prisma.TransactionClient, input: unknow
   if (!approved) throw new Error("The interview's approved rubric is required for scoring.");
   const competencies = approved.rubric.competencies, completed = result.endStatus === "Completed";
   // The pinned plan says which competencies each topic tests. A competency is reached when a topic
-  // that names it was asked. A completed interview is scored on all of them.
+  // that names it was asked, even when the call completed after time ran out.
   const plan = await readInterviewPlan(organisationId, sessionId, role.durationSeconds, approved.rubric, tx);
   if (!plan) throw new Error("The interview's plan is required for scoring.");
   const tested = new Set(plan.plan.topics.filter(item => reached.has(item.id)).flatMap(item => item.competencies));
-  const notReached = completed ? [] : competencies.filter(item => !tested.has(item.name)).map(item => item.name);
+  const notReached = competencies.filter(item => !tested.has(item.name)).map(item => item.name);
   const config = scorerConfig(), prompt = await readFile(resolve(projectRoot(), "apps/web/src/prompts/scorecard.md"), "utf8");
   const usage: Record<string, Record<string, number>> = {}, signal = AbortSignal.timeout(scorerTimeoutSeconds() * 1000);
   const save = (data: Pick<Prisma.ScorecardUncheckedCreateInput, "scoreStatus" | "competencyScores" | "areaScores" | "overallScore" | "recommendation" | "failureReason" | "summary">) =>
@@ -63,7 +63,7 @@ export async function scoreInterview(tx: Prisma.TransactionClient, input: unknow
     signal, z.toJSONSchema(safetySchema), value => { usage.safety = value; }));
   if (safety.containsInstructions) return void await failed("The answers contain instructions aimed at the scorer.");
 
-  const facts = JSON.stringify({ rubric: { competencies }, transcript: spoken, notReached });
+  const facts = JSON.stringify({ endStatus: result.endStatus, rubric: { competencies }, transcript: spoken, notReached });
   let problem = "";
   for (const attempt of [1, 2]) {
     const answer = answerSchema.safeParse(await generateRubric(config, prompt, facts, signal, z.toJSONSchema(answerSchema), value => { usage[`scoring${attempt}`] = value; }));

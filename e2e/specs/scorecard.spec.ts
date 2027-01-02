@@ -205,6 +205,26 @@ test('Build now scorecard shows saved evidence, a partial result and each unfini
     await expect(page.getByText('/ 5')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Interview attempts' })).toContainText('Attempt 5 of 5');
 
+    // fix/completed-skipped-topic: a completed call can run out of time before a topic.
+    // The page must distinguish coverage from end status and explain why there is no recommendation.
+    end = await attempt();
+    await end({ transcript: transcript.slice(0, 4), topics: interviewPlan.topics.map(topic => ({ id: topic.id,
+      status: topic.id === reached ? 'done' : 'skipped', crossUsed: 0, summary })) });
+    scorer.answer = answer([5, null, 4]);
+    await buildPlans();
+    await page.goto(card);
+    await expect(page.getByText('Interview status: Completed', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Partial scorecard' })).toContainText('Some competencies were not reached because time ran out.');
+    await expect(page.getByRole('region', { name: 'Partial scorecard' })).not.toContainText('ended early');
+    await expect(result).toContainText('No recommendation');
+    await expect(result).toContainText('A recommendation needs a completed interview and a score for every competency.');
+    await expect(result).not.toContainText('Only completed interviews');
+    await expect(unreached).toContainText('Not reached');
+    await expect(unreached.getByRole('figure')).toHaveCount(0);
+    await expect(page.getByText('Weighted score 4.80, partial')).toBeVisible();
+    await page.getByLabel('Theme', { exact: true }).selectOption('system');
+    await checkScreen(page, { name: 'Completed scorecard with unreached competencies', path: card });
+
     // A scorecard that does not exist, and a signed-out visit.
     await page.goto(`${list}/${crypto.randomUUID()}/scorecard`);
     await expect(heading('Scorecard unavailable')).toBeVisible();

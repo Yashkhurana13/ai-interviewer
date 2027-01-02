@@ -98,7 +98,9 @@ test('Done when 2 and 3: only an admin closes a role or deletes a candidate, and
     for (const table of tables) assert.doesNotMatch(JSON.stringify(await fixture.query(`SELECT * FROM ${table}`), (_, value) => typeof value === 'bigint' ? String(value) : value), personal, table);
     await assert.rejects(fixture.storage.client.send(new GetObjectCommand({ Bucket: 'resumes', Key: resumeKey })));
     const kept = await fixture.result(done.sessionId);
-    assert.deepEqual([kept.endStatus, kept.transcript, kept.topics], ['Completed', [], [{ id: 'Go', status: 'done', crossUsed: 1 }]]);
+    assert.deepEqual([kept.endStatus, kept.transcript, kept.topics], ['Completed', [], [
+      { id: 'Go', status: 'done', crossUsed: 0 }, { id: 'Reliability', status: 'done', crossUsed: 0 },
+    ]]);
     // The role and its approved plan are still there, and all three candidates are still listed, without names.
     assert.equal(await plans(), approved);
     const listed = (await (await fetch(`${fixture.baseURL}/api/v1/roles/${fixture.role}/candidates`, { headers: fixture.owner() })).json()).data.items;

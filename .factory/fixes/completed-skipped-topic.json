@@ -1,0 +1,78 @@
+{
+  "base": "b84045c5582d57cfbd2aad617d4b6dc8911d1fb1",
+  "branch": "fix/completed-skipped-topic",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2b682-8a89-77f2-b143-0a9adc978145",
+    "head": null,
+    "start": "fa0e9e30fbd19008bedfede0e94f8792d0b96c98"
+  },
+  "done_when": "A Completed interview with a skipped topic stores a scored scorecard: competencies no asked topic tested are Not reached with no score and no evidence, the others keep their scores, and there is no recommendation (the existing rule in recommendation.ts); a Completed interview whose topics were all asked still must score every competency and gets its recommendation; the scorecard page and prompts/scorecard.md say truthfully that some competencies were not reached because time ran out, not that the interview was not completed; tests/scoring/scorecard.test.ts covers the Completed-with-skipped-topic case",
+  "fix_kind": "ui",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "50f58c3e16179732e2425dccca4e302c77458782544e57166936bb53db939b6a",
+    "changed": "3e4cb38a79583790b497e8a70eedfd24bbfff1eb389fe9ce4f028032b22c68c5",
+    "commit": "95df1752fd3b0f738272dbb8ea2c6f392be77d60",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {},
+    "findings": [],
+    "id": "5340b6c5-4673-4d46-b094-5702031d084c",
+    "last_finding_number": 0,
+    "status": "clean"
+  },
+  "round": 4,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2026-12-27T07:58:11.128034+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2026-12-27T07:58:56.532829+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T05:53:29.079337+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:00:26.446478+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:09:33.348924+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:12:54.508771+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T06:21:30.548339+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:27:09.413943+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "0bd8a62a-df13-40d1-8716-660d0412a5e0",
+    "head": "222c34ac1549f68ab1c90a34edd19ef9353eeff8",
+    "keys": {},
+    "round": 3
+  },
+  "tool": "codex",
+  "why": "A completed interview that ran out of time before a topic loses its whole scorecard: scoring.service.ts sets notReached to [] for every Completed interview, but the skipped topic is left out of the transcript, so the scorer has nothing to quote for a competency only that topic tests and the scorecard is stored as scoring_failed",
+  "worker": "codex"
+}
