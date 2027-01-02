@@ -1,4 +1,5 @@
 {
+  "allow_large": "The owner allowed it on 2027-01-02: removing the recorded voices also removes their settings from .env.example, six files in all",
   "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
   "branch": "fix/listen-and-respond",
   "chat": {
