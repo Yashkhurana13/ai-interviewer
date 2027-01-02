@@ -15,9 +15,9 @@ for (const profile of ["dev", "showcase"] as const) {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(chunk);
       requests.push({ path: request.url, body: JSON.parse(Buffer.concat(chunks).toString("utf8")) });
-      // Exercise the real adapter deadline in dev; showcase tries to approve on its first reply.
+      // Exercise the real adapter deadline in dev; showcase tries to approve on both initial replies.
       if (profile === "dev" && requests.length === 1) return;
-      const result = requests.length === 1 ? { ...rubric, approved: true } : rubric;
+      const result = profile === "showcase" && requests.length <= 2 ? { ...rubric, approved: true } : rubric;
       response.writeHead(200, { "Content-Type": "application/json" });
       const content = JSON.stringify(result);
       response.end(JSON.stringify(profile === "dev"
@@ -78,7 +78,7 @@ for (const profile of ["dev", "showcase"] as const) {
       }
       await page.setViewportSize({ width: 390, height: 1000 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      expect(requests).toHaveLength(2);
+      expect(requests).toHaveLength(profile === "dev" ? 2 : 3);
       const facts = JSON.stringify({ title: "Backend Engineer", seniority: "SDE 1", durationMinutes: 15, jobDescription });
       if (profile === "dev") {
         expect(requests[1].path).toMatch(/^\/v1beta\/models\/gemini-/);

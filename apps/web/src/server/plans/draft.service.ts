@@ -95,7 +95,13 @@ export async function createDraft(principal: Principal, role: Role) {
         title: role.title, seniority: role.seniority, durationMinutes: role.durationSeconds / 60,
         jobDescription: role.jobDescription,
       });
-      plan = parseDraftPlan(await generateRubric(config, prompt, facts), role.durationSeconds);
+      const signal = AbortSignal.timeout(30_000);
+      const answer = await generateRubric(config, prompt, facts, signal);
+      try {
+        plan = parseDraftPlan(answer, role.durationSeconds);
+      } catch {
+        plan = parseDraftPlan(await generateRubric(config, prompt, facts, signal), role.durationSeconds);
+      }
     } catch (error) {
       if (error instanceof PlannerSetupError) throw error;
       throw new DraftGenerationError("We could not generate a draft. Try again shortly.");
