@@ -48,6 +48,7 @@ class Turn:
         session = self.session
         data = dict(mode=mode, reserveQuestion=reserve, context=session.context(),
                     nextTopicQuestion=self._next_question(),
+                    introductionQuestion=(session.plan.current['openingQuestion'] if session.introducing and session.plan.current else None),
                     untrustedData=dict(answer=answer, resume=session.dispatch['resumeSummary'],
                                        role=session.dispatch['role'], conversation=session.memory.transcript))
         return [dict(role='system', content=(PROMPTS / 'talker.md').read_text()),
@@ -121,14 +122,59 @@ class Turn:
             choices = [*topic['probes'], topic['openingQuestion']] if topic else []
         return next((q for q in choices if not self._repeated(q)), None)
 
+    async def start_topic(self, reply=None):
+        session = self.session
+        session.finish_intro()
+        gate = session.gate()
+        if gate in ('paused', 'ended'):
+            return
+        question = (session.plan.current['openingQuestion'] if session.plan.current and gate != 'closing'
+                    else 'What would you like to ask about the role?')
+        # The phase transition cannot spend the first topic on a model-chosen probe.
+        words = reply['reply'] if reply and self._questions(reply['reply']) == self._questions(question) else None
+        await self._speak(words or f'Thank you for sharing. Building on that, {question}',
+                          'closing' if gate == 'closing' else 'question')
+
+    async def _introduction(self, text):
+        session = self.session
+        session.intro['answered'] = True
+        followup = (session.intro['followups'] == 0 and session.intro_remaining() > REPLY_SECONDS + 10
+                    and len(text.split()) > 1
+                    and not re.search(r"\b(skip|rather not|prefer not|move on|let.s start)\b", text, re.I))
+        reply = await self._call(text, 'introduction' if followup else 'intro_transition')
+        gate = session.gate()
+        if gate in ('paused', 'ended'):
+            return
+        if reply and reply['step'] == 'END':
+            await self._speak(reply['reply'], 'closing')
+            session.end_interview('candidate_ended')
+        elif reply and not self._questions(reply['reply']):
+            # Safety replies can pause questioning in any phase. The deadline must
+            # not replace a care-only reply with a technical question.
+            session.intro['answered'] = False
+            await self._speak(reply['reply'], 'followup')
+        elif (followup and session.intro_remaining() > 10 and gate == 'intro'
+              and reply and reply['step'] == 'FOLLOW_UP'):
+            session.intro['followups'] += 1
+            session._checkpoint()
+            await self._speak(reply['reply'], 'followup')
+        else:
+            await self.start_topic(reply)
+
     async def answer(self, text, start_at, end_at):
         async with self.lock:
             session = self.session
             if session.paused or session.end_status or session.closed:
                 return
             session.record('candidate', text, start_at, end_at)
+            if (session.intro and session.intro['done']
+                    and start_at < datetime.fromisoformat(session.intro['ended_at'])):
+                return  # A final transcript for the introduction arrived after its deadline.
             gate = session.gate()
             if gate in ('ended', 'paused'):
+                return
+            if session.introducing:
+                await self._introduction(text)
                 return
             topic = session.plan.current
             mode = {'topic': 'continue', 'nudge': 'nudge', 'next_topic': 'next_topic',

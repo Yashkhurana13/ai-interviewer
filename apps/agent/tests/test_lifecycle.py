@@ -22,7 +22,10 @@ from test_controller import dispatch
 from test_turn import Model
 from test_voice import PRICES, Captions, Listener, Microphone, Speaker, Voice
 
-OPENING = 'Hello Test, I am the AI interviewer for the Engineer role. Describe your project.'
+# Fresh calls introduce the candidate; old technical checkpoints remain resumable.
+TECH_OPENING = 'Hello Test, I am the AI interviewer for the Engineer role. Describe your project.'
+INTRODUCTION = 'Please introduce yourself and tell me about your recent work.'
+OPENING = f'Hello Test, I am the AI interviewer for the Engineer role. {INTRODUCTION}'
 CANDIDATE = SimpleNamespace(identity='cand-example')
 
 
@@ -105,7 +108,7 @@ def test_a_dropped_candidate_is_welcomed_back_and_the_call_still_ends_on_time(tm
             await asyncio.sleep(3.5)
             assert list(tmp_path.iterdir()) != []                       # the worker kept the interview
             call.room.emit('participant_connected', CANDIDATE)
-            await call.heard('Welcome back. Describe your project.')
+            await call.heard(f'Welcome back. {INTRODUCTION}')
             assert call.requests == []
             rejoined = clock.utcnow()
             await asyncio.wait_for(call.ended.wait(), 9)
@@ -118,7 +121,7 @@ def test_a_dropped_candidate_is_welcomed_back_and_the_call_still_ends_on_time(tm
         assert rejoined + timedelta(seconds=8) - booked >= timedelta(seconds=3.5)
         assert timedelta(0) <= stopped - booked < timedelta(seconds=2.5), stopped - booked
         assert [event['type'] for event in payload['events']] == ['disconnect', 'rejoin']
-        assert call.lines() == [('ai', 'question', OPENING), ('ai', 'followup', 'Welcome back. Describe your project.')]
+        assert call.lines() == [('ai', 'question', OPENING), ('ai', 'followup', f'Welcome back. {INTRODUCTION}')]
         assert list(tmp_path.iterdir()) == []
     asyncio.run(run())
 
@@ -127,7 +130,7 @@ def test_a_restarted_worker_continues_from_its_backup_and_a_late_join_gets_no_ex
     async def run():
         async def earlier_process(data):
             saved, now = Session(data, tmp_path, Summariser()), clock.utcnow()
-            saved.record('ai', OPENING, now, now, kind='question')
+            saved.record('ai', TECH_OPENING, now, now, kind='question')
             saved.record('candidate', 'I built a payments service.', now, now)
             await saved.drain()
 
@@ -146,7 +149,7 @@ def test_a_restarted_worker_continues_from_its_backup_and_a_late_join_gets_no_ex
         # so a countdown restarted at the join would run about four seconds past it.
         assert joined + timedelta(seconds=8) - booked >= timedelta(seconds=3.5)
         assert timedelta(0) <= stopped - booked < timedelta(seconds=2.5), stopped - booked
-        assert call.lines() == [('ai', 'question', OPENING), ('candidate', 'answer', 'I built a payments service.'),
+        assert call.lines() == [('ai', 'question', TECH_OPENING), ('candidate', 'answer', 'I built a payments service.'),
                                 ('ai', 'followup', f'{entrypoint.RESTORED} Describe your project.')]
     asyncio.run(run())
 
@@ -164,7 +167,7 @@ def test_repeat_a_moment_and_stop(tmp_path, monkeypatch, status):
             call.room.emit('data_received', packet(dict(type='moment')))
             await call.heard('Of course. Take your time.')
             call.room.emit('data_received', packet(dict(type='repeat')))
-            await call.heard('Describe your project.', times=2)
+            await call.heard(INTRODUCTION, times=2)
             started = clock.utcnow()
             call.room.emit('disconnected', rtc.DisconnectReason.ROOM_DELETED)   # the candidate pressed Stop
             await asyncio.wait_for(call.ended.wait(), 5)
@@ -172,7 +175,7 @@ def test_repeat_a_moment_and_stop(tmp_path, monkeypatch, status):
         assert (payload['endStatus'], payload['endedReason']) == ('Left', 'candidate_ended')
         assert datetime.fromisoformat(payload['endedAt']) - started < timedelta(seconds=5)
         assert call.lines() == [('ai', 'question', OPENING), ('ai', 'filler', 'Of course. Take your time.'),
-                                ('ai', 'followup', 'Describe your project.')]
+                                ('ai', 'followup', INTRODUCTION)]
         # Accepted, or refused because the interview's data was deleted: either way nothing stays on disk.
         assert list(tmp_path.iterdir()) == []
     asyncio.run(run())
@@ -184,10 +187,10 @@ def test_repeat_pressed_while_the_interviewer_is_asking_repeats_that_question(tm
             # Pressed in the same instant the room connects: the opening question is still on its
             # way, and nothing has been asked before it.
             call.room.emit('data_received', SimpleNamespace(data=b'{"type":"repeat"}', topic='interview.control', participant=CANDIDATE))
-            await call.heard('Describe your project.', times=2)
+            await call.heard(INTRODUCTION, times=2)
             call.room.emit('disconnected', rtc.DisconnectReason.ROOM_DELETED)
             await asyncio.wait_for(call.ended.wait(), 5)
-        assert call.lines() == [('ai', 'question', OPENING), ('ai', 'followup', 'Describe your project.')]
+        assert call.lines() == [('ai', 'question', OPENING), ('ai', 'followup', INTRODUCTION)]
     asyncio.run(run())
 
 

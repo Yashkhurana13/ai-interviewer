@@ -3,6 +3,7 @@ import asyncio
 import copy
 import json
 import time
+from datetime import timedelta
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
@@ -28,6 +29,8 @@ class Session:
         self.end_status = self.ended_at = self.ended_reason = None
         self.paused = self.accepted = self.closed = False
         self.recording_allowed = True
+        self.intro = None
+        self.intro_done = asyncio.Event()
         self.turn_lock = asyncio.Lock()
         self.io_lock = asyncio.Lock()
         self.push_lock = asyncio.Lock()
@@ -39,6 +42,7 @@ class Session:
                 raise ValueError('Backup is past the session deadline.')
             for name in ('started_at', 'events', 'usage', 'end_status', 'ended_at', 'ended_reason', 'paused'):
                 setattr(self, name, saved[name])
+            self.intro = saved.get('intro')
             self.plan.__dict__.update(saved['plan'])
             self.memory.__dict__.update(saved['memory'])
             self.recording_allowed = self.end_status is None
@@ -54,12 +58,34 @@ class Session:
         self.started_at = self.plan.started_at = clock.utcnow().isoformat()
         self.plan.skip_optional(self.clock.before_closing())
 
+    def start_intro(self):
+        minutes = self.dispatch['rubric'].get('sectionMinutes', {}).get('intro', 2)
+        deadline = min(clock.utcnow() + timedelta(minutes=minutes),
+                       self.clock.end_at - timedelta(minutes=self.dispatch['closingMinutes']))
+        self.intro = dict(deadline=deadline.isoformat(), followups=0, answered=False, done=False)
+        self._checkpoint()
+
+    def intro_remaining(self):
+        return max(0, (timestamp(self.intro['deadline']) - clock.utcnow()).total_seconds())
+
+    def finish_intro(self):
+        self.intro['done'] = True
+        self.intro['ended_at'] = clock.utcnow().isoformat()
+        self.intro_done.set()
+        self.plan.started_at = clock.utcnow().isoformat()
+        self.plan.skip_optional(self.clock.before_closing())
+        self._checkpoint()
+
+    @property
+    def introducing(self):
+        return self.intro is not None and not self.intro['done']
+
     def _event(self, kind):
         self.events.append(dict(at=clock.utcnow().isoformat(), type=kind, data={}))
 
     def _snapshot(self):
         return copy.deepcopy(dict(sessionId=self.dispatch['sessionId'], endAt=self.dispatch['endAt'],
-                                  started_at=self.started_at, events=self.events, usage=self.usage,
+                                  started_at=self.started_at, events=self.events, usage=self.usage, intro=self.intro,
                                   end_status=self.end_status, ended_at=self.ended_at,
                                   ended_reason=self.ended_reason, paused=self.paused,
                                   plan=self.plan.__dict__, memory=self.memory.__dict__))
@@ -84,7 +110,9 @@ class Session:
         start, end = timestamp(start_at.isoformat()), timestamp(end_at.isoformat())
         if speaker not in ('ai', 'candidate') or not heard_text or end < start:
             raise ValueError('Invalid heard transcript line.')
-        topic = self.plan.current
+        introduction_answer = (speaker == 'candidate' and self.intro and self.intro['done']
+                               and start < timestamp(self.intro['ended_at']))
+        topic = None if self.introducing or introduction_answer else self.plan.current
         line = dict(seq=len(self.memory.transcript) + 1, speaker=speaker, text=heard_text,
                     startAt=start.isoformat(), endAt=end.isoformat(), interrupted=interrupted,
                     topicId=topic['id'] if topic else None,
@@ -106,6 +134,8 @@ class Session:
             return 'paused'
         if self.clock.closing_due():
             return 'closing'
+        if self.introducing:
+            return 'intro'
         topic = self.plan.current
         if topic:
             elapsed = (clock.utcnow() - timestamp(self.plan.started_at)).total_seconds()
@@ -122,7 +152,7 @@ class Session:
         return 'closing'
 
     def context(self):
-        topic = self.plan.current
+        topic = None if self.introducing else self.plan.current
         status = (f'topic={topic["id"] if topic else "none"}; '
                   f'remainingSeconds={int(self.clock.remaining())}; '
                   f'crossRemaining={self.plan.cross_budget - self.plan.cross_used}; '

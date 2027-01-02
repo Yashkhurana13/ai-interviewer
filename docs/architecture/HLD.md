@@ -122,6 +122,19 @@ candidate speaks -> streaming speech-to-text
                  -> configured TTS speaks the reply and its acknowledgement
 ```
 
+The call first identifies the AI interviewer and role, then asks for an
+introduction. Code reserves the rubric's introduction minutes and allows at most
+one short background follow-up. A skip or one-word answer moves on kindly. The
+same talker request links the candidate's words to the first planned topic; no
+extra model call is needed. Introduction lines have no topic, remain available
+as conversation context and cannot become scoring evidence. The first topic's
+clock starts after the introduction.
+
+Sarvam receives at most 30 deduplicated topic and resume technology, product and
+company names selected by code. Contact lines are excluded. All spoken words,
+including greetings and fallback lines, use `roopa_en_conversational` in the dev
+profile.
+
 One retry shares the total four-second limit. After failure, code uses an
 unasked planned question. No recorded clips or clip echo guard remain.
 
@@ -129,7 +142,7 @@ unasked planned question. No recorded clips or clip echo guard remain.
 
 - The agent does not end when the candidate leaves (`close_on_disconnect` off, room departure timeout above the default).
 - The candidate's recording segment ends when they leave. A new segment starts when they rejoin with the same identity.
-- The agent keeps its memory and the clock keeps running. On rejoin the AI says "Welcome back" and continues the current topic.
+- The agent keeps its memory and the clock keeps running. On rejoin the AI says "Welcome back" and continues the introduction or current topic. The checkpoint preserves the introduction deadline and follow-up count; a restart does not repeat the opening greeting.
 
 ### 6.6 End, scoring and retention
 

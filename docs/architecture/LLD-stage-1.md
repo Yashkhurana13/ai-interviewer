@@ -251,6 +251,24 @@ current lines and the status line. The single talker request also receives the
 full heard conversation so that privacy and safety decisions survive compaction.
 There are no function tools.
 
+The session checkpoint also stores the introduction deadline, whether an answer
+was heard, the follow-up count and completion time. `open()` asks for an
+introduction before a planned question. The deadline uses
+`rubric.sectionMinutes.intro` (two minutes for older dispatches without that
+field), capped by protected closing time. Code allows at most one follow-up.
+Skipping or a one-word answer goes straight to the first planned question with
+a kind acknowledgement. The existing talker request supplies the natural link
+from the introduction to that question; code validates the planned question.
+
+A deadline task starts the first topic without another model request when the
+candidate is silent after a follow-up. It never speaks over an active answer or
+asks a technical question before the first answer. An answer already in progress
+can finish after the deadline, but no further introduction question is allowed.
+All introduction lines, including late final transcripts, have `topicId: null`.
+They stay in conversation context and cannot enter topic scores. Completing the
+introduction starts the first topic clock. Rejoin and restart restore the phase
+and repeat its current question without the opening greeting.
+
 ### 6.3 Per-turn algorithm
 
 ```text
@@ -308,6 +326,13 @@ wanting to die overrides interview questions: respond with care, suggest someone
 trusted or local emergency help, offer to end, and wait for explicit agreement
 to continue. Company, team and culture facts must come only from supplied role
 data; missing facts are stated as unavailable.
+
+Before starting the listener, `wire()` sets Sarvam keyterms from the existing
+dispatch. Code selects topic competencies and labelled resume technology,
+product and company names, plus company names in experience prose. It excludes
+contact lines, deduplicates without case and caps the list at 30. No extraction
+model is called. The dev TTS profile uses `roopa_en_conversational`; the shared
+speech path covers greetings, replies, repeats and closing words.
 
 ### 6.5 Crash backup
 

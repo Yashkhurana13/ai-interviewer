@@ -21,7 +21,7 @@ usd_per_minute = 0.0054444444444444445
 [tts]
 provider = "sarvam"
 model = "bulbul:v4-flash"
-voice = "simran_en_conversation"
+voice = "roopa_en_conversational"
 language = "en-IN"
 usd_per_million_characters = 22.22222222222222
 

@@ -182,6 +182,12 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
     async def run():
         mic, speaker, captions = Microphone(), Speaker(), Captions()
         listener, model = Listener(), Model()
+        synthesis_inputs = []
+
+        class MeasuredVoice(Voice):
+            def synthesize(self, text, **options):
+                synthesis_inputs.append(text)
+                return super().synthesize(text, **options)
         clips, clip_played, shutdown = [], asyncio.Event(), asyncio.Event()
         opening_heard, reply_heard, last_words = asyncio.Event(), asyncio.Event(), asyncio.Event()
         handles = []
@@ -203,9 +209,9 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
                 @self.on('conversation_item_added')
                 def listened(event):
                     text = getattr(event.item, 'text_content', None) or ''
-                    if text.endswith('Describe your project.'):
+                    if text.endswith('Please introduce yourself and tell me about your recent work.'):
                         opening_heard.set()
-                    elif text == 'What did you implement yourself?':
+                    elif text.endswith('What would you like to ask about the role?'):
                         reply_heard.set()
                 await super().start(agent)
 
@@ -236,7 +242,7 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         monkeypatch.setenv('BACKUP_DIR', str(tmp_path))
         monkeypatch.setattr(entrypoint, 'AgentSession', RoomVoice)
         monkeypatch.setattr(entrypoint.profile, 'build', lambda _: SimpleNamespace(
-            stt=listener, tts=Voice(), llm=model, config=PRICES, summariser=Summariser()))
+            stt=listener, tts=MeasuredVoice(), llm=model, config=PRICES, summariser=Summariser()))
         server = await asyncio.start_server(endpoint, '127.0.0.1', 0)
         port = server.sockets[0].getsockname()[1]
         data = dispatch()
@@ -279,15 +285,17 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         assert payload['endedAt'] == data['endAt']
         assert [e['type'] for e in payload['events']] == [
             'disconnect', 'rejoin', 'disconnect', *([] if disconnect_before_end else ['rejoin'])]
-        opening = 'Hello Test, I am the AI interviewer for the Engineer role. Describe your project.'
+        # The opening now requests an unscored introduction, including in a late call.
+        opening = 'Hello Test, I am the AI interviewer for the Engineer role. Please introduce yourself and tell me about your recent work.'
+        closing = 'Thank you for sharing. Building on that, What would you like to ask about the role?'
         lines = payload['transcript']
         answer = f'{ANSWER} {CONTINUATION}'
         assert [(line['speaker'], line['kind'], line['text'], line['interrupted']) for line in lines] == [
             ('ai', 'question', opening, False),
             ('candidate', 'answer', answer, False),
-            ('ai', 'closing', 'What did you implement yourself?', False),
+            ('ai', 'closing', closing, False),
             *([('candidate', 'answer', LAST_WORDS, False)] if disconnect_before_end
-              else [('ai', 'followup', 'Welcome back. What did you implement yourself?', False)]),
+              else [('ai', 'followup', f'Welcome back. {closing}', False)]),
         ]
         spoken_text = ''.join(line['text'] for line in lines if line['speaker'] == 'ai')
         assert datetime.fromisoformat(lines[1]['startAt']).timestamp() == round(listener.boundaries[0][0], 6)
@@ -300,7 +308,8 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         assert speaker.played > 0 and not clips
         spoken, = [u for u in payload['usage'] if u['role'] == 'tts']
         assert spoken['provider'] == 'mock-tts' and spoken['usd'] == spoken['units'] > 0
-        assert 7 <= spoken['units'] - len(spoken_text) <= 10
+        # Charge actual synthesis input, including the restored ten-character usage.
+        assert spoken['units'] == 10 + sum(map(len, synthesis_inputs))
         assert list(tmp_path.iterdir()) == []
     asyncio.run(run())
 
