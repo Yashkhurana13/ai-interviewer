@@ -146,6 +146,8 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
 
     await expect.poll(said).toEqual([...greeting, 'Explain a project decision.', 'Welcome back.', 'Explain a project decision.']);
 
+    // MOVE_ON saves acknowledgement and question in one transcript line. Captions show
+    // the latest spoken sentence, so only the question remains visible. No new seam.
     // 7. They answer both topics out loud. At the booked end the interviewer closes the call and reports it.
     await expect(listening).toBeVisible(); await speak(page); await shows('How do you explain a trade-off?');
     await expect(listening).toBeVisible(); await speak(page); await shows('That is clear.');
@@ -158,12 +160,12 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
     expect(saved.ended.getTime()).toBe(booked.end);
     const lines: { seq: number; speaker: string; text: string; startAt: string; endAt: string }[] = saved.transcript;
     expect(lines.map(line => [line.speaker, line.text])).toEqual([['ai', greeting.join(' ')], ['ai', greeting[1]], ['ai', `Welcome back. ${greeting[1]}`],
-      ['candidate', answers[0]], ['ai', 'Thank you.'], ['ai', 'How do you explain a trade-off?'], ['candidate', answers[1]], ['ai', 'That is clear.']]);
+      ['candidate', answers[0]], ['ai', 'Thank you. How do you explain a trade-off?'], ['candidate', answers[1]], ['ai', 'That is clear.']]);
     const times = lines.flatMap(line => [Date.parse(line.startAt), Date.parse(line.endAt)]);
     expect(Math.min(...times)).toBeGreaterThanOrEqual(saved.started.getTime()); expect(Math.max(...times)).toBeLessThanOrEqual(booked.end);
 
     // 8. The owner follows the list to the scorecard and reads the scores, the quote with its time and the recommendation.
-    scorer.answer = { summary: 'Clear on retries and on what was measured.', competencies: rubric.competencies.map(item => ({ name: item.name, score: 4, reason: 'Gave a concrete example.', evidence: [item.area === 'projects' ? { seq: 7, quote: 'one line on cost' } : { seq: 4, quote: 'idempotent retries' }] })) };
+    scorer.answer = { summary: 'Clear on retries and on what was measured.', competencies: rubric.competencies.map(item => ({ name: item.name, score: 4, reason: 'Gave a concrete example.', evidence: [item.area === 'projects' ? { seq: 6, quote: 'one line on cost' } : { seq: 4, quote: 'idempotent retries' }] })) };
     await buildPlans();
     await desk.goto(list);
     await press(link('Completed: scorecard for Meera Pillai', desk));

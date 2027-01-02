@@ -1,0 +1,161 @@
+{
+  "allow_large": "The owner allowed it on 2027-01-02: removing the recorded voices also removes their settings from .env.example, six files in all",
+  "amendments": [
+    {
+      "at": "2027-01-02T06:37:24.292744+00:00",
+      "because": "The owner approved one Gemini call per answer on 2027-01-02, and live checks showed the separate calls break this fix's own goal: after a second do-not-know Gemini returns end_topic without words 3 of 3 times, which the code treats as a failure",
+      "done_when": "No recorded clip, clip player, echo guard for clips or BACKCHANNEL setting remains, and the only voice in the call is the configured TTS; a turn is committed no sooner than 1.0 s after speech stops, and a test shows a final that arrives 0.9 s after speech stops joins the same answer; the talker prompt makes each reply start with a short acknowledgement of what was actually said, varied and never praise or a grade, then ask one question of at most 20 words with a single part; it answers what the candidate asks first, asks an easier question on the same topic when they ask for one or do not know, ends the topic after a second do-not-know in a row, never returns to a subject they declined as private or confidential, and uses the conversation rather than the next plan line to choose the question; when a candidate mentions wanting to die or self-harm the reply stops the interview questions, responds with care, suggests talking to someone they trust or local emergency help, and offers to end the call, and only asks interview questions again if the candidate says they want to go on; a failed talker call is tried once more within its time limit, then the next planned probe or question is asked instead of asking the candidate to repeat, and the log records the role and failure reason without candidate text; the frontier prompt keeps the same 20-word limit; tests cover each code change"
+    }
+  ],
+  "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
+  "branch": "fix/listen-and-respond",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d513-0d49-7e70-a698-02d09d101a3d",
+    "head": null,
+    "start": "abfa846513c318793e2dde95f107114ec72c0324"
+  },
+  "done_when": "No recorded clip, clip player, echo guard for clips or BACKCHANNEL setting remains, and the only voice in the call is the configured TTS; a turn is committed no sooner than 1.0 s after speech stops, and a test shows a final that arrives 0.9 s after speech stops joins the same answer; the talker prompt makes each reply start with a short acknowledgement of what was actually said, varied and never praise or a grade, then ask one question of at most 20 words with a single part; it answers what the candidate asks first, asks an easier question on the same topic when they ask for one or do not know, ends the topic after a second do-not-know in a row, never returns to a subject they declined as private or confidential, and uses the conversation rather than the next plan line to choose the question; when a candidate mentions wanting to die or self-harm the reply stops the interview questions, responds with care, suggests talking to someone they trust or local emergency help, and offers to end the call, and only asks interview questions again if the candidate says they want to go on; a failed talker call is tried once more within its time limit, then the next planned probe or question is asked instead of asking the candidate to repeat, and the log records the role and failure reason without candidate text; the frontier prompt keeps the same 20-word limit; tests cover each code change every finished answer, short or long, makes exactly one live model call (plus the one retry on failure) that returns JSON with step (FOLLOW_UP, CONTINUE, EASIER, MOVE_ON or END) and reply (the words to say), both checked in code, so an action can never arrive without words; FOLLOW_UP digs into a claim the candidate made but did not show and counts against the three per topic, and code treats it as CONTINUE when none are left; EASIER marks the candidate as struggling; MOVE_ON ends the topic and its reply asks the next planned topic's question, which the call is given; END only for a request to stop or abuse; code alone keeps time, closing and topic order; a reply never repeats a question already asked in the call, fallbacks included, unless the candidate asks for a repeat; the judge and frontier prompts, config and calls are gone and saved interviews with judge or frontier usage still open; a provider failure logs its status code; the reply states no facts about the company, team or culture that the supplied data does not contain",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "Turn._call() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 97,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Repeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+      "work": 2
+    },
+    {
+      "area": "Turn._fallback() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 121,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Plan fallback opens a new topic with its first probe instead of its opening question",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "5b109ec35b6d18dd60bf585599a480d765238db337d18ca84f4474e53075e00e",
+    "changed": "04dbc431a4ca550ee4e3a50faaa653d87f1caf495d0941c064ce2efd5a6f2649",
+    "commit": "a751d5550b89deb9e2f0ce8a9e0e1d97f060c4b1",
+    "dismissals": [
+      {
+        "because": "known: Named follow-up at the round limit",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 2
+      }
+    ],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional. Case: normal use - during the 5-minute closing, a candidate asks a second question about the role, and the model answers it and again asks \"What else would you like to know?\"\nNot fixed: this is already recorded as a known follow-up at the round limit. This round changed only tests/plans/fixture.ts and Forge's record, so turn.py is unchanged. turn.py:96-98 still raises ValueError when any question in the reply matches one already heard (`_repeated`, lines 64-68). That throws away the whole reply, including the answer to the candidate's question or the care message. After the retry, the fallback is used: in closing that is the fixed invitation, then 'We can pause here...'; on the safety path it is a planned probe.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 97,
+        "priority": "P1",
+        "title": "Repeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Case: normal use - a topic overruns and the time gate forces `next_topic`, then the talker call fails twice.\nNot fixed: this is already recorded as a known follow-up below the bar. turn.py is unchanged this round. `_fallback` (turn.py:119-122) still builds its choices as `[*topic['probes'], topic['openingQuestion']]`, so a topic that has just started asks `probes[0]` before its opening question. This round's fixture change gives the two topics distinct openings ('Explain a project decision.' / 'How do you explain a trade-off?'), but both still share the probe 'What did you measure?', and no Python agent test uses this fixture. So no test catches the ordering.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 121,
+        "priority": "P1",
+        "title": "Plan fallback opens a new topic with its first probe instead of its opening question",
+        "work": 1
+      }
+    ],
+    "id": "7e890697-14e5-4d9e-8ef8-7a2c1f9768b1",
+    "last_finding_number": 2,
+    "status": "clean"
+  },
+  "round": 6,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-02T06:25:13.766208+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-02T06:25:24.573735+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:27:09.908987+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T06:37:39.273171+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T07:02:32.958879+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T07:04:04.216027+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T07:21:17.303429+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T07:38:10.617552+00:00",
+      "round": 5,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T07:40:26.932255+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T07:56:08.680590+00:00",
+      "round": 6,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T08:09:24.023846+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "3bfb148a-16a6-4986-b5a7-47dbaeaf1135",
+    "head": "c507e6d0530970d53831426c6ba2ed07b081bfdb",
+    "keys": {},
+    "round": 5
+  },
+  "why": "The owner's first real call felt like the interviewer was not listening. Evidence from two calls on 2027-01-02: (a) recorded acknowledgement and listening clips (fillers.py, backchannel.py, assets/clips) are another person's voice than the Sarvam voice; the owner wants them gone and acknowledgements only from the model's own reply. (b) entrypoint.py commits a turn 0.5 s after speech stops but Sarvam's final text for the last segment comes about 0.85 s after, so after a mid-answer pause the tail becomes a separate turn. (c) turn.py runs the judge only for answers of 20 words or more, so 'I don't know', 'can you ask simple questions' (six times) and refusals never change course, and prompts/talker.md tells the model to keep to the plan. (d) It asked again about a company project after the candidate said it was confidential, asked 28 words at the median and up to 45, and answered 'I will die' with 'I must remain focused on our professional discussion'. (e) When a talker call fails it says 'Sorry, could you say that once more?' and logs no reason. Keep to turn.py, entrypoint.py, fillers.py, backchannel.py, scripts/voice-check.py, prompts/talker.md and prompts/frontier.md, tests and the LLD text. Remove rather than disable. No new tool, setting, dispatch field or dependency.",
+  "worker": "codex"
+}

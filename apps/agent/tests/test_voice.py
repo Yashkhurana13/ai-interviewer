@@ -217,20 +217,6 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         class Room(rtc.EventEmitter):
             remote_participants = {candidate.identity: candidate}
 
-        class Player:
-            async def start(self, **options):
-                pass
-
-            async def aclose(self):
-                pass
-
-            def play(self, config):
-                clips.append(Path(config.source))
-                if clips[-1].parent.name == 'backchannel':
-                    mic.send_echo(config)
-                    mic.send_speech(-1500)
-                    clip_played.set()
-
         async def connect():
             pass
 
@@ -248,9 +234,7 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
                 await writer.wait_closed()
 
         monkeypatch.setenv('BACKUP_DIR', str(tmp_path))
-        monkeypatch.setenv('BACKCHANNEL_PROBABILITY', '1')
         monkeypatch.setattr(entrypoint, 'AgentSession', RoomVoice)
-        monkeypatch.setattr(entrypoint, 'BackgroundAudioPlayer', Player)
         monkeypatch.setattr(entrypoint.profile, 'build', lambda _: SimpleNamespace(
             stt=listener, tts=Voice(), llm=model, config=PRICES, summariser=Summariser()))
         server = await asyncio.start_server(endpoint, '127.0.0.1', 0)
@@ -273,7 +257,7 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
             await asyncio.wait_for(opening_heard.wait(), 2)
             await asyncio.wait_for(handles[-1].wait_for_playout(), 1)
             mic.send_speech(1000)
-            await asyncio.wait_for(clip_played.wait(), 2)
+            mic.send_speech(-1500)
             await asyncio.wait_for(reply_heard.wait(), 3)
             await asyncio.wait_for(handles[-1].wait_for_playout(), 1)
             if disconnect_before_end:
@@ -313,7 +297,7 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
         assert [call[0] for call in model.calls] == ['talker']
         assert answer in model.calls[0][1][1]['content']
         assert captions.text.replace(' ', '') == spoken_text.replace(' ', '')
-        assert speaker.played > 0 and {p.parent.name for p in clips} == {'ack', 'backchannel'}
+        assert speaker.played > 0 and not clips
         spoken, = [u for u in payload['usage'] if u['role'] == 'tts']
         assert spoken['provider'] == 'mock-tts' and spoken['usd'] == spoken['units'] > 0
         assert 7 <= spoken['units'] - len(spoken_text) <= 10
@@ -350,7 +334,7 @@ def test_a_cut_off_reply_keeps_only_the_completed_sentence_before_a_numeric_cuto
         voice.on('speech_created', lambda event: handles.append(event.speech_handle))
         try:
             await voice.start(Agent(instructions=''))
-            audio = entrypoint.RoomAudio(voice, None)
+            audio = entrypoint.RoomAudio(voice)
             speaking = asyncio.create_task(audio.speak(first + current))
             await asyncio.wait_for(speaker.cutoff.wait(), 2)
             await voice.interrupt(force=True)
@@ -385,7 +369,7 @@ def test_failed_synthesis_does_not_return_the_unspoken_question_as_heard():
         voice.output.audio, voice.output.transcription = speaker, captions
         try:
             await voice.start(Agent(instructions=''))
-            heard = await entrypoint.RoomAudio(voice, None).speak('This question never reached the speaker.')
+            heard = await entrypoint.RoomAudio(voice).speak('This question never reached the speaker.')
             assert heard.text == ''
             assert speaker.played == 0
         finally:

@@ -23,7 +23,7 @@ type Facts = {
 
 // Builds what contracts/dispatch.schema.json pins, and the versions this interview records.
 export async function interviewDispatch(facts: Facts) {
-  const prompts = await Promise.all(["talker", "judge", "frontier"].map(async name =>
+  const prompts = await Promise.all(["talker"].map(async name =>
     [name, sha256(await readFile(resolve(projectRoot(), `apps/agent/interviewer/prompts/${name}.md`), "utf8"))] as const));
   const versions = {
     profile: plannerConfig().profile,

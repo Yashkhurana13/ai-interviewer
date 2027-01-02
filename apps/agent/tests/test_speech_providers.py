@@ -245,7 +245,7 @@ def test_live_interview_hears_interim_and_final_speech_after_an_idle_close_or_ne
         data = dispatch()
         data['endAt'] = (clock.utcnow() + timedelta(minutes=15)).isoformat()
         interview = Session(data, tmp_path, providers.summariser)
-        agent = entrypoint.wire(voice, interview, providers.llm, lambda _: None, providers.config)
+        agent = entrypoint.wire(voice, interview, providers.llm, providers.config)
         agent.ending = True  # Record input without asking Gemini for a reply in this transport trial.
         mic = Microphone()
         voice.input.audio = mic
@@ -304,7 +304,6 @@ def test_recorded_provider_check_uses_sarvam_streaming_with_only_selected_keys(c
         fixture.write_text((ROOT / 'contracts/fixtures/dispatch.json').read_text())
         monkeypatch.setitem(main.__globals__, 'ROOT', tmp_path)
         monkeypatch.setitem(main.__globals__, 'REPORT', report)
-        monkeypatch.setitem(main.__globals__, 'CLIPS', tmp_path / 'no-listening-clips')
         speech = tmp_path / 'speech'
         speech.mkdir()
         with wave.open(str(speech / 'candidate.wav'), 'wb') as clip:
@@ -316,7 +315,7 @@ def test_recorded_provider_check_uses_sarvam_streaming_with_only_selected_keys(c
 
         async def generate(*args, **kwargs):
             return types.GenerateContentResponse(
-                candidates=[types.Candidate(content=types.Content(parts=[types.Part(text='NO')]))],
+                candidates=[types.Candidate(content=types.Content(parts=[types.Part(text=json.dumps({'step': 'CONTINUE', 'reply': 'You built the cache. What did you measure?'}))]))],
                 usage_metadata=types.GenerateContentResponseUsageMetadata(prompt_token_count=2, candidates_token_count=3))
         monkeypatch.setattr(models.AsyncModels, 'generate_content', generate)
         await asyncio.wait_for(main(speech), 5)
@@ -327,6 +326,6 @@ def test_recorded_provider_check_uses_sarvam_streaming_with_only_selected_keys(c
         assert '(1 succeeded, 0 failed)' in result
         assert '(1 with audio, 0 failed)' in result
         assert 'livekit-plugins-sarvam' in result
-        assert transport.synthesized == ['NO']
+        assert transport.synthesized == ['You built the cache. What did you measure?']
         assert all(s.closed for s in transport.opened)
     asyncio.run(run())

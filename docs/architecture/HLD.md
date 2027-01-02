@@ -75,7 +75,7 @@ Decision 0001 sets the stage order. Each stage ends in a working demo.
 | Email | Resend free tier | Invite, booking confirmation, 10-minute reminder. |
 | LiveKit server | Oracle VM | WebRTC media between candidate and agent. |
 | LiveKit Egress | Oracle VM | Records the candidate's audio and video, one segment per connection, to R2. |
-| Interview agent | Oracle VM, always running | One process per interview. Runs the live call: listening, fillers, judge, talker, frontier, memory, clock. |
+| Interview agent | Oracle VM, always running | One process per interview. Runs the live call: listening, one structured talker reply, memory and clock. |
 | Job runner | Oracle VM | Polls the Postgres jobs table and calls fixed-purpose web job endpoints at the right times. |
 | Model and speech providers | External | Speech-to-text, LLMs, text-to-speech. Each sits behind an adapter; an env profile picks them. |
 
@@ -114,19 +114,16 @@ Late joining does not extend the end time. The server clock owns `end_at`.
 ### 6.4 One live turn (the latency path)
 
 ```text
-candidate speaks -> noise cancellation + VAD -> streaming speech-to-text
-                 -> turn detector says "finished"
-                 -> play a pre-recorded acknowledgement clip ("Okay, got it")   [instant]
-                 -> code time gate: is the current topic out of time?
-                      yes -> talker moves to the next topic
-                      no  -> judge (small fast model, one-word answer)
-                               CROSS   -> frontier model writes the cross-question
-                               NO      -> talker continues with the plan
-                               NO_IDEA -> talker moves on kindly; no more cross-questions on this topic
-                 -> streaming text-to-speech -> candidate hears the reply
+candidate speaks -> streaming speech-to-text
+                 -> at least 1.0 s after speech stops, commit the whole answer
+                 -> code checks time, topic order and closing
+                 -> one Gemini JSON reply: step + words to say
+                 -> code validates both, rechecks time and applies the step
+                 -> configured TTS speaks the reply and its acknowledgement
 ```
 
-While the candidate is still talking, short "mm-hm" clips play in their mid-answer pauses on a separate audio track (section 7.4).
+One retry shares the total four-second limit. After failure, code uses an
+unasked planned question. No recorded clips or clip echo guard remain.
 
 ### 6.5 Disconnect and rejoin
 
@@ -146,25 +143,29 @@ While the candidate is still talking, short "mm-hm" clips play in their mid-answ
 
 ### 7.1 One talker, not a hub
 
-A hub or subagent design adds one model call per hop before the candidate hears anything, so it is too slow.
-A single model is either fast or deep, not both. So the agent uses a small set of models with fixed jobs:
+One live model call handles each answer, including short answers. It returns
+JSON with a step (`FOLLOW_UP`, `CONTINUE`, `EASIER`, `MOVE_ON` or `END`) and
+`reply`, the spoken words. Code checks both before applying an action. This
+replaces the model roles in decision 0011. There are no live judge or frontier
+calls, function tools or separate prompts for those roles.
 
-| Role | Model class | When it runs | On the reply path? |
-|---|---|---|---|
-| Talker | Cheap and fast | Every normal turn | Yes |
-| Judge | Smallest and fastest, one-word output | After every substantial answer | Yes, short |
-| Frontier | Strongest live model | Only when the judge says CROSS | Yes, only on cross-question turns |
-| Summariser | Frontier-class | When a topic ends | No, runs in the background |
-| Planner | Frontier-class | After resume upload | No, before the interview |
-| Scorer | Frontier-class | After the interview | No |
+The talker receives the conversation, current plan topic, remaining cross budget,
+and next topic's opening question. On `MOVE_ON`, its same reply acknowledges the
+answer and asks that next question; code advances the topic without another live
+model call. `FOLLOW_UP` maps to `session.cross('CROSS')`, with at most three per
+topic; exhausted requests count as `CONTINUE`. `EASIER` maps to
+`session.cross('NO_IDEA')`, marking difficulty and closing the cross budget.
+`END` is for a request to stop or abuse. Time expiry, closing and topic order
+stay in code. Topic summaries still run in the background. Planning runs before
+the interview; scoring runs after it.
 
 ### 7.2 Memory: two records
 
 | | Full transcript | Working context |
 |---|---|---|
-| Purpose | Scoring and the recruiter's view | What the live models read each turn |
-| Content | Every line, both speakers, server timestamps | Fixed brief + summaries of finished topics + current topic's lines + status line |
-| Size | Grows all call | Roughly flat |
+| Purpose | Scoring and the recruiter's view | What the live reply reads each turn |
+| Content | Every line, both speakers, server timestamps | Fixed brief + summaries + current topic + status + full conversation for listening and refusals |
+| Size | Grows all call | Grows with the conversation during this bounded call |
 | Lives | Agent memory, pushed to the database once at the end | Agent memory only, discarded at the end |
 
 - The AI's lines record only the words the candidate actually heard. If the candidate interrupts, the cut-off text is stored.
@@ -184,22 +185,32 @@ A single model is either fast or deep, not both. So the agent uses a small set o
 - **Extra time.** When every topic is done and more than about 5 minutes remain before closing, code switches to the reserve question bank.
   It alternates technical and behavioural questions, and uses easier variants first if the candidate struggled.
 
-### 7.4 Fillers and listening sounds
+### 7.4 Listening and replies
 
-| When | What | How |
-|---|---|---|
-| While the candidate talks | "mm-hm", "right", "okay" | Pre-recorded clips in the AI's voice on a separate track, in mid-answer pauses where the turn sounds unfinished. At least 0.7 s of speech first, a 2.5 s cooldown, lower volume. |
-| After the candidate stops | "Okay, got it", "Hmm, interesting" | Pre-recorded clip chosen by code to suit the moment, played at once while the judge runs |
-| Topic change | "Great, let's move on to..." | Part of the talker's reply |
+All speech uses the configured TTS. A reply starts with a short acknowledgement
+of what was said, varied and without praise or a grade. It answers candidate
+questions first, then asks one single-part question of at most 20 words. Questions
+follow the conversation, with no repeats unless the candidate asks for one. Code
+also checks repeats in generated replies and planned fallbacks.
 
-Echo risk: our own clip could reach the candidate's microphone. The defences are to ignore candidate voice activity for the clip's length, play only in pauses, and recommend headphones on the device check. `BACKCHANNEL_ENABLED` turns it off as a last resort.
+The first do-not-know or easier-question request gets an easier question on the
+same topic. A second consecutive do-not-know ends the topic. The interviewer never
+returns to private or confidential subjects. Company, team and culture facts must
+come from supplied role data; otherwise it says the information is unavailable.
 
-### 7.5 Judge rules
+Wanting to die or self-harm stops interview questions. The reply shows care,
+suggests someone trusted or local emergency help, and offers to end the call.
+Interview questions resume only after an explicit request to continue. Live
+provider checks must verify these prompt behaviours; schema tests cannot prove
+the model's judgement.
 
-- The judge answers CROSS, NO or NO_IDEA.
-- CROSS only when the candidate stated a claim without showing it, for example "scaled it to 1 lakh users" with no detail.
-- At most `CROSS_BUDGET_PER_TOPIC` (default 3) cross-questions per topic.
-- NO_IDEA ("I don't know that") sets the topic's remaining cross budget to zero. The talker moves on kindly.
+### 7.5 Recovery and timing
+
+The single call and one retry share four seconds. Failure logs contain the role,
+failure class and numeric provider status, never candidate text. A failed reply
+uses an unasked planned probe or opening. If these are exhausted, code advances;
+when there are no suitable questions it offers to pause. Time gates are rechecked
+before playback. Crossing a gate never starts another live call.
 
 ### 7.6 Interview plan
 
@@ -283,9 +294,8 @@ Proctoring signals are for human review only and never affect scores (decision 0
 | Item | Status |
 |---|---|
 | Latency target (proposed 1.5 s typical, 2.5 s for slow turns) | Owner will decide later |
-| Measurement test: talker, judge and frontier models; voices; India-region endpoints; echo test; real VM size | Owner will decide later; picks the exact providers |
+| Measurement test: structured talker model; voices; India-region endpoints; real VM size | Owner will decide later; picks the exact providers |
 | Starting replies before the candidate finishes (preemptive generation) | Deferred. Revisit only if measured latency misses the target. |
-| Running judge, talker and frontier together and cancelling the unused ones (about Rs 10 to 15 extra per interview) | Deferred, same trigger |
 | Mixing the AI's voice into the recording file | Check in the prototype. Until then the AI side shows as captions from the transcript. |
 | Gemini free-tier data terms | Check before use. Test data only until then. |
 | Proctoring detail | Stage 2 |
@@ -299,7 +309,7 @@ Proctoring signals are for human review only and never affect scores (decision 0
 - Rejoin after a drop moves into Stage 1. A drop no longer ends the session.
 - The transcript stays in agent memory with a local backup and is pushed once at the end, replacing per-turn saves through app endpoints.
 - The per-candidate plan (topics and reserve bank) is generated and view-only. The role rubric stays editable and approved as in decision 0010.
-- Talker, judge, frontier and topic summaries replace "each section runs as its own agent" in decision 0003.
+- One structured talker and background topic summaries replace "each section runs as its own agent" in decision 0003, and the model-role split in decision 0011.
 - LLM provider profiles (decision 0013) replace "Claude for plan drafts and scoring" in decisions 0006 and 0010.
 - New job types: invite email, confirmation email, plan build, reminder, warm start, end watchdog, recording stitch.
 - Part T11 names `docs/decisions/0011-demo-voice-providers.md`. Number 0011 is now taken, so that record gets the next free number.

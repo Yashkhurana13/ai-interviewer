@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/agent/interviewer/turn.py\tRepeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+      "kind": "edge",
+      "path": "apps/agent/interviewer/turn.py",
+      "line": 97,
+      "text": "Repeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+      "from": "review",
+      "item": "listen-and-respond",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}

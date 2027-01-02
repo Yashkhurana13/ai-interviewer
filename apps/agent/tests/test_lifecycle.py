@@ -50,15 +50,8 @@ class Call:
         class Room(rtc.EventEmitter):
             remote_participants = {CANDIDATE.identity: CANDIDATE} if present else {}
 
-        class Player:
-            async def start(self, **options): pass
-            async def aclose(self): pass
-            def play(self, config): pass
-
         monkeypatch.setenv('BACKUP_DIR', str(tmp_path))
-        monkeypatch.setenv('BACKCHANNEL_ENABLED', 'false')
         monkeypatch.setattr(entrypoint, 'AgentSession', RoomVoice)
-        monkeypatch.setattr(entrypoint, 'BackgroundAudioPlayer', Player)
         monkeypatch.setattr(entrypoint.profile, 'build', lambda _: SimpleNamespace(
             stt=Listener(), tts=Voice(), llm=Model(), config=PRICES, summariser=Summariser()))
         self.data, self.room, self.before = dispatch(), Room(), before

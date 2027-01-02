@@ -10,11 +10,9 @@ class Result:
     input_tokens: int
     output_tokens: int
     usd: float
-    tool: dict | None = None
 
 
 class LLM(Protocol):
-    async def complete(self, role: str, messages: list[dict], *, tools: list[dict],
-                       max_tokens: int) -> Result:
-        """Return text, optional single tool call, and measured usage; never execute tools."""
+    async def complete(self, role: str, messages: list[dict], *, max_tokens: int) -> Result:
+        """Return response text and measured usage."""
         ...

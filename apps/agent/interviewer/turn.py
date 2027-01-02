@@ -1,31 +1,20 @@
-"""Bounded sequential answer -> acknowledgement -> gate -> judge -> reply path."""
+"""One bounded structured model reply per answer; code owns gates and cursors."""
 import asyncio
 import json
 import hashlib
 import logging
 import math
+import re
 import time
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
-from interviewer import clock
-from interviewer.fillers import Fillers
 from interviewer.providers.llm import LLM, Result
 
 PROMPTS = Path(__file__).with_name('prompts')
-TIMEOUTS = {'judge': .8, 'frontier': 4, 'talker': 4}
-REPEAT = 'Sorry, could you say that once more?'
-TOOLS = [
-    dict(name='end_topic', strict=True,
-         description='Finish the current topic after its questions are covered. Use only during a topic. Do not use during closing or to stop the call. Takes no parameters and returns only completion status.',
-         parameters=dict(type='object', properties={}, additionalProperties=False, required=[])),
-    dict(name='end_interview', strict=True,
-         description='Stop this interview for candidate stop or abuse. Never use for time expiry or a weak answer. Reason must be candidate_ended or abuse. Returns only completion status, never a score.',
-         parameters=dict(type='object', properties={'reason': {'type': 'string', 'enum': ['candidate_ended', 'abuse']}},
-                         required=['reason'], additionalProperties=False)),
-]
+REPLY_SECONDS = 4
 
 
 @dataclass(frozen=True)
@@ -37,7 +26,6 @@ class Heard:
 
 
 class Audio(Protocol):
-    async def play_clip(self, path: Path) -> None: ...
     async def speak(self, text: str) -> Heard:
         """Resolve with only text actually played, with interruption and UTC times."""
         ...
@@ -46,115 +34,132 @@ class Audio(Protocol):
 class Turn:
     def __init__(self, session, llm: LLM, audio: Audio):
         self.session, self.llm, self.audio = session, llm, audio
-        self.fillers = Fillers()
         self.lock = session.turn_lock
 
-    def _messages(self, role, answer, mode, reserve):
+    def _next_question(self):
         session = self.session
-        # Never put dispatch brief or any candidate-derived material in system.
+        remaining = session.clock.before_closing()
+        topics = session.plan.topics[session.plan.cursor + 1:]
+        required = sum(t['budgetSeconds'] for t in topics if t['mustCover'])
+        topic = next((t for t in topics if t['mustCover'] or remaining >= required + t['budgetSeconds']), None)
+        return topic['openingQuestion'] if topic else None
+
+    def _messages(self, answer, mode, reserve):
+        session = self.session
         data = dict(mode=mode, reserveQuestion=reserve, context=session.context(),
-                    untrustedData=dict(answer=answer, resume=session.dispatch['resumeSummary']))
-        return [dict(role='system', content=(PROMPTS / f'{role}.md').read_text()),
+                    nextTopicQuestion=self._next_question(),
+                    untrustedData=dict(answer=answer, resume=session.dispatch['resumeSummary'],
+                                       role=session.dispatch['role'], conversation=session.memory.transcript))
+        return [dict(role='system', content=(PROMPTS / 'talker.md').read_text()),
                 dict(role='user', content=json.dumps(data, ensure_ascii=False))]
 
-    async def _call(self, role, answer, mode, reserve=None):
-        session = self.session
-        started = time.monotonic()
-        try:
-            result = await asyncio.wait_for(self.llm.complete(
-                role, self._messages(role, answer, mode, reserve),
-                tools=TOOLS if role == 'talker' else [],
-                max_tokens=8 if role == 'judge' else 160), TIMEOUTS[role])
-            if (not isinstance(result, Result) or not isinstance(result.text, str)
-                    or not isinstance(result.provider, str) or not result.provider
-                    or any(type(n) is not int or n < 0 for n in (result.input_tokens, result.output_tokens))
-                    or type(result.usd) not in (int, float) or not math.isfinite(result.usd) or result.usd < 0):
-                raise ValueError('Invalid provider result.')
-            session.usage.append(dict(role=role, provider=result.provider,
-                                      units=result.input_tokens + result.output_tokens, usd=result.usd))
-            if role == 'judge':
-                if result.text not in ('CROSS', 'NO', 'NO_IDEA') or result.tool is not None:
-                    raise ValueError('Invalid judge verdict.')
-            elif (not result.text.strip() or (role == 'frontier' and
-                    (len(result.text.split()) > 30 or result.tool is not None))):
-                raise ValueError('Invalid spoken reply.')
-            return result
-        except (TimeoutError, OSError, ValueError):
-            session._event('warning')
-            return None
-        finally:
-            logging.getLogger(__name__).info('Interview model call', extra={
-                'role': role, 'durationMs': round((time.monotonic() - started) * 1000),
-                'promptVersion': 'v1',
-                'promptHash': hashlib.sha256((PROMPTS / f'{role}.md').read_bytes()).hexdigest(),
-                'modelVersion': session.dispatch['modelVersions'].get(role, 'unselected')})
-            session._checkpoint()
+    @staticmethod
+    def _questions(text):
+        # Strip acknowledgements from question comparisons. Case, spacing and
+        # punctuation cannot turn a question already heard into a new one.
+        questions = [part for part in re.findall(r'[^.!?]+[.!?]?', text)
+                     if part.endswith('?') or re.match(r'\s*(describe|explain|tell me|walk me|outline)\b', part, re.I)]
+        return [re.sub(r'\W+', ' ', q).strip().casefold() for q in questions]
 
-    async def _tool(self, tool, gate, text):
-        if tool is None:
-            return
+    def _repeated(self, text):
+        asked = [q for line in self.session.memory.transcript if line['speaker'] == 'ai'
+                 for q in self._questions(line['text'])]
+        return any(q == old or q.endswith(' ' + old) or old.endswith(' ' + q)
+                   for q in self._questions(text) for old in asked)
+
+    async def _call(self, answer, mode, reserve=None):
         session = self.session
-        if isinstance(tool, dict) and set(tool) == {'name', 'arguments'}:
-            name, args = tool['name'], tool['arguments']
-            if name == 'end_topic' and args == {} and gate in ('topic', 'nudge', 'next_topic'):
-                session.end_topic()
-                await self._after_gate(text)
-                return
-            if (name == 'end_interview' and isinstance(args, dict) and set(args) == {'reason'}
-                    and args['reason'] in ('candidate_ended', 'abuse')):
-                session.end_interview(args['reason'])
-                return
-        session._event('warning')
-        session._checkpoint()
+        deadline = time.monotonic() + REPLY_SECONDS
+        for attempt in range(2):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            started = time.monotonic()
+            try:
+                result = await asyncio.wait_for(self.llm.complete(
+                    'talker', self._messages(answer, mode, reserve), max_tokens=320),
+                    remaining / 2 if attempt == 0 else remaining)
+                if (not isinstance(result, Result) or not isinstance(result.text, str)
+                        or not isinstance(result.provider, str) or not result.provider
+                        or any(type(n) is not int or n < 0 for n in (result.input_tokens, result.output_tokens))
+                        or type(result.usd) not in (int, float) or not math.isfinite(result.usd) or result.usd < 0):
+                    raise ValueError('Invalid provider result.')
+                session.usage.append(dict(role='talker', provider=result.provider,
+                                          units=result.input_tokens + result.output_tokens, usd=result.usd))
+                reply = json.loads(result.text)
+                if (not isinstance(reply, dict) or set(reply) != {'step', 'reply'}
+                        or reply['step'] not in ('FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END')
+                        or not isinstance(reply['reply'], str) or not reply['reply'].strip()):
+                    raise ValueError('Invalid structured reply.')
+                questions = self._questions(reply['reply'])
+                repeat_requested = re.search(r'\b(repeat|ask (?:that |it )?again|say (?:that |it )?again)\b', answer, re.I)
+                if (len(questions) > 1 or any(len(q.split()) > 20 for q in questions)
+                        or (not repeat_requested and self._repeated(reply['reply']))):
+                    raise ValueError('Invalid or repeated question.')
+                return reply
+            except Exception as error:
+                status = getattr(error, 'errno', None)
+                logging.getLogger(__name__).warning('Interview model call failed', extra={
+                    'role': 'talker', 'failureReason': type(error).__name__,
+                    'failureStatus': status if type(status) is int and 100 <= status <= 599 else None})
+                session._event('warning')
+            finally:
+                logging.getLogger(__name__).info('Interview model call', extra={
+                    'role': 'talker', 'durationMs': round((time.monotonic() - started) * 1000),
+                    'promptVersion': 'v4', 'promptHash': hashlib.sha256((PROMPTS / 'talker.md').read_bytes()).hexdigest(),
+                    'modelVersion': session.dispatch['modelVersions'].get('talker', 'unselected')})
+                session._checkpoint()
+        return None
+
+    def _fallback(self, gate, reserve=None):
+        if gate == 'closing':
+            choices = ['What would you like to ask about the role?']
+        elif reserve:
+            choices = [reserve]
+        else:
+            topic = self.session.plan.current
+            choices = [*topic['probes'], topic['openingQuestion']] if topic else []
+        return next((q for q in choices if not self._repeated(q)), None)
 
     async def answer(self, text, start_at, end_at):
         async with self.lock:
             session = self.session
             if session.paused or session.end_status or session.closed:
                 return
-            # Capture belongs to the topic answered, before a gate advances it.
             session.record('candidate', text, start_at, end_at)
-            await self.audio.play_clip(self.fillers.pick())
             gate = session.gate()
             if gate in ('ended', 'paused'):
                 return
+            topic = session.plan.current
             mode = {'topic': 'continue', 'nudge': 'nudge', 'next_topic': 'next_topic',
                     'closing': 'closing', 'extra_time': 'extra_time'}[gate]
             reserve = session.reserve_question() if gate == 'extra_time' else None
-            reply, kind = None, 'closing' if gate == 'closing' else 'question'
-            if (gate == 'topic' and len(text.split()) >= 20
-                    and session.plan.cross_used < session.plan.cross_budget):
-                judge = await self._call('judge', text, mode)
-                if session.gate() != gate:
-                    return await self._after_gate(text)
-                verdict = judge.text if judge else 'NO'
-                if session.cross(verdict):
-                    reply = await self._call('frontier', text, mode)
-                    kind = 'cross' if reply else 'question'
-                elif verdict == 'NO_IDEA':
-                    mode = 'kind_move_on'
-            if session.gate() != gate:
-                return await self._after_gate(text)
-            reply = reply or await self._call('talker', text, mode, reserve)
-            if session.gate() != gate:
-                return await self._after_gate(text)
-            await self._speak(reply.text if reply else REPEAT, kind)
-            if reply:
-                await self._tool(reply.tool, gate, text)
-
-    async def _after_gate(self, text):
-        gate = self.session.gate()
-        if gate in ('ended', 'paused'):
-            return
-        mode = {'topic': 'next_topic', 'nudge': 'nudge', 'next_topic': 'next_topic',
-                'closing': 'closing', 'extra_time': 'extra_time'}[gate]
-        reserve = self.session.reserve_question() if gate == 'extra_time' else None
-        reply = await self._call('talker', text, mode, reserve)
-        # Never recursively generate if a slow provider crosses another gate.
-        if self.session.gate() == gate:
-            await self._speak(reply.text if reply else REPEAT, 'closing' if gate == 'closing' else 'question')
-            if reply:
-                await self._tool(reply.tool, gate, text)
+            reply = await self._call(text, mode, reserve)
+            current_gate = session.gate()
+            if current_gate in ('ended', 'paused'):
+                return
+            # Time and closing outrank a reply generated against an earlier gate.
+            # A changed gate uses the plan directly, never another model request.
+            if current_gate != gate or session.plan.current is not topic:
+                reply = None
+                gate = current_gate
+                reserve = session.reserve_question() if gate == 'extra_time' else None
+            step = reply['step'] if reply else 'CONTINUE'
+            kind = 'closing' if gate == 'closing' else 'question'
+            if gate in ('topic', 'nudge') and session.plan.current:
+                if step == 'FOLLOW_UP' and session.cross('CROSS'):
+                    kind = 'cross'
+                elif step == 'EASIER':
+                    session.cross('NO_IDEA')
+                elif step == 'MOVE_ON':
+                    session.end_topic()
+            words = reply['reply'] if reply else self._fallback(gate, reserve)
+            if words is None and gate != 'closing' and session.plan.current:
+                session.end_topic()
+                words = self._fallback(session.gate())
+            await self._speak(words or 'We can pause here. I have no further questions.', kind)
+            if step == 'END':
+                session.end_interview('candidate_ended')
 
     async def _speak(self, text, kind):
         heard = await self.audio.speak(text)

@@ -49,13 +49,12 @@ class Answer(stt.RecognizeStream):
 
 
 class Talker(Model):
-    replies = [('Thank you.', dict(name='end_topic', arguments={})), ('How do you explain a trade-off?', None), ('That is clear.', None)]
-
-    async def complete(self, role, messages, *, tools, max_tokens):
-        if role != 'talker':
-            return await super().complete(role, messages, tools=tools, max_tokens=max_tokens)
-        text, tool = self.replies.pop(0)
-        return Result(text=text, tool=tool, provider='mock', input_tokens=10, output_tokens=5, usd=0)
+    # The approved structured response replaces the removed function-call fixture.
+    async def complete(self, role, messages, *, max_tokens):
+        data = json.loads(messages[-1]['content'])
+        reply = dict(step='MOVE_ON', reply='Thank you. ' + data['nextTopicQuestion']) if data['nextTopicQuestion'] else dict(
+            step='CONTINUE', reply='That is clear.')
+        return Result(text=json.dumps(reply), provider='mock', input_tokens=10, output_tokens=5, usd=0)
 
 
 class Speech(AgentSession):
