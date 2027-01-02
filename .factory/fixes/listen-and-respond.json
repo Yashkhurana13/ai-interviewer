@@ -50,9 +50,9 @@
   ],
   "review": {
     "blocking_level": "P1",
-    "branch_diff": "ea94a001c99bc434f78b2d737b994274864b106fd79d1e9bbcb95f92464330bb",
-    "changed": "30a4d46f1919f77be1935cc0891d6129bcfcbf9dd73ebe833855977916d6b06f",
-    "commit": "d71fb9fec49179130c1320abfe5ae165d8f55ecf",
+    "branch_diff": "d5bfe2a1eb341c3f5ab35153d504954e6b98f7214403bd106923513abbce9bcb",
+    "changed": "5a121bf09f1d5ed64f33afc784633bccd3e6338c829a084d366614f3dc8178af",
+    "commit": "29b3215958657bd864055c70e5228057f1aedd18",
     "dismissals": [
       {
         "because": "known: Named follow-up at the round limit",
@@ -72,7 +72,7 @@
     },
     "findings": [
       {
-        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional. Case: normal use - during the 5-minute closing, a candidate asks a second question about the role, and the model answers it and again asks \"What else would you like to know?\"\nNot fixed: this is already recorded as a known follow-up at the round limit. turn.py:96-98 still raises ValueError when any question in the reply matches one already heard (`_repeated`, lines 64-68). That throws away the whole reply, including the answer to the candidate's question or the care message. After the retry, line 156 uses `_fallback`. In closing that is the fixed invitation, and once it has been heard the reply becomes 'We can pause here...' (line 160). On the safety path the fallback is a planned probe. This round changed only talker.md, so the code path is the same.",
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional. Case: normal use - during the 5-minute closing, a candidate asks a second question about the role, and the model answers it and again asks \"What else would you like to know?\"\nNot fixed: this is already recorded as a known follow-up at the round limit. This round changed only e2e/specs/complete-journey.spec.ts and Forge's record, so turn.py is unchanged. turn.py:96-98 still raises ValueError when any question in the reply matches one already heard (`_repeated`, lines 64-68). That throws away the whole reply, including the answer to the candidate's question or the care message. After the retry, the fallback is used: in closing that is the fixed invitation, then 'We can pause here...'; on the safety path it is a planned probe.",
         "file": "apps/agent/interviewer/turn.py",
         "gain": 3,
         "harm": 3,
@@ -82,7 +82,7 @@
         "work": 2
       },
       {
-        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Case: normal use - a topic overruns and the time gate forces `next_topic`, then the talker call fails twice.\nNot fixed: this is already recorded as a known follow-up below the bar. `_fallback` (turn.py:119-122) still builds its choices as `[*topic['probes'], topic['openingQuestion']]`. A topic that has just started (gate `next_topic`, a gate change during the call at lines 143-146, or the exhausted pool at lines 157-159) therefore asks `probes[0]` before its opening question has been asked. The fixture topics share the same opening and probe text, so no test catches this.",
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Case: normal use - a topic overruns and the time gate forces `next_topic`, then the talker call fails twice.\nNot fixed: this is already recorded as a known follow-up below the bar. turn.py is unchanged this round. `_fallback` (turn.py:119-122) still builds its choices as `[*topic['probes'], topic['openingQuestion']]`. A topic that has just started therefore asks `probes[0]` before its opening question. The fixture topics share the same opening and probe text, so no test catches this.",
         "file": "apps/agent/interviewer/turn.py",
         "gain": 3,
         "harm": 2,
@@ -92,12 +92,12 @@
         "work": 1
       }
     ],
-    "id": "493c1291-b30d-4d58-b62d-9a630bffd7dc",
+    "id": "8df917bf-97b0-49fd-9b27-aa004a10a530",
     "last_finding_number": 2,
     "status": "clean"
   },
   "round": 5,
-  "status": "fixing",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-02T06:25:13.766208+00:00",
@@ -135,6 +135,10 @@
       "at": "2027-01-02T07:38:10.617552+00:00",
       "round": 5,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T07:40:26.932255+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
