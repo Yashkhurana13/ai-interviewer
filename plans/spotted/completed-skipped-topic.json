@@ -1,0 +1,26 @@
+{
+  "items": [
+    {
+      "key": "bug\ttests/scoring/scorecard.test.ts\tGate: proof list\tPROTO/T17",
+      "kind": "bug",
+      "path": "tests/scoring/scorecard.test.ts",
+      "line": 44,
+      "text": "Gate: proof list",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "done",
+      "closed_by": "completed-skipped-topic"
+    },
+    {
+      "key": "bug\ttests/scoring/scorecard.test.ts\tTest: an ended interview becomes one validated scorecard, partial when it did not complete\tPROTO/T17",
+      "kind": "bug",
+      "path": "tests/scoring/scorecard.test.ts",
+      "line": 69,
+      "text": "Test: an ended interview becomes one validated scorecard, partial when it did not complete",
+      "from": "blocking",
+      "item": "PROTO/T17",
+      "status": "done",
+      "closed_by": "completed-skipped-topic"
+    }
+  ]
+}

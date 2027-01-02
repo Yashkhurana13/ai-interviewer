@@ -63,7 +63,7 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     const facts = JSON.parse(scoring.contents[0].parts[0].text);
     assert.deepEqual(facts.transcript, transcript.filter(item => item.kind !== 'filler').map(({ seq, speaker, text }) => ({ seq, speaker, text })));
     assert.deepEqual(facts.rubric.competencies, rubric.competencies);
-    assert.deepEqual(Object.keys(facts).sort(), ['notReached', 'rubric', 'transcript']);
+    assert.deepEqual(Object.keys(facts).sort(), ['endStatus', 'notReached', 'rubric', 'transcript']);
     assert.deepEqual(facts.notReached, []);
     for (const sent of [JSON.stringify(safety), JSON.stringify(scoring)]) assert.doesNotMatch(sent, /Mm-hmm|interrupted|startAt|2026-12-19|Meera|usage/);
 
@@ -88,6 +88,19 @@ test('an ended interview becomes one validated scorecard, partial when it did no
     assert.deepEqual([shown.notReached, shown.transcript.map((item: { seq: number }) => item.seq)], [['Project depth'], [1, 2, 4, 5]]);
     assert.doesNotMatch(fixture.model.requests.join(''), /error budgets/);
 
+    // fix/completed-skipped-topic: Completed describes how the call ended, not plan coverage.
+    // Time ran out before Reliability, so keep the answered scores without inventing project evidence.
+    const timedOut = await end(scored([5, null, 4]), { topics: topics('done', 'skipped'), transcript: transcript.slice(0, 5) });
+    assert.equal((await score()).status, 200);
+    const timed = await card(timedOut.sessionId);
+    assert.deepEqual([timed.scoreStatus, timed.partial, timed.overallScore, timed.recommendation, timed.failureReason], ['scored', false, 4.8, null, null]);
+    assert.deepEqual(timed.areaScores, { technical: 5, projects: null, communication: 4 });
+    assert.deepEqual(timed.competencyScores.map((item: { score: number | null }) => item.score), [5, null, 4]);
+    assert.deepEqual(timed.competencyScores[1].evidence, []);
+    assert.deepEqual(timed.competencyScores[0].evidence, part.competencyScores[0].evidence);
+    const timedFacts = JSON.parse(JSON.parse(fixture.model.requests[1]).contents[0].parts[0].text);
+    assert.deepEqual([timedFacts.endStatus, timedFacts.notReached], ['Completed', ['Project depth']]);
+
     // An answer that cannot be trusted is asked for once more, then the failure is stored as it is.
     const untrusted: [string, unknown, Record<string, unknown>?][] = [
       ['a reworded quote', scored([4, 4, 4], [{ seq: 2, quote: 'idempotent retry' }])],
@@ -105,6 +118,8 @@ test('an ended interview becomes one validated scorecard, partial when it did no
       ['a quote from a topic that was skipped', scored([5, null, 5], [{ seq: 7, quote: 'error budgets' }]), early],
       ['an unreached competency scored from a reached topic', scored([5, 5, 5]), early],
       ['a reached competency left unscored', scored([5, null, null]), early],
+      ['a completed call scoring an unreached competency', scored([5, 5, 4]), { topics: topics('done', 'skipped') }],
+      ['a completed call inventing evidence for an unreached competency', { ...scored([5, null, 4]), competencies: scored([5, null, 4]).competencies.map(item => item.score === null ? { ...item, evidence: [{ seq: 2, quote: 'idempotent retries' }] } : item) }, { topics: topics('done', 'skipped') }],
       ['every competency left unscored', scored([null, null, null]), early],
       // Every topic was asked before the candidate left, so every competency was reached.
       ['a competency left unscored after every topic', scored([5, 5, null]), { endStatus: 'Left', endedReason: 'candidate_ended', topics: topics('done', 'partial') }],
