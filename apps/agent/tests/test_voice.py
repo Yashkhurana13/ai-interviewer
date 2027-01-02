@@ -287,7 +287,7 @@ def test_microphone_audio_becomes_a_spoken_captioned_recorded_reply(tmp_path, mo
             'disconnect', 'rejoin', 'disconnect', *([] if disconnect_before_end else ['rejoin'])]
         # The opening now requests an unscored introduction, including in a late call.
         opening = 'Hello Test, I am the AI interviewer for the Engineer role. Please introduce yourself and tell me about your recent work.'
-        closing = 'Thank you for sharing. Building on that, What would you like to ask about the role?'
+        closing = 'What would you like to ask about the role?'
         lines = payload['transcript']
         answer = f'{ANSWER} {CONTINUATION}'
         assert [(line['speaker'], line['kind'], line['text'], line['interrupted']) for line in lines] == [

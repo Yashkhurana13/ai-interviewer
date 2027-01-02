@@ -154,7 +154,8 @@ class Turn:
                     else 'What would you like to ask about the role?')
         parts = self._sentences(reply['reply']) if reply else []
         link = ' '.join(part for part in parts if not self._questions(part))
-        await self._speak(f'{link or "Let us begin."} {question}',
+        link = link or ('' if gate == 'closing' else 'Let us begin.')
+        await self._speak(f'{link} {question}'.strip(),
                           'closing' if gate == 'closing' else 'question')
 
     async def _introduction(self, text):
