@@ -51,7 +51,8 @@ services:
       - path: .env
         required: false
     environment:
-      # Mount a Google service-account file here; it is never part of the image or the repository.
+      # Sarvam uses SARVAM_API_KEY from .env; it needs no Google credentials.
+      # Optional Google TTS: mount its service-account file outside the image/repository.
       GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google-tts.json
     volumes:
       - ${GOOGLE_TTS_CREDENTIALS_FILE:-/dev/null}:/run/secrets/google-tts.json:ro

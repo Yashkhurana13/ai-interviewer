@@ -53,7 +53,7 @@ npm test
 
 This builds the app, checks TypeScript, starts a disposable Postgres 18 container and runs the endpoint and Playwright checks. It installs the browser binaries and, in CI, their system dependencies. Each worker gets a new database and app process, then removes them. Start Docker before these checks. Set `WORKERS` to a positive integer to limit browser workers on a small machine. The default follows the available CPU count.
 
-To use a **disposable** Postgres cluster, set `TEST_DATABASE_URL` to its admin database. The checks create and drop only their randomly named databases. They never run against `DATABASE_URL`. For focused checks, first generate the client with `npx prisma generate`, then run `npm run test:core` or `npm run test:browser` with `TEST_DATABASE_URL` set. `npm test` is the full CI entry.
+To use a **disposable** Postgres cluster, set `TEST_DATABASE_URL` to its admin database. The checks create and drop only their randomly named databases. They never run against `DATABASE_URL`. For focused browser or endpoint checks, first run `npm run build`. Then run `npm run test:core` or `npm run test:browser` with `TEST_DATABASE_URL` set. `npm test` is the full CI entry.
 
 Pull requests check desktop Chromium, and the complete journey in Microsoft Edge too. Scheduled checks repeat every browser test in Edge. Local checks use Chromium. To check an installed Microsoft Edge, run `npm run test:browser -- --project=edge` with `TEST_DATABASE_URL` set.
 
@@ -102,11 +102,12 @@ uv run --frozen --directory apps/agent python -m jobs.runner
 ```
 
 The worker image in `apps/agent/Dockerfile` needs only Python 3.11 and the two job
-settings. It has no database credentials. It polls every 60 seconds, handles one
-job at a time, and finishes the current request when stopped. Request waits are
-limited to 20 seconds. `--once` polls and handles at most one job for checks.
-The longer interval limits requests to the web host. Due work waits until the
-next poll.
+settings. It has no database credentials. It handles one job at a time and claims
+the next job immediately after handling one, including a job reported as failed.
+It waits 10 seconds only when no job is due or a request to the web app fails.
+A stop signal lets the current job finish, then exits before another claim.
+Each web request has a 50-second timeout. `--once` polls and handles at most one
+job for checks.
 
 The web service owns the queue. Server modules call `enqueue` from
 `apps/web/src/server/jobs/service.ts` with a type, a stable idempotency key and an

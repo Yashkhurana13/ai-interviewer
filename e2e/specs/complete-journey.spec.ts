@@ -28,7 +28,7 @@ test('The complete interview: from a new role to a scorecard', async ({ browser,
   try {
     await observeMedia(candidate);
     const desk = await owner.newPage(), page = await candidate.newPage();
-    // The dev server builds a page the first time it is opened, so loading one may take longer than a step on it.
+    // Allow the complete journey its existing navigation budget.
     for (const each of [desk, page]) { each.setDefaultTimeout(20_000); each.setDefaultNavigationTimeout(60_000); }
     const button = (name: string | RegExp, on = page) => on.getByRole('button', { name, exact: true }), link = (name: string | RegExp, on = page) => on.getByRole('link', { name, exact: true });
     const heading = (name: string | RegExp, on = page) => on.getByRole('heading', { name, exact: true });

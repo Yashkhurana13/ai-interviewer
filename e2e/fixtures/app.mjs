@@ -1,7 +1,7 @@
 import { mailServer } from './mail.mjs';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, rm, cp, mkdir, symlink } from 'node:fs/promises';
+import { mkdtemp, rm, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -38,31 +38,27 @@ export async function olderLink(baseURL, link) {
   return link;
 }
 export async function startApp(env) {
+  try { await access(resolve('apps/web/.next/BUILD_ID')); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    throw new Error('Build the app with npm run build before browser or endpoint checks.');
+  }
   const port = await freePort();
   const baseURL = `http://localhost:${port}`;
   databases.set(baseURL, env.DATABASE_URL);
-  // Copy source, not build output: Next may rewrite its local tsconfig and locks.
-  // Each worker runs the exact app with no production test settings.
-  const directory = resolve('e2e/.work', randomUUID());
-  await mkdir(directory, { recursive: true });
-  await cp(resolve('apps/web'), directory, { recursive: true,
-    filter: source => !['.next', 'node_modules'].includes(source.split(/[\\/]/).at(-1)) });
-  // Keep workspace-local dependencies available as well as hoisted root packages.
-  await mkdir(resolve('apps/web/node_modules'), { recursive: true });
-  await symlink(resolve('apps/web/node_modules'), resolve(directory, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir');
   let output = '';
-  const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'dev', '--webpack', directory, '--hostname', '127.0.0.1', '--port', String(port)], {
-    cwd: root, env: { ...env, AUTH_URL: baseURL }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
+  const child = spawn(process.execPath, [resolve('node_modules/next/dist/bin/next'), 'start', resolve('apps/web'), '--hostname', '127.0.0.1', '--port', String(port)], {
+    cwd: root, env: { ...env, NODE_ENV: 'production', AUTH_URL: baseURL }, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', value => { output = (output + value).slice(-12000); });
   child.stderr.on('data', value => { output = (output + value).slice(-12000); });
   async function stop() {
-    if (child.exitCode !== null) { await rm(directory, { recursive: true, force: true }); return; }
+    if (child.exitCode !== null || child.signalCode !== null) return;
     const exited = once(child, 'exit');
     if (process.platform === 'win32') await run('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-    else process.kill(-child.pid, 'SIGTERM');
+    // Disposable servers must stop even when a browser leaves an idle connection open.
+    else process.kill(-child.pid, 'SIGKILL');
     await exited;
-    await rm(directory, { recursive: true, force: true });
   }
   try {
     const deadline = Date.now() + 120000;
@@ -92,13 +88,20 @@ export async function createEnvironment() {
     INTERVIEW_REPLY_TO: 'hiring@example.test', EMAIL_DELIVERY_KEY: randomUUID() + randomUUID() };
   await admin.query(`CREATE DATABASE "${name}"`);
   const database = new pg.Pool({ connectionString: url.href });
+  // Pool.end() can resolve before its clients close; DROP FORCE must wait for them.
+  const connections = new Set();
+  database.on('connect', client => {
+    const closed = new Promise(resolve => client.once('end', resolve));
+    connections.add(closed);
+    closed.then(() => connections.delete(closed));
+  });
   try {
     await run(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], env);
     await run(process.execPath, ['--import', 'tsx', 'prisma/seed.ts'], env);
-  } catch (error) { await mail.dispose(); await database.end(); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
+  } catch (error) { await mail.dispose(); await database.end(); await Promise.all(connections); await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`); await admin.end(); await rm(home, { recursive: true }); throw error; }
   return { env, database, mail, async dispose() {
     await mail.dispose();
-    await database.end();
+    await database.end(); await Promise.all(connections);
     await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
     await admin.end();
     await rm(home, { recursive: true, force: true });

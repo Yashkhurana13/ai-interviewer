@@ -1,5 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createConnection } from 'node:net';
+import { once } from 'node:events';
 import { execFileSync } from 'node:child_process';
 import { createEnvironment, startApp, ownerPassword } from '../../e2e/fixtures/app.mjs';
 import { sessionCookie } from '../../e2e/api/session.ts';
@@ -84,7 +86,26 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     assert.match(signedOut.headers.get('set-cookie')!, /screenly\.session=;.*Max-Age=0/i);
     // Persistence survives a process restart, with the same signed session.
     const previousOutput = app.output();
-    await app.stop();
+    // Extend the restart check: an idle browser connection must not hold teardown open.
+    // A killed server may reset the socket; other socket errors must still fail this check.
+    // Reuse the real restart boundary: repeated shutdown previously threw ESRCH after SIGKILL.
+    // No production seam; extend this check because it already owns idle-server teardown.
+    const idle = createConnection({ host: '127.0.0.1', port: Number(new URL(app.baseURL).port) });
+    let socketError: Error | undefined;
+    idle.on('error', (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ECONNRESET') socketError = error;
+    });
+    const closed = new Promise<void>(resolve => idle.once('close', () => resolve()));
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    try {
+      await once(idle, 'connect');
+      await Promise.race([
+        Promise.all([app.stop(), closed]),
+        new Promise<never>((_, reject) => { deadline = setTimeout(() => reject(new Error('App stop waited for an idle connection')), 3000); }),
+      ]);
+      await assert.doesNotReject(app.stop());
+      assert.equal(socketError, undefined);
+    } finally { clearTimeout(deadline); idle.destroy(); }
     app = await startApp(fixture.env);
     const persisted = await fetch(endpoint(), { headers: { cookie } });
     assert.equal(persisted.status, 200);
@@ -110,4 +131,20 @@ test('Single env owner login restricts recruiter access and refuses invalid sess
     assert.equal(output.includes(hash), false);
     assert.equal(output.includes('wrong-password'), false);
   } finally { await app?.stop(); await fixture.dispose(); }
+});
+
+// Contract: disposing a fixture closes its pooled connections before dropping its database.
+// Regression: pg Pool.end resolves before its sockets close; DROP FORCE can kill those clients.
+// New; closest the access restart test owns app shutdown, not pooled database teardown.
+// Real Postgres and the existing fixture; no mock or production seam.
+test('Disposable databases close pooled connections without terminating them', async () => {
+  const errors: string[] = [];
+  for (let round = 0; round < 5; round++) {
+    const fixture = await createEnvironment();
+    fixture.database.on('error', error => errors.push(error.message));
+    try {
+      await Promise.all(Array.from({ length: 10 }, () => fixture.database.query('SELECT 1')));
+    } finally { await fixture.dispose(); }
+  }
+  assert.deepEqual(errors, [], 'Closing the pool must finish before the database is dropped');
 });
