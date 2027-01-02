@@ -15,6 +15,9 @@ from interviewer.providers.llm import LLM, Result
 
 PROMPTS = Path(__file__).with_name('prompts')
 REPLY_SECONDS = 4
+CARE_REPLY = ('I am here with you. If you are in danger, please contact local emergency '
+              'services or someone you trust. Would you like to end the call, or carry '
+              'on when you are ready?')
 
 
 @dataclass(frozen=True)
@@ -46,24 +49,32 @@ class Turn:
 
     def _messages(self, answer, mode, reserve):
         session = self.session
-        data = dict(mode=mode, reserveQuestion=reserve, context=session.context(),
+        data = dict(mode=mode, reserveQuestion=reserve, context=session.context(), carePause=session.care_pause,
+                    interviewMinutes=(datetime.fromisoformat(session.dispatch['endAt']) - datetime.fromisoformat(session.dispatch['startAt'])).total_seconds() / 60,
                     nextTopicQuestion=self._next_question(),
+                    introductionQuestion=(session.plan.current['openingQuestion'] if session.introducing and session.plan.current else None),
                     untrustedData=dict(answer=answer, resume=session.dispatch['resumeSummary'],
                                        role=session.dispatch['role'], conversation=session.memory.transcript))
         return [dict(role='system', content=(PROMPTS / 'talker.md').read_text()),
                 dict(role='user', content=json.dumps(data, ensure_ascii=False))]
 
     @staticmethod
+    def _sentences(text):
+        return [part.strip() for part in re.split(r'(?<=[.!?])(?=\s|$)', text) if part.strip()]
+
+    @staticmethod
     def _questions(text):
         # Strip acknowledgements from question comparisons. Case, spacing and
         # punctuation cannot turn a question already heard into a new one.
-        questions = [part for part in re.findall(r'[^.!?]+[.!?]?', text)
+        questions = [part for part in Turn._sentences(text)
                      if part.endswith('?') or re.match(r'\s*(describe|explain|tell me|walk me|outline)\b', part, re.I)]
         return [re.sub(r'\W+', ' ', q).strip().casefold() for q in questions]
 
-    def _repeated(self, text):
+    def _repeated(self, text, candidate_question=False):
         asked = [q for line in self.session.memory.transcript if line['speaker'] == 'ai'
                  for q in self._questions(line['text'])]
+        if candidate_question and asked:
+            asked = asked[:-1]
         return any(q == old or q.endswith(' ' + old) or old.endswith(' ' + q)
                    for q in self._questions(text) for old in asked)
 
@@ -88,19 +99,27 @@ class Turn:
                                           units=result.input_tokens + result.output_tokens, usd=result.usd))
                 reply = json.loads(result.text)
                 if (not isinstance(reply, dict) or set(reply) != {'step', 'reply'}
-                        or reply['step'] not in ('FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END')
+                        or reply['step'] not in ('FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END', 'CARE')
                         or not isinstance(reply['reply'], str) or not reply['reply'].strip()):
-                    raise ValueError('Invalid structured reply.')
+                    raise ValueError('shape')
+                if reply['step'] == 'CARE':
+                    # Preserve the pause even if a care reply exceeds its cap.
+                    session.care_pause = True
+                    if len(reply['reply'].split()) > 90:
+                        raise ValueError('length')
+                    return reply
                 questions = self._questions(reply['reply'])
                 repeat_requested = re.search(r'\b(repeat|ask (?:that |it )?again|say (?:that |it )?again)\b', answer, re.I)
                 if (len(questions) > 1 or any(len(q.split()) > 20 for q in questions)
-                        or (not repeat_requested and self._repeated(reply['reply']))):
-                    raise ValueError('Invalid or repeated question.')
+                        or (not repeat_requested and self._repeated(reply['reply'], candidate_question='?' in answer))):
+                    raise ValueError('count' if len(questions) > 1 else 'length' if any(len(q.split()) > 20 for q in questions) else 'repeat')
+                session.care_pause = False
                 return reply
             except Exception as error:
                 status = getattr(error, 'errno', None)
                 logging.getLogger(__name__).warning('Interview model call failed', extra={
                     'role': 'talker', 'failureReason': type(error).__name__,
+                    'replyCheck': str(error) if str(error) in ('shape', 'count', 'length', 'repeat') else None,
                     'failureStatus': status if type(status) is int and 100 <= status <= 599 else None})
                 session._event('warning')
             finally:
@@ -112,6 +131,8 @@ class Turn:
         return None
 
     def _fallback(self, gate, reserve=None):
+        if self.session.care_pause:
+            return CARE_REPLY
         if gate == 'closing':
             choices = ['What would you like to ask about the role?']
         elif reserve:
@@ -121,22 +142,76 @@ class Turn:
             choices = [*topic['probes'], topic['openingQuestion']] if topic else []
         return next((q for q in choices if not self._repeated(q)), None)
 
+    async def start_topic(self, reply=None):
+        session = self.session
+        if session.care_pause:
+            return
+        session.finish_intro()
+        gate = session.gate()
+        if gate in ('paused', 'ended'):
+            return
+        question = (session.plan.current['openingQuestion'] if session.plan.current and gate != 'closing'
+                    else 'What would you like to ask about the role?')
+        parts = self._sentences(reply['reply']) if reply else []
+        link = ' '.join(part for part in parts if not self._questions(part))
+        link = link or ('' if gate == 'closing' else 'Let us begin.')
+        await self._speak(f'{link} {question}'.strip(),
+                          'closing' if gate == 'closing' else 'question')
+
+    async def _introduction(self, text):
+        session = self.session
+        candidate_question = '?' in text
+        session.intro['answered'] = not candidate_question
+        followup = (session.intro['followups'] == 0 and session.intro_remaining() > REPLY_SECONDS + 10
+                    and len(text.split()) > 1
+                    and not re.search(r"\b(skip|rather not|prefer not|move on|let.s start)\b", text, re.I))
+        reply = await self._call(text, 'introduction' if followup or candidate_question else 'intro_transition')
+        gate = session.gate()
+        if gate in ('paused', 'ended'):
+            return
+        if session.care_pause:
+            await self._speak(reply['reply'] if reply else CARE_REPLY, 'filler')
+        elif reply and reply['step'] == 'END':
+            await self._speak(reply['reply'], 'closing')
+            session.end_interview('candidate_ended')
+        elif ((followup or candidate_question) and session.intro_remaining() > 10 and gate == 'intro'
+              and reply and reply['step'] == 'FOLLOW_UP'):
+            if not candidate_question:
+                session.intro['followups'] += 1
+            session._checkpoint()
+            await self._speak(reply['reply'], 'followup')
+        else:
+            await self.start_topic(reply)
+
     async def answer(self, text, start_at, end_at):
         async with self.lock:
             session = self.session
             if session.paused or session.end_status or session.closed:
                 return
             session.record('candidate', text, start_at, end_at)
+            if (session.intro and session.intro['done']
+                    and start_at < datetime.fromisoformat(session.intro['ended_at'])):
+                return  # A final transcript for the introduction arrived after its deadline.
             gate = session.gate()
             if gate in ('ended', 'paused'):
                 return
+            if session.introducing:
+                await self._introduction(text)
+                return
             topic = session.plan.current
             mode = {'topic': 'continue', 'nudge': 'nudge', 'next_topic': 'next_topic',
-                    'closing': 'closing', 'extra_time': 'extra_time'}[gate]
+                    'closing': 'closing', 'extra_time': 'extra_time', 'care': 'continue'}[gate]
             reserve = session.reserve_question() if gate == 'extra_time' else None
             reply = await self._call(text, mode, reserve)
             current_gate = session.gate()
             if current_gate in ('ended', 'paused'):
+                return
+            if session.care_pause:
+                await self._speak(reply['reply'] if reply else CARE_REPLY, 'filler')
+                return
+            if reply and reply['step'] == 'END':
+                await self._speak(reply['reply'], 'closing')
+                session.end_interview('candidate_ended')
                 return
             # Time and closing outrank a reply generated against an earlier gate.
             # A changed gate uses the plan directly, never another model request.
@@ -158,8 +233,6 @@ class Turn:
                 session.end_topic()
                 words = self._fallback(session.gate())
             await self._speak(words or 'We can pause here. I have no further questions.', kind)
-            if step == 'END':
-                session.end_interview('candidate_ended')
 
     async def _speak(self, text, kind):
         heard = await self.audio.speak(text)

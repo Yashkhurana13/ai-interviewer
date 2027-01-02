@@ -14,10 +14,11 @@ from livekit.plugins import silero
 from interviewer import clock
 from interviewer.providers import profile
 from interviewer.session import Session
-from interviewer.turn import Heard, Turn
+from interviewer.turn import CARE_REPLY, Heard, Turn
 
 ENDPOINT_SECONDS = 1.0
 RESTORED = 'Sorry about that, let us continue.'
+INTRODUCTION = 'Please introduce yourself and tell me about your recent work.'
 log = logging.getLogger(__name__)
 
 
@@ -100,8 +101,13 @@ class Interviewer(Agent):
             session.record('candidate', text, start, end)
 
     def last_question(self):
+        session = self.turn.session
+        if session.care_pause:
+            return CARE_REPLY
+        if session.introducing and not session.intro['followups']:
+            return INTRODUCTION
         asked = [line['text'] for line in self.turn.session.memory.transcript
-                 if line['speaker'] == 'ai' and line['kind'] in ('question', 'cross', 'closing')]
+                 if line['speaker'] == 'ai' and line['kind'] in ('question', 'cross', 'closing', 'followup')]
         # Asking again leaves out the greeting that came with the first question.
         return asked[-1].removeprefix(self.greeting()).strip() if asked else ''
 
@@ -137,17 +143,35 @@ class Interviewer(Agent):
         elif kind == 'moment':
             self.run(self.say('Of course. Take your time.', 'filler'))
 
+    async def intro_timeout(self):
+        session = self.turn.session
+        try:
+            await asyncio.wait_for(session.intro_done.wait(), session.intro_remaining())
+        except TimeoutError:
+            async with self.turn.lock:
+                # Never ask a technical question before the first introduction answer.
+                if (session.introducing and session.intro['answered'] and not session.care_pause and self.began is None
+                        and session.gate() not in ('paused', 'ended')):
+                    await self.turn.start_topic()
+
     async def open(self, returning=''):
-        """The first question is the plan's own; a restored interview has asked it already."""
+        """Ask for an introduction once; recover the last heard question after a drop."""
         session = self.turn.session
         if session.memory.transcript:
+            if session.care_pause:
+                await self.say(CARE_REPLY, 'filler')
+                return
+            if session.introducing:
+                self.run(self.intro_timeout())
             if returning:
                 await self.say(f'{returning} {self.last_question()}'.strip(), 'followup')
             return
         async with self.turn.lock:
             if not session.plan.current or session.gate() in ('paused', 'ended'):
                 return
-            await self.turn._speak(f"{self.greeting()} {session.plan.current['openingQuestion']}", 'question')
+            session.start_intro()
+            await self.turn._speak(f"{self.greeting()} {INTRODUCTION}", 'question')
+            self.run(self.intro_timeout())
 
 
 def wire(voice, interview, llm, prices):
@@ -156,6 +180,8 @@ def wire(voice, interview, llm, prices):
     def can_speak():
         return interview.recording_allowed and not interview.paused and interview.clock.remaining() > 0
 
+    if prices['stt']['provider'] == 'sarvam':
+        voice.stt.update_options(keyterms=profile.keyterms(interview.dispatch))
     agent = Interviewer(Turn(interview, llm, RoomAudio(voice, can_speak)))
 
     def user_state(event):

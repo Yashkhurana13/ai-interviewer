@@ -41,7 +41,7 @@ usd_per_minute = 0.0054444444444444445
 [tts]
 provider = "sarvam"
 model = "bulbul:v4-flash"
-voice = "simran_en_conversation"
+voice = "roopa_en_conversational"
 language = "en-IN"
 usd_per_million_characters = 22.22222222222222
 '''
@@ -77,7 +77,7 @@ def test_profile_starts_selected_speech_services_with_only_their_keys(chosen, mo
             providers.llm.client.close()
         chosen(SPEECH.replace('provider = "sarvam"', 'provider = "deepgram"', 1)
                .replace('saaras:v4', 'nova-3').replace('provider = "sarvam"', 'provider = "google"')
-               .replace('simran_en_conversation', 'en-IN-Wavenet-D'))
+               .replace('roopa_en_conversational', 'en-IN-Wavenet-D'))
         monkeypatch.delenv('SARVAM_API_KEY')
         monkeypatch.setenv('DEEPGRAM_API_KEY', 'test-deepgram-secret')
         monkeypatch.setenv('GOOGLE_APPLICATION_CREDENTIALS', '/not-opened-until-synthesis.json')
@@ -180,7 +180,7 @@ class SynthesisSocket(Socket):
         message = json.loads(data)
         if message['type'] == 'config':
             assert message['data']['model'] == 'bulbul:v4-flash'
-            assert message['data']['speaker'] == 'simran_en_conversation'
+            assert message['data']['speaker'] == 'roopa_en_conversational'
             assert message['data']['target_language_code'] == 'en-IN'
         elif message['type'] == 'flush':
             self.emit({'type': 'audio', 'data': {'audio': encoded_silence()}})
@@ -202,7 +202,7 @@ class Transport:
     def post(self, *, url, json, **kwargs):
         assert url == 'https://api.sarvam.ai/text-to-speech'
         assert json['model'] == 'bulbul:v4-flash'
-        assert json['speaker'] == 'simran_en_conversation'
+        assert json['speaker'] == 'roopa_en_conversational'
         self.synthesized.append(json['text'])
         class Response:
             status = 200
@@ -321,7 +321,7 @@ def test_recorded_provider_check_uses_sarvam_streaming_with_only_selected_keys(c
         await asyncio.wait_for(main(speech), 5)
         result = report.read_text()
         assert 'sarvam saaras:v4 (en-IN)' in result
-        assert 'sarvam simran_en_conversation' in result
+        assert 'sarvam roopa_en_conversational' in result
         assert '0.0% (0 of 4 words)' in result
         assert '(1 succeeded, 0 failed)' in result
         assert '(1 with audio, 0 failed)' in result

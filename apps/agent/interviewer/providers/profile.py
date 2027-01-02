@@ -1,5 +1,6 @@
 """PROVIDER_PROFILE picks the speech and model adapters for a live interview."""
 import os
+import re
 import tomllib
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,6 +17,54 @@ def load(name):
     if name != 'dev':
         raise ValueError('Only the dev profile has live interview providers.')
     return tomllib.loads((CONFIG / f'providers.{name}.toml').read_text())
+
+
+def keyterms(dispatch):
+    """Bias names, not the whole resume. Contact lines never become vocabulary.
+
+    ponytail: conservative labels and name shapes miss some prose names; richer
+    extraction belongs in the existing resume parser if measured misses need it.
+    """
+    terms, seen = [], set()
+    private = re.compile(r'@|https?://|\b(email|e-mail|phone|mobile|contact|address|street|road|lane|avenue|zip|postcode|residence)\b|(?:\d[\s()+.-]*){7}', re.I)
+
+    def add(value):
+        value = value.strip(' \t.-:')
+        if (not value or len(value) > 64 or len(value.split()) > 6 or private.search(value)
+                or not re.fullmatch(r"[\w .+#/&()-]+", value) or value.casefold() in seen):
+            return
+        seen.add(value.casefold())
+        terms.append(value)
+
+    labels = r'technolog(?:y|ies)|skills|tech stack|tools|frameworks|languages|compan(?:y|ies)|employer|products?'
+
+    def resume(value, label=''):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if re.fullmatch(labels, key, re.I) or key == 'text':
+                    resume(child, key)
+        elif isinstance(value, list):
+            for child in value:
+                resume(child, label)
+        elif isinstance(value, str):
+            for line in value.splitlines():
+                if private.search(line):
+                    continue
+                match = re.match(rf'\s*(?:{labels})\s*[:|–-]\s*(.+)', line, re.I)
+                if match or re.fullmatch(labels, label, re.I):
+                    for name in re.split(r'[,;|•]|\s+and\s+', match[1] if match else line):
+                        add(name)
+                elif re.search(r'\b(work(?:ed|ing)?|built|developed|engineer|developer|using|stack)\b', line, re.I):
+                    # Only experience prose, never an unlabelled personal header.
+                    for name in re.findall(r'\b(?:[A-Z][a-z]+){2,}[A-Za-z]*\b', line):
+                        add(name)
+                    for name in re.findall(r'\bat\s+([A-Z][\w.+#-]*(?:\s+[A-Z][\w.+#-]*){0,2})', line):
+                        add(name)
+    resume(dispatch['resumeSummary'])
+    for topic in dispatch['plan']['topics']:
+        for name in topic['competencies']:
+            add(name)
+    return terms[:30]
 
 
 def build(name, http_session=None):

@@ -1,0 +1,209 @@
+{
+  "allow_large": "The owner allowed it on 2027-01-02: the care step needs the Gemini response schema in providers/gemini.py",
+  "amendments": [
+    {
+      "at": "2027-01-02T08:59:53.628225+00:00",
+      "because": "A live check on 2027-01-02 showed a candidate in distress getting a technical question after the first caring reply",
+      "done_when": "The call opens with a short greeting that says it is an AI interviewer and for which role, then asks the candidate to introduce themself; no technical question comes before they answer; at most one short follow-up is asked about the introduction and it ends by the intro minutes, then the first planned topic starts with a natural link to what they said; introduction lines are saved with no topic so scoring never uses them, and later questions can use what was said; a candidate who skips or gives a one-word introduction moves on kindly; a rejoin or restart during the introduction continues it without greeting again; the Sarvam listener gets at most 30 keyterms taken by code from the plan's topic names and from technology, product and company names in the resume, never the candidate's email, phone or address; the config uses roopa_en_conversational for every spoken word; tests cover the order, the time limit, the rejoin, the unscored lines and the keyterm limits"
+    }
+  ],
+  "base": "4786941fa4e88baee956fb3f738ab2020980704f",
+  "branch": "fix/introduction-first",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d6a4-3182-73c2-ad70-d6988add7e08",
+    "head": null,
+    "start": "5bf74e0373ddf2d738bb06b640ff1faade22e4b7"
+  },
+  "done_when": "The call opens with a short greeting that says it is an AI interviewer and for which role, then asks the candidate to introduce themself; no technical question comes before they answer; at most one short follow-up is asked about the introduction and it ends by the intro minutes, then the first planned topic starts with a natural link to what they said; introduction lines are saved with no topic so scoring never uses them, and later questions can use what was said; a candidate who skips or gives a one-word introduction moves on kindly; a rejoin or restart during the introduction continues it without greeting again; the Sarvam listener gets at most 30 keyterms taken by code from the plan's topic names and from technology, product and company names in the resume, never the candidate's email, phone or address; the config uses roopa_en_conversational for every spoken word; tests cover the order, the time limit, the rejoin, the unscored lines and the keyterm limits from the moment a candidate mentions wanting to die, self-harm or danger, in any part of the call, nothing the interviewer says asks an interview question until they say they want to go on, also when the model call fails, a timer ends or the call is restored",
+  "fix_kind": "backend",
+  "fix_kind_explicit": true,
+  "kind": "fix",
+  "known": [
+    {
+      "area": "Interviewer.last_question() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 108,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Repeat and rejoin now replay their own 'Welcome back.' prefix for the rest of the interview",
+      "work": 1
+    },
+    {
+      "area": "Interviewer.open() in apps/agent/interviewer/entrypoint.py",
+      "file": "apps/agent/interviewer/entrypoint.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 159,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "A rejoin after the introduction deadline re-asks the follow-up and then immediately asks the first topic question",
+      "work": 1
+    },
+    {
+      "area": "keyterms.resume() in apps/agent/interviewer/providers/profile.py",
+      "file": "apps/agent/interviewer/providers/profile.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 51,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Keyterm extraction skips the most common resume skill headings, so most resumes add few or no names",
+      "work": 1
+    },
+    {
+      "area": "Turn.answer() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 170,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Speech that continues during the introduction-to-topic model call is saved but never answered",
+      "work": 2
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "b8b999961e5c6e6f1d718b8d33a91ace36f3aec6062aef78ca02b75f58c10e40",
+    "changed": "f163177ab4fd3d7d008a858e87ed2d2a3e0b356f76e5753882112b931421b15d",
+    "commit": "f0c53e16c0c50e0a2c2d7b61a0d8128c8f5ed07f",
+    "dismissals": [
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 1
+      },
+      {
+        "because": "known: Named follow-up at the round limit",
+        "carried": true,
+        "finding": 2
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 3
+      },
+      {
+        "because": "known: below the bar (follow-up)",
+        "carried": true,
+        "finding": 4
+      }
+    ],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 4,
+      "2": 1,
+      "3": 2,
+      "4": 3
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `finish_intro()` still sets `ended_at` inside `start_topic()` (turn.py:149), which runs after the talker reply arrives. `answer()` still saves any turn that started before `ended_at` and then returns without replying (turn.py:192-194).\nCase: normal use - the candidate adds a sentence to their introduction after a one-second pause.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 192,
+        "priority": "P1",
+        "title": "Speech that continues during the introduction-to-topic model call is saved but never answered",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 3\nRaise: Functional. Not fixed in this round. It is already a known follow-up ('Named follow-up at the round limit') and is repeated only because the repair review asks for every unfixed finding. `last_question()` still counts `followup` lines (entrypoint.py:110). `say()` and `repeat()` still record lines such as 'Welcome back. Q' as `followup` (entrypoint.py:131, 167). So a Repeat or a second rejoin speaks the prefix again.\nCase: normal use - a candidate drops and rejoins twice, or presses Repeat after rejoining.",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 3,
+        "harm": 3,
+        "line": 110,
+        "priority": "P1",
+        "title": "Repeat and rejoin now replay their own 'Welcome back.' prefix for the rest of the interview",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. `open()` still starts `intro_timeout()` when `intro_remaining()==0` (entrypoint.py:165), then says `returning + last_question()` (entrypoint.py:167). When that line ends, the timeout calls `start_topic()`, so the candidate hears the follow-up and then the first topic question with no chance to answer in between.\nCase: normal use - the candidate drops during the introduction follow-up and rejoins after the 2-minute introduction has ended.",
+        "file": "apps/agent/interviewer/entrypoint.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 165,
+        "priority": "P1",
+        "title": "A rejoin after the introduction deadline re-asks the follow-up and then immediately asks the first topic question",
+        "work": 1
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Not fixed in this round; already a known follow-up below the bar. This round did not change profile.py. The label match at the start of the line (profile.py:53) still misses headings such as 'Technical Skills:', 'Programming Languages:' and 'Frameworks & Tools:'.\nCase: normal use - a resume line 'Technical Skills: Python, FastAPI, PostgreSQL' adds no keyterms.",
+        "file": "apps/agent/interviewer/providers/profile.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 53,
+        "priority": "P1",
+        "title": "Keyterm extraction skips the most common resume skill headings, so most resumes add few or no names",
+        "work": 1
+      }
+    ],
+    "id": "c4784f6a-79d6-43bc-bc27-111640be5a3c",
+    "last_finding_number": 4,
+    "status": "clean"
+  },
+  "round": 4,
+  "status": "waiting for checks",
+  "steps": [
+    {
+      "at": "2027-01-02T08:36:32.446953+00:00",
+      "step": "start"
+    },
+    {
+      "at": "2027-01-02T08:36:45.750186+00:00",
+      "round": 1,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T08:58:18.979140+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T09:00:30.970862+00:00",
+      "round": 2,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T13:43:29.652755+00:00",
+      "round": 3,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T14:02:21.783199+00:00",
+      "step": "review"
+    },
+    {
+      "at": "2027-01-02T14:05:58.486687+00:00",
+      "round": 4,
+      "step": "resume"
+    },
+    {
+      "at": "2027-01-02T15:04:31.171863+00:00",
+      "step": "review"
+    }
+  ],
+  "stuck": {
+    "close": "568c67f0-30cd-42ee-9b85-dab6a28888e2",
+    "head": "1cdca76986af027da9ec444107cf3893af8529ff",
+    "keys": {},
+    "round": 3
+  },
+  "touch_ids": [
+    "bda6986a6a9e28e2063c1e72"
+  ],
+  "touches": 1,
+  "why": "Decision 0010 says the interview covers an introduction, technical questions, a project deep-dive and close, and the plan keeps sectionMinutes.intro free (2 minutes in a 15-minute interview), but entrypoint.py open() greets the candidate and goes straight to the first technical question. Sarvam also mishears names it is not told about: in the owner's call KnackLabs became 'Naki' and 'Naclabs', and a test on 2027-01-02 with the same synthetic speech heard 8 of 9 such terms without keyterms and 9 of 9 with them (KnackLabs was the miss). The owner chose the Sarvam voice roopa_en_conversational. Keep to entrypoint.py, turn.py, session.py, providers/profile.py and config/providers.dev.toml, plus prompts, tests, the HLD and LLD text. No change to the dispatch or result contract, no new model call or dependency.",
+  "worker": "codex"
+}
