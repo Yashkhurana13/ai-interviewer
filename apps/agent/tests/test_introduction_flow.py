@@ -6,6 +6,7 @@ never asks for an introduction. New boundary cases, no production-only test seam
 """
 import asyncio
 import json
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -16,6 +17,7 @@ from interviewer.providers.llm import Result
 from interviewer.providers.mocks import Summariser
 from interviewer.session import Session
 from test_controller import dispatch
+from test_conversation_steps import Replies, spoken
 from test_voice import Listener, Voice, Speaker, PRICES
 
 
@@ -33,6 +35,25 @@ class Talker:
             reply = {'step': 'CONTINUE', 'reply': 'You mentioned invoice queues. ' + data['introductionQuestion']}
         return Result(json.dumps(reply),
                       'mock', 10, 10, 0)
+
+
+@asynccontextmanager
+async def opened_interview(session, model):
+    voice = AgentSession(stt=Listener(), tts=Voice(), vad=None,
+                         turn_handling=dict(turn_detection='manual'))
+    voice.output.audio = Speaker()
+    agent = entrypoint.wire(voice, session, model, PRICES)
+    try:
+        await voice.start(agent)
+        session.begin()
+        await agent.open()
+        yield agent
+    finally:
+        for task in list(agent.tasks):
+            task.cancel()
+        await asyncio.gather(*agent.tasks, return_exceptions=True)
+        await voice.aclose()
+        await session.cancel()
 
 
 @pytest.mark.parametrize('answer,elapsed,restore', [
@@ -109,6 +130,79 @@ def test_introduction_precedes_topics_and_remains_unscored(tmp_path, monkeypatch
             await asyncio.gather(*agent.tasks, return_exceptions=True)
             await voice.aclose()
             await session.cancel()
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize('step', ['CONTINUE', 'EASIER', 'MOVE_ON'])
+def test_introduction_skip_question_starts_the_planned_topic(tmp_path, monkeypatch, step):
+    """New; closest order case: a question-shaped skip must follow the model
+    step, not remain an unscored introduction. The old '?' branch loses the
+    topic boundary. Real entry/playback, no production seam.
+    """
+    async def run():
+        now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+        monkeypatch.setattr(clock, 'utcnow', lambda: now)
+        data = dispatch()
+        session = Session(data, tmp_path, Summariser())
+        model = Replies(spoken(step, 'We can start. What did you build?'))
+        async with opened_interview(session, model) as agent:
+            await agent.turn.answer('Can we skip this and start?', now, now)
+            assert session.memory.transcript[-1]['topicId'] == 't1'
+            assert session.memory.transcript[-1]['text'] == 'We can start. ' + data['plan']['topics'][0]['openingQuestion']
+            assert len(model.calls) == 1 and not session.introducing
+    asyncio.run(run())
+
+
+def test_candidate_questions_preserve_the_one_introduction_followup(tmp_path, monkeypatch):
+    """New; closest order case never asks a role question. FOLLOW_UP answers
+    a candidate question without spending their one introduction follow-up;
+    CONTINUE afterwards must start the scored topic. No new seam.
+    """
+    async def run():
+        now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+        monkeypatch.setattr(clock, 'utcnow', lambda: now)
+        data = dispatch()
+        session = Session(data, tmp_path, Summariser())
+        replies = [spoken('FOLLOW_UP', 'I do not have that information. Please ask the recruiter. Can you introduce yourself?'),
+                   spoken('FOLLOW_UP', 'You built a queue. How did your queue handle failed jobs?'),
+                   spoken('FOLLOW_UP', 'This call lasts fifteen minutes. How did your queue handle failed jobs?'),
+                   spoken('CONTINUE', 'We can start with your queue.')]
+        model = Replies(*replies)
+        async with opened_interview(session, model) as agent:
+            for answer in ('What is the team culture?', 'I built a queue for invoice emails.', 'How long is this call?'):
+                await agent.turn.answer(answer, now, now)
+                assert session.introducing and session.memory.transcript[-1]['topicId'] is None
+            assert session.intro['followups'] == 1
+            assert [line['text'] for line in session.memory.transcript if line['speaker'] == 'ai'][1:] == [r['reply'] for r in replies[:3]]
+            assert model.calls[-1][1]['interviewMinutes'] == 15
+            await agent.turn.answer('Can we start the technical questions now?', now, now)
+            assert session.memory.transcript[-1]['text'].startswith('We can start with your queue.')
+            assert session.memory.transcript[-1]['topicId'] == 't1'
+            assert len(model.calls) == 4
+    asyncio.run(run())
+
+
+def test_dotted_names_remain_whole_in_topic_links_and_question_checks(tmp_path, monkeypatch):
+    """New; closest transition/order case has no dotted product name. Splitting
+    Node.js truncates the transition and hides long questions from validation.
+    At the playback boundary, no fragment or refused reply can be heard. No seam.
+    """
+    async def run():
+        now = datetime(2026, 12, 19, 12, tzinfo=timezone.utc)
+        monkeypatch.setattr(clock, 'utcnow', lambda: now)
+        data = dispatch()
+        opening = 'How do you manage asynchronous operations in Node.js?'
+        data['plan']['topics'][0]['openingQuestion'] = opening
+        long = 'How did you personally design and implement every part of your application to handle asynchronous operations across all services in Node.js?'
+        model = Replies(spoken('CONTINUE', 'We can start. ' + opening),
+                        spoken(reply=long), spoken(reply=long))
+        session = Session(data, tmp_path, Summariser())
+        async with opened_interview(session, model) as agent:
+            await agent.turn.answer('skip', now, now)
+            assert session.memory.transcript[-1]['text'] == 'We can start. ' + opening
+            await agent.turn.answer('I built a job queue.', now, now)
+            assert session.memory.transcript[-1]['text'] == data['plan']['topics'][0]['probes'][0]
+            assert len(model.calls) == 3
     asyncio.run(run())
 
 

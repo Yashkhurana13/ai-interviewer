@@ -23,7 +23,7 @@ class Gemini:
             max_output_tokens=max_tokens, response_mime_type='application/json',
             response_schema={
                 'type': 'OBJECT', 'properties': {
-                    'step': {'type': 'STRING', 'enum': ['FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END']},
+                    'step': {'type': 'STRING', 'enum': ['FOLLOW_UP', 'CONTINUE', 'EASIER', 'MOVE_ON', 'END', 'CARE']},
                     'reply': {'type': 'STRING'}}, 'required': ['step', 'reply']
             } if role == 'talker' else None)
         contents = [types.Content(role='user', parts=[types.Part(text=m['content'])])

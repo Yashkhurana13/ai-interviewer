@@ -129,6 +129,9 @@ same talker request links the candidate's words to the first planned topic; no
 extra model call is needed. Introduction lines have no topic, remain available
 as conversation context and cannot become scoring evidence. The first topic's
 clock starts after the introduction.
+The reply step decides when to leave: `FOLLOW_UP` stays in the introduction;
+answering a candidate's question does not use the one background follow-up.
+`CONTINUE`, `EASIER` and `MOVE_ON` start the first planned topic.
 
 Sarvam receives at most 30 deduplicated topic and resume technology, product and
 company names selected by code. Contact lines are excluded. All spoken words,
@@ -136,13 +139,14 @@ including greetings and fallback lines, use `roopa_en_conversational` in the dev
 profile.
 
 One retry shares the total four-second limit. After failure, code uses an
-unasked planned question. No recorded clips or clip echo guard remain.
+unasked planned question, except during a care pause. No recorded clips or clip
+echo guard remain.
 
 ### 6.5 Disconnect and rejoin
 
 - The agent does not end when the candidate leaves (`close_on_disconnect` off, room departure timeout above the default).
 - The candidate's recording segment ends when they leave. A new segment starts when they rejoin with the same identity.
-- The agent keeps its memory and the clock keeps running. On rejoin the AI says "Welcome back" and continues the introduction or current topic. The checkpoint preserves the introduction deadline and follow-up count; a restart does not repeat the opening greeting.
+- The agent keeps its memory and the clock keeps running. On rejoin the AI says "Welcome back" and continues the introduction or current topic. The checkpoint preserves the introduction deadline, follow-up count and care pause; a restart does not repeat the opening greeting. During a care pause, rejoin and Repeat use the fixed support reply instead of an interview question.
 
 ### 6.6 End, scoring and retention
 
@@ -157,7 +161,7 @@ unasked planned question. No recorded clips or clip echo guard remain.
 ### 7.1 One talker, not a hub
 
 One live model call handles each answer, including short answers. It returns
-JSON with a step (`FOLLOW_UP`, `CONTINUE`, `EASIER`, `MOVE_ON` or `END`) and
+JSON with a step (`FOLLOW_UP`, `CONTINUE`, `EASIER`, `MOVE_ON`, `END` or `CARE`) and
 `reply`, the spoken words. Code checks both before applying an action. This
 replaces the model roles in decision 0011. There are no live judge or frontier
 calls, function tools or separate prompts for those roles.
@@ -192,7 +196,7 @@ the interview; scoring runs after it.
 ### 7.3 Topic flow and the clock
 
 - Code holds the plan, the clock and the counters. The talker sees only the current topic in the status line.
-- The talker calls the `end_topic()` tool when it moves on. A topic summary starts.
+- The `MOVE_ON` step ends the topic. A topic summary starts.
 - Safety net: after a topic's budget plus `TOPIC_GRACE_SECONDS`, the status line tells the talker to move on. If it still does not, code ends the topic.
 - When time is short, code drops optional topics first. The closing segment (`CLOSING_MINUTES`) is protected.
 - **Extra time.** When every topic is done and more than about 5 minutes remain before closing, code switches to the reserve question bank.
@@ -211,17 +215,22 @@ same topic. A second consecutive do-not-know ends the topic. The interviewer nev
 returns to private or confidential subjects. Company, team and culture facts must
 come from supplied role data; otherwise it says the information is unavailable.
 
-Wanting to die or self-harm stops interview questions. The reply shows care,
-suggests someone trusted or local emergency help, and offers to end the call.
-Interview questions resume only after an explicit request to continue. Live
-provider checks must verify these prompt behaviours; schema tests cannot prove
-the model's judgement.
+Wanting to die, self-harm or being in danger selects `CARE` in any phase. The
+reply shows care, suggests someone trusted or local emergency help, and offers
+to end the call. Code speaks it without interview question checks, with a
+90-word reply limit. It saves a care pause that prevents topic changes, timer
+questions and planned fallbacks. Failure uses one fixed support reply. The model
+receives `carePause` and keeps choosing `CARE` until the candidate clearly asks
+to continue. Only a valid later step other than `CARE` clears the pause. `END`
+and the booked end still close the call. Live provider checks must verify the
+model's judgement; schema tests cannot prove it.
 
 ### 7.5 Recovery and timing
 
 The single call and one retry share four seconds. Failure logs contain the role,
 failure class and numeric provider status, never candidate text. A failed reply
-uses an unasked planned probe or opening. If these are exhausted, code advances;
+uses the fixed support reply during a care pause; otherwise it uses an unasked
+planned probe or opening. If these are exhausted, code advances;
 when there are no suitable questions it offers to pause. Time gates are rechecked
 before playback. Crossing a gate never starts another live call.
 

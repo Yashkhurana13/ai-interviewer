@@ -30,6 +30,7 @@ class Session:
         self.paused = self.accepted = self.closed = False
         self.recording_allowed = True
         self.intro = None
+        self.care_pause = False
         self.intro_done = asyncio.Event()
         self.turn_lock = asyncio.Lock()
         self.io_lock = asyncio.Lock()
@@ -43,6 +44,7 @@ class Session:
             for name in ('started_at', 'events', 'usage', 'end_status', 'ended_at', 'ended_reason', 'paused'):
                 setattr(self, name, saved[name])
             self.intro = saved.get('intro')
+            self.care_pause = saved.get('care_pause', False)
             self.plan.__dict__.update(saved['plan'])
             self.memory.__dict__.update(saved['memory'])
             self.recording_allowed = self.end_status is None
@@ -86,6 +88,7 @@ class Session:
     def _snapshot(self):
         return copy.deepcopy(dict(sessionId=self.dispatch['sessionId'], endAt=self.dispatch['endAt'],
                                   started_at=self.started_at, events=self.events, usage=self.usage, intro=self.intro,
+                                  care_pause=self.care_pause,
                                   end_status=self.end_status, ended_at=self.ended_at,
                                   ended_reason=self.ended_reason, paused=self.paused,
                                   plan=self.plan.__dict__, memory=self.memory.__dict__))
@@ -132,6 +135,8 @@ class Session:
             return 'ended'
         if self.paused:
             return 'paused'
+        if self.care_pause:
+            return 'care'
         if self.clock.closing_due():
             return 'closing'
         if self.introducing:
@@ -175,7 +180,7 @@ class Session:
         return result
 
     def end_topic(self, *, forced=False):
-        if self.closed or self.end_status or self.paused:
+        if self.closed or self.end_status or self.paused or self.care_pause:
             return
         topic_id = self.plan.finish('partial' if forced else 'done')
         if topic_id is None:

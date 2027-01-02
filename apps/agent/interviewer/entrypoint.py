@@ -14,7 +14,7 @@ from livekit.plugins import silero
 from interviewer import clock
 from interviewer.providers import profile
 from interviewer.session import Session
-from interviewer.turn import Heard, Turn
+from interviewer.turn import CARE_REPLY, Heard, Turn
 
 ENDPOINT_SECONDS = 1.0
 RESTORED = 'Sorry about that, let us continue.'
@@ -102,6 +102,8 @@ class Interviewer(Agent):
 
     def last_question(self):
         session = self.turn.session
+        if session.care_pause:
+            return CARE_REPLY
         if session.introducing and not session.intro['followups']:
             return INTRODUCTION
         asked = [line['text'] for line in self.turn.session.memory.transcript
@@ -148,7 +150,7 @@ class Interviewer(Agent):
         except TimeoutError:
             async with self.turn.lock:
                 # Never ask a technical question before the first introduction answer.
-                if (session.introducing and session.intro['answered'] and self.began is None
+                if (session.introducing and session.intro['answered'] and not session.care_pause and self.began is None
                         and session.gate() not in ('paused', 'ended')):
                     await self.turn.start_topic()
 
@@ -156,6 +158,9 @@ class Interviewer(Agent):
         """Ask for an introduction once; recover the last heard question after a drop."""
         session = self.turn.session
         if session.memory.transcript:
+            if session.care_pause:
+                await self.say(CARE_REPLY, 'filler')
+                return
             if session.introducing:
                 self.run(self.intro_timeout())
             if returning:

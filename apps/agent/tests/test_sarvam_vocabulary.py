@@ -33,7 +33,8 @@ def test_sarvam_receives_bounded_resume_and_topic_names_without_contacts(tmp_pat
         data['resumeSummary'] = {'text': 'Email: owner@private.test\nPhone: +91 98765 43210\n'
                                  'Address: 42 Secret Street, Bengaluru\n42 SunValley\nBengaluru 560001\n'
                                  'Company: KnackLabs\nProducts: Gantry, Screenly\n'
-                                 'Technologies: Python, PostgreSQL, python\n'}
+                                 'Technologies: Python, PostgreSQL, python\n'
+                                 + 'Product: ' + 'A' * 64 + ', ' + 'B' * 65 + '\n'}
         data['plan']['topics'][0]['competencies'] = ['Distributed systems', 'Python']
         data['plan']['topics'][1]['competencies'] = [f'Technology{n}' for n in range(40)]
         transport = VocabularyTransport()
@@ -47,6 +48,10 @@ def test_sarvam_receives_bounded_resume_and_topic_names_without_contacts(tmp_pat
                 await asyncio.wait_for(transport.sockets.get(), 3)
                 terms = json.loads(transport.query.get('keyterms', ['[]'])[0])
                 assert {'KnackLabs', 'Gantry', 'Screenly', 'Python', 'PostgreSQL', 'Distributed systems'} <= set(terms)
+                # Extend this transport owner: the provider accepts 64-character
+                # terms, but an unbounded resume name can break its whole query.
+                assert 'A' * 64 in terms and 'B' * 65 not in terms
+                assert all(len(term) <= 64 for term in terms)
                 assert len(terms) <= 30
                 assert len({term.casefold() for term in terms}) == len(terms)
                 assert not any(word in ' '.join(terms) for word in
