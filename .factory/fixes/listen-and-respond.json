@@ -20,8 +20,74 @@
   "fix_kind": "backend",
   "fix_kind_explicit": true,
   "kind": "fix",
+  "known": [
+    {
+      "area": "Turn._call() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 3,
+      "harm": 3,
+      "line": 97,
+      "outcome": "follow-up",
+      "reason": "Named follow-up at the round limit",
+      "round": 1,
+      "security": false,
+      "title": "Repeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+      "work": 2
+    },
+    {
+      "area": "Turn._fallback() in apps/agent/interviewer/turn.py",
+      "file": "apps/agent/interviewer/turn.py",
+      "gain": 3,
+      "harm": 2,
+      "line": 121,
+      "outcome": "follow-up",
+      "reason": "",
+      "round": 1,
+      "security": false,
+      "title": "Plan fallback opens a new topic with its first probe instead of its opening question",
+      "work": 1
+    }
+  ],
+  "review": {
+    "blocking_level": "P1",
+    "branch_diff": "f90629918eeb573b82b5e543a3247f2d1fb4add241ac7966ac7b7ce4c384a59f",
+    "changed": "24ccf64fbe8ba159c4c549d8d4e6680168ac1df7e0c91ee8aa174cb6878540fd",
+    "commit": "28e4c749b61e6b7d5ba0ccf4258ac6eeb31fa85d",
+    "dismissals": [],
+    "family": "claude",
+    "finding_numbers": {
+      "1": 1,
+      "2": 2
+    },
+    "findings": [
+      {
+        "body": "Gain 3, Work 2, Harm 3\nRaise: Functional. Case: normal use - during the 5-minute closing, a candidate asks a second question about the role, and the model answers it and again asks \"What else would you like to know?\"\nturn.py:96-98 raises ValueError whenever any question in the reply matches one already heard (`_repeated`, lines 64-68). That throws away the whole reply, including the answer to the candidate's question. A retry with the same input will often word it the same way, and then line 156 uses `_fallback`. In closing, the fallback is the fixed 'What would you like to ask about the role?' the first time. After that it is already repeated, so line 160 says 'We can pause here. I have no further questions.' In both cases the candidate's question is never answered, which breaks the Done-when clause \"it answers what the candidate asks first\".\nThe safety path fails the same way. The prompt tells the model to keep offering care and to offer to end the call while interview questions stay stopped. If a second care reply repeats 'Would you like to end the call?', it is rejected, and `_fallback` asks the topic's next planned probe. That breaks \"only asks interview questions again if the candidate says they want to go on\".\nEach rejected attempt also uses up part of the four-second budget. Tests cover a repeated plan probe (test_repeated_question_and_failed_fallback...), but none covers a repeated invitation or care question that still carries an answer the candidate needs.",
+        "file": "apps/agent/interviewer/turn.py",
+        "follow_up": "Named follow-up at the round limit",
+        "gain": 3,
+        "harm": 3,
+        "line": 97,
+        "priority": "P1",
+        "title": "Repeat guard throws away the whole reply, so candidate questions go unanswered and a distressed candidate gets a planned interview question",
+        "work": 2
+      },
+      {
+        "body": "Gain 3, Work 1, Harm 2\nRaise: Functional. Case: normal use - a topic overruns and the time gate forces `next_topic`, then the talker call fails twice (timeouts and refusals were common in the coordinator's live Gemini runs).\n`_fallback` (turn.py:119-122) always orders the choices as `[*topic['probes'], topic['openingQuestion']]`. That order is right for a topic already in progress, but not for one that has just started. Three paths reach it with a new topic:\n- gate `next_topic` at the start of the answer, with no reply (line 156)\n- the gate changes during the call (lines 143-146)\n- the fallback pool runs out: line 158 calls `end_topic()`, then line 159 calls `_fallback(session.gate())`\nIn all three, the new topic's opening question has not been asked, so the candidate hears the new topic's `probes[0]` first. Probes are follow-ups on the opening, so the candidate gets a question without its setup, and the opening may never be asked. The Done-when asks for \"the next planned probe or question\", and for a new topic that is its opening.\nNo test catches this. In contracts/fixtures/dispatch.json every topic has the same opening and probe ('Describe your project.' / 'What did you implement?'). So test_exhausted_fallback... and test_time_gate_and_pause_stay_owned_by_code would still pass with this ordering.",
+        "file": "apps/agent/interviewer/turn.py",
+        "gain": 3,
+        "harm": 2,
+        "line": 121,
+        "priority": "P1",
+        "title": "Plan fallback opens a new topic with its first probe instead of its opening question",
+        "work": 1
+      }
+    ],
+    "id": "c4ffe8d3-285a-4904-a959-2c1497bd01ee",
+    "last_finding_number": 2,
+    "status": "clean"
+  },
   "round": 3,
-  "status": "working",
+  "status": "waiting for checks",
   "steps": [
     {
       "at": "2027-01-02T06:25:13.766208+00:00",
@@ -41,6 +107,10 @@
       "at": "2027-01-02T06:37:39.273171+00:00",
       "round": 3,
       "step": "resume"
+    },
+    {
+      "at": "2027-01-02T07:02:32.958879+00:00",
+      "step": "review"
     }
   ],
   "stuck": {
