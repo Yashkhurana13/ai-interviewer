@@ -1,0 +1,15 @@
+{
+  "items": [
+    {
+      "key": "edge\tapps/agent/interviewer/entrypoint.py\tRepeat and rejoin now replay their own 'Welcome back.' prefix for the rest of the interview",
+      "kind": "edge",
+      "path": "apps/agent/interviewer/entrypoint.py",
+      "line": 108,
+      "text": "Repeat and rejoin now replay their own 'Welcome back.' prefix for the rest of the interview",
+      "from": "review",
+      "item": "introduction-first",
+      "status": "open",
+      "closed_by": null
+    }
+  ]
+}
