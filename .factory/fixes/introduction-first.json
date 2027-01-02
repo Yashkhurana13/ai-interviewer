@@ -133,8 +133,8 @@
     "last_finding_number": 4,
     "status": "clean"
   },
-  "round": 1,
-  "status": "waiting for checks",
+  "round": 2,
+  "status": "working",
   "steps": [
     {
       "at": "2027-01-02T08:36:32.446953+00:00",
@@ -148,13 +148,18 @@
     {
       "at": "2027-01-02T08:58:18.979140+00:00",
       "step": "review"
+    },
+    {
+      "at": "2027-01-02T09:00:30.970862+00:00",
+      "round": 2,
+      "step": "resume"
     }
   ],
   "stuck": {
-    "close": null,
-    "head": "9f9a54f582b33ebaff6bc0756b419be54cc291e4",
+    "close": "9a8a8b6c-f272-4b21-aa90-1d36bab51d86",
+    "head": "04b7b3302c867ea4395ca860cd441bc7bf7dae85",
     "keys": {},
-    "round": null
+    "round": 1
   },
   "why": "Decision 0010 says the interview covers an introduction, technical questions, a project deep-dive and close, and the plan keeps sectionMinutes.intro free (2 minutes in a 15-minute interview), but entrypoint.py open() greets the candidate and goes straight to the first technical question. Sarvam also mishears names it is not told about: in the owner's call KnackLabs became 'Naki' and 'Naclabs', and a test on 2027-01-02 with the same synthetic speech heard 8 of 9 such terms without keyterms and 9 of 9 with them (KnackLabs was the miss). The owner chose the Sarvam voice roopa_en_conversational. Keep to entrypoint.py, turn.py, session.py, providers/profile.py and config/providers.dev.toml, plus prompts, tests, the HLD and LLD text. No change to the dispatch or result contract, no new model call or dependency.",
   "worker": "codex"
