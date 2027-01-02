@@ -1,6 +1,13 @@
 {
   "base": "4786941fa4e88baee956fb3f738ab2020980704f",
   "branch": "fix/introduction-first",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d58b-4f98-7e63-bfbb-d4adbb63aefa",
+    "head": null,
+    "start": "c22f75d01d5a6706f329cd82f620f93c394d826d"
+  },
   "done_when": "The call opens with a short greeting that says it is an AI interviewer and for which role, then asks the candidate to introduce themself; no technical question comes before they answer; at most one short follow-up is asked about the introduction and it ends by the intro minutes, then the first planned topic starts with a natural link to what they said; introduction lines are saved with no topic so scoring never uses them, and later questions can use what was said; a candidate who skips or gives a one-word introduction moves on kindly; a rejoin or restart during the introduction continues it without greeting again; the Sarvam listener gets at most 30 keyterms taken by code from the plan's topic names and from technology, product and company names in the resume, never the candidate's email, phone or address; the config uses roopa_en_conversational for every spoken word; tests cover the order, the time limit, the rejoin, the unscored lines and the keyterm limits",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
