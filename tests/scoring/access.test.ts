@@ -10,10 +10,10 @@ import { interviewPlan, rubric } from '../plans/fixture';
 // another role's address reading scores and quotes; an earlier attempt lost after a new one.
 // New; closest tests/roles/access.test.ts proves role reads, not results. The scorer model is the only fake.
 const at = (second: number) => new Date(Date.UTC(2026, 11, 19, 12, 0, second)).toISOString();
-const say = (seq: number, speaker: 'ai' | 'candidate', text: string, kind: string) =>
-  ({ seq, speaker, text, startAt: at(seq * 30), endAt: at(seq * 30 + 20), interrupted: false, topicId: 'Go', kind });
+const say = (seq: number, speaker: 'ai' | 'candidate', text: string, kind: string, topicId = 'Go') =>
+  ({ seq, speaker, text, startAt: at(seq * 30), endAt: at(seq * 30 + 20), interrupted: false, topicId, kind });
 const transcript = [say(1, 'ai', 'Explain a project decision.', 'question'), say(2, 'candidate', 'I moved the payments service to idempotent retries.', 'answer'),
-  say(3, 'ai', 'What did you measure?', 'cross'), say(4, 'candidate', 'Duplicates fell from two percent to zero.', 'answer')];
+  say(3, 'ai', 'What did you measure?', 'question', 'Reliability'), say(4, 'candidate', 'Duplicates fell from two percent to zero.', 'answer', 'Reliability')];
 const answer = { summary: 'Clear on retries.', competencies: rubric.competencies.map((item, index) =>
   ({ name: item.name, score: 4, reason: 'Concrete example.', evidence: [{ seq: index ? 4 : 2, quote: index ? 'Duplicates fell' : 'idempotent retries' }] })) };
 
@@ -33,7 +33,8 @@ test('a scorecard is read only by a member with access to its role', async () =>
       assert.equal((await fixture.job('build_plan', await fixture.claim('build_plan'))).status, 200);
       assert.equal((await fixture.candidate(who, 'session', { action: 'join' })).status, 200);
       const [sent] = (await fixture.livekit.dispatches.listDispatch(`int-${who.sessionId}`)).filter(item => item.agentName === 'interviewer');
-      const topics = [{ id: 'Go', status: 'done', crossUsed: 1, summary: { covered: [], claims: [], weakAnswers: [], openThreads: [] } }];
+      // Both planned topics were asked, including the one that tests Project depth.
+      const topics = ['Go', 'Reliability'].map(id => ({ id, status: 'done', crossUsed: 0, summary: { covered: [], claims: [], weakAnswers: [], openThreads: [] } }));
       assert.equal((await fixture.push(who.sessionId, JSON.parse(sent.metadata).agentToken, fixture.body(who.sessionId, { transcript, topics, startedAt: at(0), endedAt: at(900) }))).status, 200);
       return who;
     };
