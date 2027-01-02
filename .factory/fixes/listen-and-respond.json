@@ -1,6 +1,13 @@
 {
   "base": "9d7ef28006eb0676bf50e8e95aa5a2b960242319",
   "branch": "fix/listen-and-respond",
+  "chat": {
+    "approval": null,
+    "claude": null,
+    "conversation": "01a2d513-0d49-7e70-a698-02d09d101a3d",
+    "head": null,
+    "start": "abfa846513c318793e2dde95f107114ec72c0324"
+  },
   "done_when": "No recorded clip, clip player, echo guard for clips or BACKCHANNEL setting remains, and the only voice in the call is the configured TTS; a turn is committed no sooner than 1.0 s after speech stops, and a test shows a final that arrives 0.9 s after speech stops joins the same answer; the talker prompt makes each reply start with a short acknowledgement of what was actually said, varied and never praise or a grade, then ask one question of at most 20 words with a single part; it answers what the candidate asks first, asks an easier question on the same topic when they ask for one or do not know, ends the topic after a second do-not-know in a row, never returns to a subject they declined as private or confidential, and uses the conversation rather than the next plan line to choose the question; when a candidate mentions wanting to die or self-harm the reply stops the interview questions, responds with care, suggests talking to someone they trust or local emergency help, and offers to end the call, and only asks interview questions again if the candidate says they want to go on; a failed talker call is tried once more within its time limit, then the next planned probe or question is asked instead of asking the candidate to repeat, and the log records the role and failure reason without candidate text; the frontier prompt keeps the same 20-word limit; tests cover each code change",
   "fix_kind": "backend",
   "fix_kind_explicit": true,
